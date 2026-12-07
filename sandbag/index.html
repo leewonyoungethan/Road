@@ -42,7 +42,7 @@ nav{position:absolute;left:0;right:0;bottom:0;z-index:2;max-height:62%;overflow-
 .money .coins{min-width:104px;justify-content:space-between;padding:4px 14px 4px 6px;border-radius:99px;background:rgba(20,10,5,.65);border:2px solid #000;color:#fff;font-size:19px}
 #menu{position:absolute;top:70px;left:max(2vw,10px);z-index:3;display:grid;gap:6px;min-width:210px;padding:10px;border:3px solid var(--ink);border-radius:16px;background:var(--cream);color:var(--ink);box-shadow:5px 5px 0 var(--ink)}#menu[hidden]{display:none}
 #menu button{min-height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);font:700 15px 'Gowun Dodum',sans-serif;cursor:pointer;text-align:left}#menu button.on{background:var(--mus)}
-#menu .sens{display:grid;gap:4px;padding:6px 4px 2px;font:700 15px 'Gowun Dodum',sans-serif}#menu .sens span{display:flex;justify-content:space-between}#menu .sens input{width:100%;accent-color:#e0392b}canvas.ns{cursor:none!important}
+#acBox{display:grid;gap:6px}#acBox[hidden]{display:none}#menu .sens{display:grid;gap:4px;padding:6px 4px 2px;font:700 15px 'Gowun Dodum',sans-serif}#menu .sens span{display:flex;justify-content:space-between}#menu .sens input{width:100%;accent-color:#e0392b}canvas.ns{cursor:none!important}
 #menu .st{padding:4px;font-size:13px;color:#6b4a30}
 .dock{position:absolute;right:max(2vw,10px);bottom:14px;z-index:1;display:flex;align-items:flex-end;gap:12px}
 .big{display:grid;place-items:center;align-content:center;gap:1px;width:80px;height:80px;border:3px solid #000;border-radius:20px;color:#fff;font:400 15px 'Black Han Sans',sans-serif;cursor:pointer;box-shadow:0 5px 0 #000;-webkit-text-stroke:.6px #000}
@@ -112,7 +112,7 @@ nav kbd{font:11px monospace;opacity:.6}
       <div class="money"><div class="coins"><span class="coin"></span><b id="coins">0</b></div><div class="coins"><span class="gold"></span><b id="gold">0</b></div></div>
     </div>
     <div id="menu" hidden>
-      <button id="rename" type="button">이름 바꾸기</button><button id="reset" type="button">새 인형</button><button id="snd" type="button">소리 <span id="sw">켜짐</span></button><button id="talkBtn" type="button">말풍선</button><label class="sens"><span>마우스 감도 <b id="sensV">1.0배</b></span><input id="sens" type="range" min="1" max="100" step="0.1" value="1" aria-label="마우스 감도"></label>
+      <button id="rename" type="button">이름 바꾸기</button><button id="reset" type="button">새 인형</button><button id="snd" type="button">소리 <span id="sw">켜짐</span></button><button id="talkBtn" type="button">말풍선</button><button id="codeBtn" type="button">코드 입력</button><div id="acBox" hidden><button id="acBtn" type="button">오토클리커 <span id="acSw">꺼짐</span></button><label class="sens"><span>클릭 속도 <b id="acV">초당 20번</b></span><input id="acSp" type="range" min="1" max="60" step="1" value="20" aria-label="오토클리커 속도"></label></div><label class="sens"><span>마우스 감도 <b id="sensV">1.0배</b></span><input id="sens" type="range" min="1" max="100" step="0.1" value="1" aria-label="마우스 감도"></label>
       <div class="st">때린 횟수 <b id="hits">0</b> · K.O. <b id="kos">0</b></div>
     </div>
     <div id="ammo" hidden></div>
@@ -342,6 +342,7 @@ function step(){frame++;
   for(let i=bolts.length-1;i>=0;i--)if(--bolts[i].t<=0)bolts.splice(i,1);
   shk*=.88;flash*=.85;if(banner&&--banner.t<=0)banner=null;
   // auto-fire while holding
+  if(ACK.on&&started&&tool!='grab'&&frame-lastAC>=60/ACK.cps){lastAC=frame;const p=P[Math.floor(Math.random()*P.length)];use(p.x+rnd(-5,5)*S,p.y+rnd(-5,5)*S,true)}
   if(down&&started){const gap=(ALIAS[tool]||[10,11,12,13,14,15,16].includes(CATX[tool]))&&!GUNS[tool]?30:MELEE[tool]?MELEE[tool].gap:GUNS[tool]&&GUNS[tool].auto?GUNS[tool].rate:tool=='gun'?5:tool=='punch'?9:tool=='hammer'?20:tool=='sword'||tool=='shuriken'?14:tool=='axe'?24:tool=='pan'?18:tool=='bow'?16:0;if(gap&&frame-lastAuto>=gap){lastAuto=frame;use(mx,my,true)}}
   // idle taunt
   const now=performance.now();if(started&&now-lastHitT>7000&&now-lastTaunt>7000&&!D.ko){lastTaunt=now;say(pick(TAUNT),true)}}
@@ -2117,6 +2118,7 @@ function render(){cx.setTransform(DPR,0,0,DPR,0,0);cx.save();if(shk>.5)cx.transl
 function hud(){$('coins').textContent=Math.floor(SAVE.coins);$('gold').textContent=SAVE.gold;$('talkBtn').classList.toggle('on',!!SAVE.talk);$('hits').textContent=ST.hits;$('kos').textContent=ST.ko;
   $('combo').textContent=ST.combo>2?'콤보 x'+ST.combo:''}
 function setTool(id,quiet){const v=VMAP[id];if(!v)return;wid=id;if(tool!=v.b)lastShot=-1e9;tool=v.b;CUR=v.x?NOV:v;$('wIcon').innerHTML=icon(v);if(!wide())showTools(false);document.querySelectorAll('#tools [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==id));cv.style.cursor=tool=='grab'?'grab':tool=='saw'||TB()=='flame'||tool=='magnet'||tool=='sniper'?'none':'crosshair';if(!quiet)toast(v.name+' 장착')}
+const ACK={on:false,cps:20,ok:false};let lastAC=0;try{ACK.ok=localStorage.getItem('sandbag-ac')=='1';ACK.cps=Math.min(60,Math.max(1,+localStorage.getItem('sandbag-acs')||20))}catch(_){}
 let SENS=1;try{SENS=Math.min(100,Math.max(1,+localStorage.getItem('sandbag-sens')||1))}catch(_){}
 function pos(e){const r=cv.getBoundingClientRect();let x=e.clientX-r.left,y=e.clientY-r.top;if(SENS!=1&&e.pointerType!='touch'){const a=r.width/2,b=r.height/2;x=Math.max(0,Math.min(r.width,a+(x-a)*SENS));y=Math.max(0,Math.min(r.height,b+(y-b)*SENS))}return[x,y]}
 function setSens(v){SENS=Math.round(Math.min(100,Math.max(1,v))*10)/10;$('sens').value=SENS;$('sensV').textContent=SENS.toFixed(1)+'배';cv.classList.toggle('ns',SENS!=1);try{localStorage.setItem('sandbag-sens',SENS)}catch(_){}}
@@ -2286,11 +2288,14 @@ $('pBody').addEventListener('click',e=>{const b=e.target.closest('.it');if(!b)re
 $('pX').addEventListener('click',()=>{$('panel').hidden=true});
 $('shopBtn').addEventListener('click',()=>openPanel('hat'));$('misBtn').addEventListener('click',()=>openPanel('mis'));
 $('codeBtn')?.addEventListener('click',()=>{$('menu').hidden=true;dlg('코드 입력','<input id="codeIn" maxlength="20" autocomplete="off" placeholder="코드를 입력하세요" style="width:100%;margin-top:6px">','확인',()=>{const v=($('codeIn').value||'').replace(/\s/g,'');
-    if(v=='방탄유리'){ALLW.forEach(w=>SAVE.own[w.id]=1);save();refresh();banner={t:150,txt:'모든 무기 해금!'};toast(`무기 ${ALLW.length}개를 모두 얻었어요`);ui(()=>tone(660,1760,.4,.15,'triangle'))}else toast('없는 코드예요')});
+    if(v=='방탄유리'){ACK.ok=true;try{localStorage.setItem('sandbag-ac','1')}catch(_){}acUI();$('menu').hidden=false;toast('오토클리커 모드가 열렸어요! 설정에서 켜세요');ui(()=>tone(660,1760,.4,.15,'triangle'))}else toast('코드가 틀렸어요')});
   const ci=$('codeIn');ci.focus();ci.addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();$('buy').click()}})});
 $('talkBtn').addEventListener('click',()=>{SAVE.talk=!SAVE.talk;save();hud();toast(SAVE.talk?'말풍선을 켰어요':'말풍선을 껐어요');if(SAVE.talk)say('나 이제 말할 수 있어!',true);else D.sayT=0});
 ensureMis();$('wIcon').innerHTML=icon(VMAP.punch);
 $('wBtn').addEventListener('click',()=>{$('menu').hidden=true;showTools($('tools').hidden)});$('dX').addEventListener('click',()=>showTools(false));
+function acUI(){$('acBox').hidden=!ACK.ok;$('acSw').textContent=ACK.on?'켜짐':'꺼짐';$('acBtn').classList.toggle('on',ACK.on);$('acSp').value=ACK.cps;$('acV').textContent=`초당 ${ACK.cps}번`}
+$('acBtn').addEventListener('click',()=>{ACK.on=!ACK.on;acUI();toast(ACK.on?'오토클리커를 켰어요':'오토클리커를 껐어요')});
+$('acSp').addEventListener('input',e=>{ACK.cps=+e.target.value;try{localStorage.setItem('sandbag-acs',ACK.cps)}catch(_){}acUI()});acUI();
 $('sens').addEventListener('input',e=>setSens(+e.target.value));setSens(SENS);
 $('gear').addEventListener('click',()=>{if(!wide())showTools(false);$('menu').hidden=!$('menu').hidden});
 for(const id of['rename','reset'])$(id).addEventListener('click',()=>{$('menu').hidden=true});
