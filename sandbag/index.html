@@ -112,7 +112,7 @@ nav kbd{font:11px monospace;opacity:.6}
       <div class="money"><div class="coins"><span class="coin"></span><b id="coins">0</b></div><div class="coins"><span class="gold"></span><b id="gold">0</b></div></div>
     </div>
     <div id="menu" hidden>
-      <button id="rename" type="button">이름 바꾸기</button><button id="reset" type="button">새 인형</button><button id="snd" type="button">소리 <span id="sw">켜짐</span></button><button id="talkBtn" type="button">말풍선</button><label class="sens"><span>마우스 감도 <b id="sensV">1.0배</b></span><input id="sens" type="range" min="1" max="10" step="0.1" value="1" aria-label="마우스 감도"></label>
+      <button id="rename" type="button">이름 바꾸기</button><button id="reset" type="button">새 인형</button><button id="snd" type="button">소리 <span id="sw">켜짐</span></button><button id="talkBtn" type="button">말풍선</button><label class="sens"><span>마우스 감도 <b id="sensV">1.0배</b></span><input id="sens" type="range" min="1" max="100" step="0.1" value="1" aria-label="마우스 감도"></label>
       <div class="st">때린 횟수 <b id="hits">0</b> · K.O. <b id="kos">0</b></div>
     </div>
     <div id="ammo" hidden></div>
@@ -2117,9 +2117,9 @@ function render(){cx.setTransform(DPR,0,0,DPR,0,0);cx.save();if(shk>.5)cx.transl
 function hud(){$('coins').textContent=Math.floor(SAVE.coins);$('gold').textContent=SAVE.gold;$('talkBtn').classList.toggle('on',!!SAVE.talk);$('hits').textContent=ST.hits;$('kos').textContent=ST.ko;
   $('combo').textContent=ST.combo>2?'콤보 x'+ST.combo:''}
 function setTool(id,quiet){const v=VMAP[id];if(!v)return;wid=id;if(tool!=v.b)lastShot=-1e9;tool=v.b;CUR=v.x?NOV:v;$('wIcon').innerHTML=icon(v);if(!wide())showTools(false);document.querySelectorAll('#tools [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==id));cv.style.cursor=tool=='grab'?'grab':tool=='saw'||TB()=='flame'||tool=='magnet'||tool=='sniper'?'none':'crosshair';if(!quiet)toast(v.name+' 장착')}
-let SENS=1;try{SENS=Math.min(10,Math.max(1,+localStorage.getItem('sandbag-sens')||1))}catch(_){}
+let SENS=1;try{SENS=Math.min(100,Math.max(1,+localStorage.getItem('sandbag-sens')||1))}catch(_){}
 function pos(e){const r=cv.getBoundingClientRect();let x=e.clientX-r.left,y=e.clientY-r.top;if(SENS!=1&&e.pointerType!='touch'){const a=r.width/2,b=r.height/2;x=Math.max(0,Math.min(r.width,a+(x-a)*SENS));y=Math.max(0,Math.min(r.height,b+(y-b)*SENS))}return[x,y]}
-function setSens(v){SENS=Math.round(Math.min(10,Math.max(1,v))*10)/10;$('sens').value=SENS;$('sensV').textContent=SENS.toFixed(1)+'배';cv.classList.toggle('ns',SENS!=1);try{localStorage.setItem('sandbag-sens',SENS)}catch(_){}}
+function setSens(v){SENS=Math.round(Math.min(100,Math.max(1,v))*10)/10;$('sens').value=SENS;$('sensV').textContent=SENS.toFixed(1)+'배';cv.classList.toggle('ns',SENS!=1);try{localStorage.setItem('sandbag-sens',SENS)}catch(_){}}
 function drawAim(){if(SENS==1||!over)return;cx.save();cx.lineCap='round';for(const[c,w]of[['#2b1d14',5],['#fff',2.2]]){cx.strokeStyle=c;cx.lineWidth=w;cx.beginPath();cx.arc(mx,my,9,0,7);cx.moveTo(mx-16,my);cx.lineTo(mx-5,my);cx.moveTo(mx+5,my);cx.lineTo(mx+16,my);cx.moveTo(mx,my-16);cx.lineTo(mx,my-5);cx.moveTo(mx,my+5);cx.lineTo(mx,my+16);cx.stroke()}cx.restore()}
 const wide=()=>innerWidth>=1000;function showTools(on){$('tools').hidden=!on;document.body.classList.toggle('pin',on&&wide());$('wBtn').classList.toggle('open',on)}
 addEventListener('resize',()=>showTools(!$('tools').hidden));
