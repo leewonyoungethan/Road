@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>카드깡 시뮬레이터</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 뒷골목 풍자극 — 네온 간판 아래에서 숫자가 굴러가는 도시
+   IDEA: 영수증과 카드 명세서가 HUD, 도시는 상점 간판들이 늘어선 작은 동네
+   PICTURE: 풀스크린 3D 동네 (집·편의점·카드사·전자상가·매입상), 밤엔 네온과 경찰차
+   COLOUR and TYPE: 밤 자두색 #17111d, 현금 초록 #5be38a, 경고 핑크 #ff3d7f / Black Han Sans + Noto Sans KR
+   LAYOUT: 좌상단 명세서 HUD, 우하단 소지품, 중앙 모달 상점 창, 모바일은 조이스틱 */
+:root{--bg:#17111d;--ink:#f6f0f8;--mut:rgba(246,240,248,.62);--cash:#5be38a;--hot:#ff3d7f;--gold:#ffc85a;--glass:rgba(20,14,26,.78);--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 'Noto Sans KR',system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+h1,h2,.big{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400}
+#hud{position:fixed;left:12px;top:12px;width:min(300px,calc(100vw - 24px));padding:12px 14px;z-index:3;font-size:13px}
+#hud .day{display:flex;justify-content:space-between;align-items:baseline}
+#hud .day b{font:400 22px 'Black Han Sans';letter-spacing:.01em}
+#hud .row{display:flex;justify-content:space-between;gap:8px;padding:2px 0;white-space:nowrap}
+#hud .row span:first-child{color:var(--mut)}
+#hud .cash{color:var(--cash);font-weight:700}
+#hud .debt{color:var(--hot);font-weight:700}
+.meter{height:7px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;margin:3px 0 6px}
+.meter i{display:block;height:100%;border-radius:9px;transition:width .4s,background .4s}
+#goal{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);color:var(--mut);font-size:12px}
+#inv{position:fixed;right:12px;bottom:12px;width:min(230px,45vw);padding:10px 12px;z-index:3;font-size:12.5px}
+#inv h3{font:400 15px 'Black Han Sans';margin-bottom:4px}
+#inv .row{display:flex;justify-content:space-between;gap:6px}
+#prompt{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);padding:10px 18px;z-index:3;font-weight:700;display:none;white-space:nowrap}
+#prompt kbd{background:var(--hot);color:#fff;border-radius:6px;padding:1px 8px;margin-right:6px;font-family:inherit}
+#toasts{position:fixed;right:12px;top:12px;z-index:6;display:flex;flex-direction:column;gap:6px;align-items:flex-end;width:min(330px,calc(100vw - 24px));pointer-events:none}
+#toasts div{padding:8px 12px;font-size:13px;animation:tin .25s ease-out;border-left:4px solid var(--gold)}
+#toasts .bad{border-left-color:var(--hot)}#toasts .good{border-left-color:var(--cash)}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}}
+#panel{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:rgba(8,4,12,.45);padding:12px}
+#panel .box{width:min(560px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:18px}
+#panel h2{font-size:30px;line-height:1.05}
+#panel .sub{color:var(--mut);font-size:13px;margin:4px 0 12px}
+.list{display:flex;flex-direction:column;gap:8px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.04)}
+.it .n{font-weight:700}.it .d{color:var(--mut);font-size:12.5px}
+.it .p{text-align:right;font-weight:700;white-space:nowrap}
+.btns{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1}
+button{min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.09);color:var(--ink);font:700 14px 'Noto Sans KR',sans-serif;cursor:pointer}
+button:hover{background:rgba(255,255,255,.18)}button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+button.pri{background:var(--hot);border-color:var(--hot);color:#fff}
+button.ok{background:#1f6b3e;border-color:var(--cash)}
+select{min-height:40px;border-radius:10px;background:#251b2d;color:var(--ink);border:1px solid var(--line);font:500 15px 'Noto Sans KR';padding:0 8px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:9px;background:var(--hot);color:#fff;margin-left:6px;vertical-align:2px}
+.tag.g{background:#2b7a4b}
+.close{position:sticky;top:0;float:right}
+#title{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at 70% 30%,rgba(255,61,127,.28),transparent 55%),rgba(14,9,18,.82)}
+#title .box{width:min(620px,100%);padding:24px;max-height:calc(100vh - 32px);overflow:auto}
+#title h1{font-size:clamp(44px,9vw,84px);line-height:.95;color:#fff;text-shadow:0 0 24px rgba(255,61,127,.75)}
+#title h1 small{display:block;font-size:.42em;color:var(--gold);text-shadow:none;margin-top:6px}
+#title p{color:var(--mut);margin-top:12px}
+#title ul{margin:12px 0 0 18px;color:var(--mut);font-size:14px}
+#title li b{color:var(--ink)}
+.warn{margin-top:14px;font-size:12.5px;color:#ffb3c9;border:1px solid rgba(255,61,127,.4);border-radius:10px;padding:8px 10px}
+#joy{position:fixed;left:18px;bottom:18px;width:120px;height:120px;border-radius:50%;z-index:4;display:none;background:rgba(255,255,255,.08);border:1px solid var(--line)}
+#joy i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.3)}
+#act{position:fixed;right:18px;bottom:calc(18px + 130px);z-index:4;width:72px;height:72px;border-radius:50%;display:none;font-size:20px}
+@media (pointer:coarse){#joy,#act{display:block}#inv{bottom:auto;top:auto;right:12px;bottom:12px;width:min(170px,40vw)}}
+@media (max-width:600px){#hud{font-size:12px;width:min(230px,62vw);padding:9px 10px}#hud .day b{font-size:18px}#inv{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="glass">
+  <div class="day"><b id="hDay">1일차</b><span id="hTime">08:00</span></div>
+  <div class="row"><span>현금</span><span class="cash" id="hCash"></span></div>
+  <div class="row"><span>카드 사용액 / 한도</span><span><span class="debt" id="hDebt"></span> / <span id="hLimit"></span></span></div>
+  <div class="row"><span>다음 결제일</span><span id="hBill"></span></div>
+  <div class="row"><span>신용점수</span><span id="hCredit"></span></div>
+  <div class="row"><span>의심도</span><span id="hHeat"></span></div>
+  <div class="meter"><i id="hHeatBar"></i></div>
+  <div class="row"><span>순자산</span><span id="hNet" style="font-weight:700"></span></div>
+  <div id="goal">목표: 60일 안에 순자산 3,000만원</div>
+</div>
+
+<div id="inv" class="glass"><h3>소지품</h3><div id="invList"></div></div>
+<div id="prompt" class="glass"><kbd>E</kbd><span id="promptTxt"></span></div>
+<div id="toasts"></div>
+<div id="panel"><div class="box glass" id="pbox"></div></div>
+<div id="joy"><i></i></div>
+<button id="act" class="pri">E</button>
+
+<div id="title">
+  <div class="box glass">
+    <h1>카드깡<br>시뮬레이터<small>한도는 돈이 아니다. 아직은.</small></h1>
+    <p>알바로 종잣돈을 모으고, 카드를 발급받고, 전자상가에서 긁고, 뒷골목 매입상에 넘겨 현금을 만든다. 결제일은 매주 돌아온다.</p>
+    <ul>
+      <li><b>WASD / 방향키</b> 이동 · <b>마우스 드래그</b> 시점 · <b>E</b> 가게 들어가기</li>
+      <li><b>편의점</b> 알바 · <b>한방카드</b> 발급·선결제·현금서비스 · <b>전자상가</b> 카드로 구매 · <b>고가매입</b> 현금화 · <b>집</b> 잠자기</li>
+      <li>특가 상품 + 카드 캐시백 &gt; 매입 수수료일 때만 남는다. 매입상에 자주 갈수록 <b>의심도</b>가 오른다.</li>
+      <li>매주 결제일에 갚지 못하면 연체, 3번 연체면 신용불량. 의심도가 높으면 카드 정지·단속.</li>
+    </ul>
+    <div class="warn">실제 카드깡(신용카드 현금화)은 여신전문금융업법 위반으로 징역 또는 벌금형에 처해지는 범죄입니다. 이 게임은 그 끝이 어떻게 되는지 보여주는 풍자 시뮬레이션입니다.</div>
+    <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+      <button class="pri" id="bNew">새 게임</button>
+      <button id="bCont" style="display:none">이어하기</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+// ===================== 데이터 =====================
+const ITEMS=[
+  {id:'gift',name:'백화점 상품권 50만',base:500000,rate:[.90,.95],heat:4,col:'#ffd36b'},
+  {id:'phone',name:'최신 스마트폰',base:1250000,rate:[.74,.88],heat:2,col:'#8fd3ff'},
+  {id:'laptop',name:'게이밍 노트북',base:2890000,rate:[.68,.85],heat:2,col:'#c69bff'},
+  {id:'bag',name:'명품 가방',base:4800000,rate:[.62,.87],heat:3,col:'#ff9a7a'},
+  {id:'gold',name:'골드바 100g',base:13500000,rate:[.86,.94],heat:7,col:'#f5c542'},
+];
+const TIERS=[
+  {id:'sprout',name:'새싹카드',credit:600,paid:0,limit:1500000,cb:.01,col:0x5be38a},
+  {id:'gold',name:'골드카드',credit:740,paid:5e6,limit:6e6,cb:.015,col:0xffc85a},
+  {id:'plat',name:'플래티넘카드',credit:820,paid:3e7,limit:2e7,cb:.02,col:0xd8dde6},
+  {id:'black',name:'블랙카드',credit:890,paid:1.2e8,limit:6e7,cb:.03,col:0x222222},
+];
+const GOAL=3e7, MAXDAY=60, WAGE=10030;
+const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
+const man=n=>{const a=Math.abs(n),s=n<0?'-':'';return a>=1e8?s+(a/1e8).toFixed(2)+'억':a>=1e4?s+Math.round(a/1e4).toLocaleString('ko-KR')+'만원':s+Math.round(a)+'원'};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+let S=null;
+function fresh(){return{T:8*60,cash:300000,credit:680,heat:0,cards:[],inv:{},boughtToday:{},paidTotal:0,late:0,prepays:0,market:null,over:false,stats:{alba:0,sold:0,bought:0}}}
+function rollMarket(day){
+  const m={};const spec=ITEMS[Math.floor(Math.random()*4)].id;const big=day%10===0;
+  for(const it of ITEMS){
+    let disc=big?.1:0;let stock=99;
+    if(it.id===spec){disc=Math.max(disc,rnd(.1,.28));stock=3}
+    m[it.id]={price:Math.round(it.base*rnd(.98,1.03)*(1-disc)/1000)*1000,disc,stock,rate:rnd(it.rate[0],it.rate[1])};
+  }
+  m.big=big;return m;
+}
+const day=()=>Math.floor(S.T/1440)+1, hour=()=>(S.T%1440)/60;
+const debt=()=>S.cards.reduce((a,c)=>a+c.bal,0);
+const invVal=()=>ITEMS.reduce((a,it)=>a+(S.inv[it.id]||0)*it.base*.7,0);
+const net=()=>S.cash+invVal()-debt();
+function save(){try{localStorage.setItem('kkang-save',JSON.stringify(S))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem('kkang-save'));return s&&!s.over?s:null}catch(e){return null}}
+
+// ===================== UI =====================
+const $=id=>document.getElementById(id);
+function toast(t,cls=''){const d=document.createElement('div');d.className='glass '+cls;d.textContent=t;$('toasts').prepend(d);setTimeout(()=>d.remove(),4200);while($('toasts').children.length>5)$('toasts').lastChild.remove()}
+function hud(){
+  const h=hour();$('hDay').textContent=day()+'일차';
+  $('hTime').textContent=String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor((h%1)*60)).padStart(2,'0');
+  $('hCash').textContent=won(S.cash);
+  $('hDebt').textContent=man(debt());
+  $('hLimit').textContent=man(S.cards.filter(c=>!c.frozen).reduce((a,c)=>a+c.limit,0));
+  const nb=Math.ceil(day()/7)*7+1;$('hBill').textContent=(nb===day()?nb+7:nb)+'일차 ('+man(debt())+')';
+  $('hCredit').textContent=S.credit+'점'+(S.late?' · 연체 '+S.late+'회':'');
+  $('hHeat').textContent=Math.round(S.heat)+'%';
+  const hb=$('hHeatBar');hb.style.width=S.heat+'%';hb.style.background=S.heat>65?'#ff3d7f':S.heat>40?'#ffc85a':'#5be38a';
+  const n=net();$('hNet').textContent=man(n);$('hNet').style.color=n>=0?'var(--cash)':'var(--hot)';
+  $('goal').textContent='목표: '+MAXDAY+'일 안에 순자산 3,000만원 · '+Math.max(0,Math.round(n/GOAL*100))+'%';
+  $('invList').innerHTML=ITEMS.filter(it=>S.inv[it.id]).map(it=>`<div class="row"><span>${it.name}</span><b>×${S.inv[it.id]}</b></div>`).join('')||'<span style="color:var(--mut)">비어 있음</span>';
+}
+let panelOpen=false,curShop=null;
+function openPanel(id){curShop=id;panelOpen=true;$('panel').style.display='flex';render()}
+function closePanel(){panelOpen=false;curShop=null;$('panel').style.display='none';hud();save()}
+$('panel').addEventListener('click',e=>{if(e.target.id==='panel')closePanel()});
+function render(){if(!curShop)return;const b=$('pbox');b.innerHTML='<button class="close" data-a="close">닫기</button>'+SHOPS[curShop].html();hud()}
+$('pbox').addEventListener('click',e=>{const t=e.target.closest('button[data-a]');if(!t||t.disabled)return;const a=t.dataset.a,v=t.dataset.v;if(a==='close')return closePanel();SHOPS[curShop].act(a,v,t);if(panelOpen)render();checkEnd()});
+
+function advance(min){
+  const d0=day();S.T+=min;for(let d=d0+1;d<=day();d++)newDay(d);
+}
+function newDay(d){
+  S.heat=Math.max(0,S.heat-6);S.boughtToday={};S.market=rollMarket(d);
+  if(S.market.big)toast('전자상가 빅세일! 오늘 전 품목 10% 할인','good');
+  if(d>1&&(d-1)%7===0)billing();
+  if(S.heat>60){for(const c of S.cards){if(!c.frozen&&Math.random()<(S.heat-60)/80){c.frozen=true;toast(c.name+': 이상거래 탐지로 카드 정지','bad');break}}}
+  if(S.heat>70&&Math.random()<(S.heat-70)/100)return gameOver('caught');
+  if(d>MAXDAY)gameOver('time');
+}
+function billing(){
+  const due=debt();if(due<=0){toast('결제일: 청구 금액 없음');return}
+  const pay=Math.min(S.cash,due);S.cash-=pay;S.paidTotal+=pay;let rest=pay;
+  for(const c of S.cards){const p=Math.min(rest,c.bal);c.bal-=p;rest-=p}
+  if(debt()<1){
+    let cb=0;for(const c of S.cards){cb+=c.cbAcc;c.cbAcc=0;if(c.used){c.limit=Math.round(c.limit*1.2/1e4)*1e4;c.used=false}}
+    S.cash+=cb;S.credit=Math.min(1000,S.credit+18);S.prepays=0;
+    toast(`결제일: ${won(due)} 완납! 캐시백 ${won(cb)}, 신용 +18, 한도 상향`,'good');
+  }else{
+    for(const c of S.cards){c.bal=Math.round(c.bal*1.05);c.cbAcc=0}
+    S.late++;S.credit=Math.max(300,S.credit-70);
+    toast(`결제일: ${won(debt())} 연체! 연체이자 5%, 신용 -70 (연체 ${S.late}회)`,'bad');
+    if(S.late>=3)gameOver('bust');
+  }
+}
+const isOpen={home:()=>true,cvs:()=>true,bank:()=>{const h=hour();return h>=9&&h<16},mall:()=>{const h=hour();return h>=10&&h<21},kkang:()=>{const h=hour();return h>=18||h<3}};
+const HOURS={bank:'09:00~16:00',mall:'10:00~21:00',kkang:'18:00~03:00 (밤에만)'};
+function activeCards(){return S.cards.filter(c=>!c.frozen)}
+
+const SHOPS={
+  home:{name:'원룸 빌라',html(){return`<h2>원룸 빌라 302호</h2><p class="sub">월세 밀린 지 두 달. 그래도 잘 곳은 있다.</p>
+    <div class="list"><div class="it"><div><div class="n">잠자기</div><div class="d">다음 날 08:00까지. 의심도는 하루 6%씩 식는다.</div></div><div class="btns"><button class="pri" data-a="sleep">잠자기</button></div></div></div>`},
+    act(a){if(a==='sleep'){const h=hour();advance(h<8?(8-h)*60:(32-h)*60);toast(day()+'일차 아침. 오늘의 특가를 확인해 보자.');closePanel()}}},
+  cvs:{name:'편의점',html(){return`<h2>24시 편의점</h2><p class="sub">정직한 돈. 시급 ${won(WAGE)}.</p>
+    <div class="list"><div class="it"><div><div class="n">4시간 알바</div><div class="d">진열, 계산, 폐기 도시락. 22시 이후 시작하면 야간수당 1.5배.</div></div><div class="p">+${won(WAGE*4*(hour()>=22||hour()<6?1.5:1))}</div><div class="btns"><button class="ok" data-a="work">일하기</button></div></div>
+    <div class="it"><div><div class="n">삼각김밥</div><div class="d">버티는 맛. 그냥 기분.</div></div><div class="p">1,500원</div><div class="btns"><button data-a="snack" ${S.cash<1500?'disabled':''}>사 먹기</button></div></div></div>`},
+    act(a){if(a==='work'){const pay=WAGE*4*(hour()>=22||hour()<6?1.5:1);const tip=Math.random()<.15?10000:0;advance(240);S.cash+=pay+tip;S.stats.alba++;toast('알바 완료 +'+won(pay)+(tip?' (손님이 만원 줬다)':''),'good')}
+      if(a==='snack'){S.cash-=1500;toast('든든하다.')}}},
+  bank:{name:'한방카드',html(){
+    const cards=S.cards.map((c,i)=>`<div class="it"><div><div class="n">${c.name}${c.frozen?'<span class="tag">정지</span>':''}</div><div class="d">사용 ${won(c.bal)} / 한도 ${won(c.limit)} · 적립 캐시백 ${won(c.cbAcc)}</div></div><div class="btns">
+      <button data-a="prepay" data-v="${i}" ${c.bal<1||S.cash<1?'disabled':''}>선결제</button>
+      <button data-a="adv" data-v="${i}" ${c.frozen||c.limit-c.bal<100000?'disabled':''}>현금서비스 ${man(Math.min(c.limit-c.bal,c.limit*.3))}</button></div></div>`).join('')||'<p class="sub">보유 카드 없음</p>';
+    const tiers=TIERS.map(t=>{const has=S.cards.some(c=>c.tier===t.id);const ok=S.credit>=t.credit&&S.paidTotal>=t.paid;
+      return`<div class="it"><div><div class="n">${t.name}${has?'<span class="tag g">보유</span>':''}</div><div class="d">한도 ${man(t.limit)} · 캐시백 ${t.cb*100}% · 신용 ${t.credit}점↑ · 누적 결제 ${man(t.paid)}↑</div></div><div class="btns"><button class="pri" data-a="apply" data-v="${t.id}" ${has||!ok?'disabled':''}>발급 신청</button></div></div>`}).join('');
+    return`<h2>한방카드 본점</h2><p class="sub">누적 결제 ${won(S.paidTotal)} · 이번 주기 선결제 ${S.prepays}회 (3회부터 이상 패턴으로 기록됨)</p><div class="list">${cards}</div><h2 style="font-size:20px;margin:14px 0 8px">신규 발급</h2><div class="list">${tiers}</div>`},
+    act(a,v){
+      if(a==='prepay'){const c=S.cards[+v];const p=Math.min(S.cash,c.bal);c.bal-=p;S.cash-=p;S.paidTotal+=p;S.prepays++;if(S.prepays>=3){S.heat=Math.min(100,S.heat+4);toast('선결제가 잦다… 카드사가 패턴을 보고 있다 (의심도 +4)','bad')}else toast(c.name+' 선결제 '+won(p)+'. 한도가 풀렸다.','good');advance(20)}
+      if(a==='adv'){const c=S.cards[+v];const amt=Math.floor(Math.min(c.limit-c.bal,c.limit*.3)/1e4)*1e4;c.bal+=Math.round(amt*1.08);S.cash+=amt;S.credit=Math.max(300,S.credit-10);toast('현금서비스 '+won(amt)+' (수수료 8%, 신용 -10). 합법이지만 비싸다.');advance(20)}
+      if(a==='apply'){const t=TIERS.find(x=>x.id===v);advance(60);S.credit-=15;
+        if(S.heat>50||S.late>0){toast(t.name+' 심사 거절. '+(S.late?'연체 이력':'최근 거래 패턴')+' 때문이라고 한다. (신용 -15)','bad');return}
+        if(S.cards.length>=4){toast('카드는 4장까지','bad');return}
+        S.cards.push({tier:t.id,name:t.name,limit:t.limit,bal:0,cbAcc:0,cb:t.cb,frozen:false,used:false,col:t.col});toast(t.name+' 발급 완료! 한도 '+won(t.limit),'good');buildWallet()}
+    }},
+  mall:{name:'전자상가',html(){
+    const ac=activeCards();
+    const sel=`<select id="paysel">${ac.map((c,i)=>`<option value="${S.cards.indexOf(c)}">${c.name} (잔여 ${man(c.limit-c.bal)})</option>`).join('')}<option value="cash">현금 (${man(S.cash)})</option></select>`;
+    const rows=ITEMS.map(it=>{const m=S.market[it.id];return`<div class="it"><div><div class="n">${it.name}${m.disc>0?`<span class="tag">${Math.round(m.disc*100)}% 할인</span>`:''}</div><div class="d">정가 ${won(it.base)}${m.stock<99?` · 특가 재고 ${m.stock}개`:''}</div></div><div class="p">${won(m.price)}</div><div class="btns"><button class="pri" data-a="buy" data-v="${it.id}" ${m.stock<1?'disabled':''}>구매</button></div></div>`}).join('');
+    return`<h2>용팔이 전자랜드</h2><p class="sub">${S.market.big?'오늘 빅세일! ':''}"손님, 어떻게 오셨어요~" 결제 수단: ${sel}</p><div class="list">${rows}</div>`},
+    act(a,v){if(a!=='buy')return;const it=ITEMS.find(x=>x.id===v),m=S.market[v];const pv=$('paysel').value;
+      if(pv==='cash'){if(S.cash<m.price)return toast('현금이 부족하다','bad');S.cash-=m.price}
+      else{const c=S.cards[+pv];if(c.limit-c.bal<m.price)return toast(c.name+' 한도 초과. 선결제로 한도를 풀어야 한다.','bad');c.bal+=m.price;c.cbAcc+=Math.round(m.price*c.cb);c.used=true}
+      if(m.stock<99)m.stock--;S.inv[v]=(S.inv[v]||0)+1;S.boughtToday[v]=(S.boughtToday[v]||0)+1;S.stats.bought+=m.price;advance(15);toast(it.name+' 구매 ('+won(m.price)+')');
+      const keep=pv;setTimeout(()=>{const s=$('paysel');if(s)s.value=keep},0)}},
+  kkang:{name:'고가매입',html(){
+    const mood=S.heat>65?'"요즘 단속 심해. 단가 못 쳐줘."':S.heat>40?'"너 요즘 자주 온다?"':'"물건 있어? 현금 바로 줄게."';
+    const rows=ITEMS.map(it=>{const q=S.inv[it.id]||0;const r=this.rate(it);return`<div class="it"><div><div class="n">${it.name} <span style="color:var(--mut);font-weight:400">×${q}</span></div><div class="d">매입률 ${Math.round(r*100)}% · 개당 의심도 +${it.heat}${S.boughtToday[it.id]?' (+2 당일 회전)':''}</div></div><div class="p">${won(it.base*r)}</div><div class="btns"><button class="ok" data-a="sell" data-v="${it.id}" ${q<1?'disabled':''}>1개 팔기</button><button data-a="sellall" data-v="${it.id}" ${q<2?'disabled':''}>전부</button></div></div>`}).join('');
+    return`<h2>고가매입 ☎</h2><p class="sub">${mood} 가게 앞 시세는 매일 바뀐다.</p><div class="list">${rows}</div>`},
+    rate(it){return clamp(S.market[it.id].rate-S.heat/600,.4,.99)},
+    act(a,v){const it=ITEMS.find(x=>x.id===v);let q=a==='sellall'?S.inv[v]:1;let got=0;
+      for(let k=0;k<q;k++){
+        if(S.heat>55&&Math.random()<(S.heat-55)/250){S.cash+=got;return gameOver('caught')}
+        const r=this.rate(it);got+=it.base*r;S.inv[v]--;
+        S.heat=Math.min(100,S.heat+it.heat+(S.boughtToday[v]>0?2:0));if(S.boughtToday[v])S.boughtToday[v]--;
+      }
+      got=Math.round(got/1000)*1000;S.cash+=got;S.stats.sold+=got;advance(10);toast(it.name+' ×'+q+' → 현금 '+won(got),'good')}}
+};
+
+function gameOver(kind){
+  if(S.over)return;S.over=true;closePanel();save();
+  const n=net();const E={
+    caught:['단속 적발','고가매입 가게 앞에 경찰차가 서 있었다. 여신전문금융업법 위반 — 3년 이하 징역 또는 2천만원 이하 벌금. 카드는 전부 정지됐다.'],
+    bust:['신용불량자','세 번째 연체. 카드사는 채권추심 회사로 넘겼고, 전화가 하루 종일 울린다.'],
+    time:[n>=GOAL?'깡의 제왕… ?':'시간 종료',n>=GOAL?'목표 달성. 그런데 이 돈, 세무조사와 카드사 조사를 언제까지 피할 수 있을까. 알바로 번 '+won(S.stats.alba*WAGE*4)+'만이 떳떳한 돈이다.':'60일이 지났다. 남은 건 명세서와 의심뿐.'],
+    win:['깡의 제왕… ?','순자산 3천만원 돌파. 하지만 이건 결국 미래의 한도를 당겨 쓴 것. 여기서 멈추는 게 유일하게 남는 장사다.'],
+  }[kind];
+  $('title').innerHTML=`<div class="box glass"><h1>${E[0]}</h1><p>${E[1]}</p><ul><li>${day()}일차 · 최종 순자산 <b>${won(n)}</b></li><li>카드로 긁은 돈 ${won(S.stats.bought)} · 매입상에서 받은 돈 ${won(S.stats.sold)}</li><li>알바 ${S.stats.alba}회 · 연체 ${S.late}회 · 신용 ${S.credit}점</li></ul><div style="margin-top:16px"><button class="pri" onclick="location.reload()">다시 하기</button></div></div>`;
+  $('title').style.display='flex';try{localStorage.removeItem('kkang-save')}catch(e){}
+}
+function checkEnd(){if(!S.over&&net()>=GOAL)gameOver('win')}
+
+// ===================== 3D =====================
+const canvas=$('c');
+const R=new THREE.WebGLRenderer({canvas,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.outputEncoding=THREE.sRGBEncoding;
+const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x8ec9ff,60,150);
+const cam=new THREE.PerspectiveCamera(55,1,.1,400);
+const hemi=new THREE.HemisphereLight(0xcfe8ff,0x40384a,.6);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff1d8,1);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-50,right:50,top:50,bottom:-50,near:1,far:200});scene.add(sun,sun.target);
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
+
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85},o));
+function box(w,h,d,mat,x,y,z,p=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+// 바닥·도로
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,300),M(0x5b6b4e));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const walk=M(0x9a948c),road=M(0x2c2a30);
+for(const [w,d] of [[160,16],[16,160]]){const s=new THREE.Mesh(new THREE.PlaneGeometry(w,d),walk);s.rotation.x=-Math.PI/2;s.position.y=.02;s.receiveShadow=true;scene.add(s);
+  const r=new THREE.Mesh(new THREE.PlaneGeometry(w===160?160:10,w===160?10:160),road);r.rotation.x=-Math.PI/2;r.position.y=.04;r.receiveShadow=true;scene.add(r)}
+const lineM=new THREE.MeshBasicMaterial({color:0xf0d060});
+for(let i=-78;i<78;i+=6){if(Math.abs(i)<6)continue;for(const [x,z,w,d] of [[i,0,3,.25],[0,i,.25,3]]){const l=new THREE.Mesh(new THREE.PlaneGeometry(w,d),lineM);l.rotation.x=-Math.PI/2;l.position.set(x,.06,z);scene.add(l)}}
+// 횡단보도
+for(let k=-4;k<=4;k+=1.6)for(const [x,z,w,d] of [[k,7,.9,3],[k,-7,.9,3],[7,k,3,.9],[-7,k,3,.9]]){const l=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:0xeeeeee}));l.rotation.x=-Math.PI/2;l.position.set(x,.06,z);scene.add(l)}
+
+// 창문 텍스처
+function winTex(lit){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+  g.fillStyle=lit?'#000':'#fff';g.fillRect(0,0,128,128);
+  for(let y=0;y<2;y++)for(let x=0;x<2;x++){if(lit){g.fillStyle=Math.random()<.65?'#ffd890':'#000'}else g.fillStyle='#3a4556';g.fillRect(x*64+14,y*64+14,36,38)}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+const litTexs=[winTex(true),winTex(true),winTex(true)],dayTex=winTex(false);
+function signTex(txt,bg,fg,w=512,h=128){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,w,h);
+  g.fillStyle=fg;g.font=`${h*.55}px "Black Han Sans","Noto Sans KR",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,w/2,h/2+4);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
+const winMats=[],signs=[],colliders=[];
+function building(x,z,w,d,h,col,opts={}){
+  const tx=dayTex.clone(),lt=litTexs[Math.floor(Math.random()*3)].clone();for(const t of [tx,lt]){t.needsUpdate=true;t.repeat.set(Math.max(1,Math.round(Math.max(w,d)/5)),Math.max(1,Math.round(h/4)))}
+  const side=M(col,{map:tx,emissive:0xffffff,emissiveMap:lt,emissiveIntensity:0});winMats.push(side);
+  const roof=M(0x4a4550);const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[side,side,roof,roof,side,side]);m.position.set(x,h/2,z);m.castShadow=m.receiveShadow=true;scene.add(m);
+  colliders.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2});return m}
+// 상점들 (door: 정면 방향 +1/-1 z)
+const SHOPDEF=[
+  {id:'home',x:-20,z:-17,w:12,d:10,h:9,col:0xc9b8a6,face:1,sign:['원룸 빌라','#e8e0d2','#3b2f2a'],sc:0xe8e0d2},
+  {id:'cvs',x:18,z:-15,w:12,d:8,h:5,col:0xeef2f5,face:1,sign:['24시 편의점','#1aa564','#fff'],sc:0x1aa564},
+  {id:'bank',x:-20,z:19,w:14,d:12,h:24,col:0x8ea3c2,face:-1,sign:['한방카드','#1d3f9a','#fff'],sc:0x2a5ae0},
+  {id:'mall',x:21,z:21,w:18,d:14,h:12,col:0xb7b1c9,face:-1,sign:['용팔이 전자랜드','#ff3d7f','#fff'],sc:0xff3d7f},
+  {id:'kkang',x:46,z:-13,w:8,d:8,h:6,col:0x5a5260,face:1,sign:['고가매입 ☎','#120d16','#ffe34d'],sc:0xffe34d},
+];
+const doors=[];
+for(const s of SHOPDEF){building(s.x,s.z,s.w,s.d,s.h,s.col);
+  const fz=s.z+s.face*s.d/2;
+  const sm=new THREE.MeshStandardMaterial({map:signTex(...s.sign),emissive:s.sc,emissiveIntensity:.15,roughness:.5});signs.push(sm);
+  const sg=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(s.w-1,9),2.2),sm);sg.position.set(s.x,Math.min(s.h-1.4,4.6),fz+s.face*.06);if(s.face<0)sg.rotation.y=Math.PI;scene.add(sg);
+  box(2,2.6,.2,M(0x231d29,{emissive:0xffcf80,emissiveIntensity:.3}),s.x,1.3,fz+s.face*.08);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.9,1.25,32),new THREE.MeshBasicMaterial({color:s.sc,transparent:true,opacity:.8}));ring.rotation.x=-Math.PI/2;ring.position.set(s.x,.08,fz+s.face*2);scene.add(ring);
+  doors.push({id:s.id,x:s.x,z:fz+s.face*2,ring});
+}
+// 매입상 골목 표시: 네온 화살표 기둥
+box(.3,4,.3,M(0x222222),42,2,-7);const arrow=box(3,1,.2,M(0x111111,{emissive:0xffe34d,emissiveIntensity:1}),43.5,3.6,-7);
+// 배경 건물
+const FILL=[[-42,-18,14,12,16],[-42,19,12,14,10],[-20,-42,16,12,20],[20,-40,14,14,28],[46,22,12,16,18],[-20,44,14,12,13],[22,44,16,10,8],[-44,-44,12,12,34],[44,-40,12,12,14],[46,44,12,12,22],[-44,44,12,12,9],[-62,0,10,30,12]];
+const pal=[0xd6c7b5,0xa9b8c9,0xc4a79b,0x9fb3a0,0xcfc2d8,0xe0d4b8];
+FILL.forEach((f,i)=>building(f[0],f[1],f[2],f[3],f[4],pal[i%pal.length]));
+// 가로등 + 나무
+const lampMats=[];
+for(const [x,z] of [[-8,-30],[8,-30],[-8,30],[8,30],[-30,-8],[30,-8],[-30,8],[30,8],[52,-8]]){box(.25,6,.25,M(0x333),x,3,z);const b=box(.8,.3,.8,M(0x333,{emissive:0xffe2a8,emissiveIntensity:0}),x,6,z);lampMats.push(b.material)}
+const lampLights=[[-8,-12],[8,12],[30,-8],[46,-6]].map(([x,z])=>{const l=new THREE.PointLight(0xffc77a,0,26,1.6);l.position.set(x,5.5,z);scene.add(l);return l});
+const treeM=M(0x3f7a45),trunkM=M(0x5a4030);
+for(const [x,z] of [[-12,-50],[12,-55],[-55,-10],[-55,12],[56,8],[12,60],[-12,62],[60,-24],[-30,-28],[30,30],[-32,32],[32,-30]]){box(.5,2,.5,trunkM,x,1,z);const t=new THREE.Mesh(new THREE.IcosahedronGeometry(1.8,0),treeM);t.position.set(x,3.4,z);t.castShadow=true;scene.add(t)}
+
+// 플레이어
+function person(color,skin=0xf1c9a5){const g=new THREE.Group();
+  const body=box(.8,1,.5,M(color),0,1.35,0,g),head=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),M(skin));head.position.y=2.15;head.castShadow=true;g.add(head);
+  const hair=box(.7,.22,.7,M(0x1d1a1f),0,2.42,0,g);
+  const lL=box(.3,.85,.3,M(0x2a2f3a),-.2,.42,0,g),lR=box(.3,.85,.3,M(0x2a2f3a),.2,.42,0,g);
+  const aL=box(.22,.8,.22,M(color),-.52,1.35,0,g),aR=box(.22,.8,.22,M(color),.52,1.35,0,g);
+  [lL,lR,aL,aR].forEach(m=>{m.geometry.translate(0,-m.geometry.parameters.height/2+.1,0);m.position.y+=m.geometry.parameters.height/2-.1});
+  g.userData={lL,lR,aL,aR,ph:0};scene.add(g);return g}
+const P=person(0xff3d7f);P.position.set(-20,0,-8);
+// 지갑 (카드 표시) — 플레이어 머리 위
+const wallet=new THREE.Group();P.add(wallet);wallet.position.y=3.1;
+function buildWallet(){while(wallet.children.length)wallet.remove(wallet.children[0]);S.cards.forEach((c,i)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.6,.38,.03),M(c.col,{metalness:.6,roughness:.3,emissive:c.col,emissiveIntensity:.15}));m.position.x=(i-(S.cards.length-1)/2)*.45;m.rotation.z=(i-(S.cards.length-1)/2)*-.2;wallet.add(m)})}
+// 행인
+const peds=[];for(let i=0;i<10;i++){const p=person([0x4a7bd0,0x7fb069,0xe0a458,0x8d6cab,0xdddddd][i%5],[0xf1c9a5,0xd9a87c,0x8d5a3b][i%3]);const ax=i%2;p.userData.ax=ax;p.userData.off=(i%4<2?-6:6);p.userData.t=rnd(-60,60);p.userData.dir=Math.random()<.5?1:-1;p.userData.sp=rnd(1.6,2.6);peds.push(p)}
+// 차량
+function car(color,police=false){const g=new THREE.Group();box(2,1,4,M(color,{metalness:.3,roughness:.5}),0,.8,0,g);box(1.8,.8,2.2,M(police?0xffffff:0x223344,{roughness:.2}),0,1.6,-.2,g);
+  for(const [x,z] of [[-1,1.3],[1,1.3],[-1,-1.3],[1,-1.3]])box(.3,.7,.7,M(0x111111),x,.35,z,g);
+  if(police){g.userData.r=box(.5,.25,.35,new THREE.MeshBasicMaterial({color:0xff0033}),-.35,2.1,-.2,g);g.userData.b=box(.5,.25,.35,new THREE.MeshBasicMaterial({color:0x0044ff}),.35,2.1,-.2,g);g.userData.pl=new THREE.PointLight(0xff0033,0,18);g.userData.pl.position.y=3;g.add(g.userData.pl)}
+  scene.add(g);return g}
+const cars=[];[[0xd23b3b,0,2.5,1],[0xe8e8e8,0,-2.5,-1],[0x2d6cdf,1,2.5,-1],[0xf2c14e,1,-2.5,1],[0x333333,0,2.5,1]].forEach(([c,ax,lane,dir],i)=>{const k=car(c);k.userData={ax,lane,dir,t:-70+i*30,sp:rnd(9,14)};cars.push(k)});
+const cop=car(0x111111,true);cop.userData.ax=0;cop.userData.lane=-2.5;cop.userData.dir=1;cop.userData.t=-60;cop.userData.sp=10;cop.userData.police=true;cop.visible=false;
+// 밤하늘 별
+const stars=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(Array.from({length:900},()=>{const t=Math.random()*6.28,p=Math.random()*1.3,r=180;return[r*Math.cos(t)*Math.cos(p),r*Math.sin(p)+10,r*Math.sin(t)*Math.cos(p)]}).flat(),3)),new THREE.PointsMaterial({color:0xffffff,size:1.2,transparent:true,opacity:0,fog:false}));scene.add(stars);
+
+// ===================== 입력 =====================
+const keys={};let yaw=0.35,drag=null;
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='Escape'&&panelOpen)closePanel()});
+addEventListener('keyup',e=>keys[e.code]=false);
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')drag=e.clientX});
+addEventListener('pointermove',e=>{if(drag!==null){yaw-=(e.clientX-drag)*.006;drag=e.clientX}});
+addEventListener('pointerup',()=>drag=null);
+const joy={x:0,y:0,id:null};const J=$('joy'),Jk=J.querySelector('i');
+J.addEventListener('pointerdown',e=>{joy.id=e.pointerId;J.setPointerCapture(e.pointerId);jm(e)});
+J.addEventListener('pointermove',e=>{if(e.pointerId===joy.id)jm(e)});
+J.addEventListener('pointerup',()=>{joy.id=null;joy.x=joy.y=0;Jk.style.transform=''});
+function jm(e){const r=J.getBoundingClientRect();let x=(e.clientX-r.left-60)/45,y=(e.clientY-r.top-60)/45;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}joy.x=x;joy.y=y;Jk.style.transform=`translate(${x*35}px,${y*35}px)`}
+let touchCam=null;canvas.addEventListener('touchstart',e=>{touchCam=e.touches[0].clientX},{passive:true});canvas.addEventListener('touchmove',e=>{if(touchCam!==null){yaw-=(e.touches[0].clientX-touchCam)*.006;touchCam=e.touches[0].clientX}},{passive:true});
+$('act').addEventListener('click',interact);
+let nearDoor=null;
+function interact(){if(!S||S.over||panelOpen||!nearDoor)return;const id=nearDoor.id;if(!isOpen[id]()){toast(SHOPS[id].name+' 영업시간 아님 ('+HOURS[id]+')','bad');return}openPanel(id)}
+
+// ===================== 루프 =====================
+let last=performance.now(),started=false,acc=0;
+const skyDay=new THREE.Color(0x8ec9ff),skyNight=new THREE.Color(0x0b0a1c),skyDusk=new THREE.Color(0xff8a5c),tmpC=new THREE.Color();
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(started&&!panelOpen&&!S.over){
+    acc+=dt;if(acc>=.25){const n=Math.floor(acc/.25);acc-=n*.25;advance(n)}   // 실제 15초 = 게임 1시간
+    const h=hour();if(h>=3&&h<6&&!S.over){toast('새벽 3시. 길에서 졸다가 집에 실려 갔다.','bad');P.position.set(-20,0,-8);advance((8-h)*60)}
+    // 이동
+    let ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x,iz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+joy.y;
+    const l=Math.hypot(ix,iz);const ud=P.userData;
+    if(l>.1){ix/=Math.max(1,l);iz/=Math.max(1,l);const sp=(keys.ShiftLeft?11:7)*dt;
+      const dx=(ix*Math.cos(yaw)+iz*Math.sin(yaw))*sp,dz=(-ix*Math.sin(yaw)+iz*Math.cos(yaw))*sp;
+      P.position.x=clamp(P.position.x+dx,-75,75);P.position.z=clamp(P.position.z+dz,-75,75);
+      P.rotation.y=Math.atan2(dx,dz);ud.ph+=dt*11}else ud.ph*=.85;
+    for(const c of colliders){const r=.5,p=P.position;if(p.x>c.x0-r&&p.x<c.x1+r&&p.z>c.z0-r&&p.z<c.z1+r){const o=[p.x-(c.x0-r),c.x1+r-p.x,p.z-(c.z0-r),c.z1+r-p.z];const m=Math.min(...o);if(m===o[0])p.x=c.x0-r;else if(m===o[1])p.x=c.x1+r;else if(m===o[2])p.z=c.z0-r;else p.z=c.z1+r}}
+    const s=Math.sin(ud.ph)*.7;ud.lL.rotation.x=s;ud.lR.rotation.x=-s;ud.aL.rotation.x=-s;ud.aR.rotation.x=s;
+    // 문 근처
+    nearDoor=null;for(const d of doors){if(Math.hypot(P.position.x-d.x,P.position.z-d.z)<2)nearDoor=d}
+    if(nearDoor){$('prompt').style.display='block';$('promptTxt').textContent=SHOPS[nearDoor.id].name+(isOpen[nearDoor.id]()?' 들어가기':' (영업 종료 · '+HOURS[nearDoor.id]+')')}else $('prompt').style.display='none';
+    if(Math.floor(now/250)!==Math.floor((now-dt*1000)/250))hud();
+  }
+  wallet.rotation.y+=dt*1.5;wallet.position.y=3.1+Math.sin(now/400)*.08;
+  for(const d of doors){const k=1+Math.sin(now/300)*.08;d.ring.scale.set(k,k,k)}
+  // 행인
+  for(const p of peds){const u=p.userData;u.t+=u.dir*u.sp*dt;if(Math.abs(u.t)>62)u.dir*=-1;if(u.ax){p.position.set(u.off,0,u.t);p.rotation.y=u.dir>0?0:Math.PI}else{p.position.set(u.t,0,u.off);p.rotation.y=u.dir>0?Math.PI/2:-Math.PI/2}u.ph+=dt*8;const s=Math.sin(u.ph)*.6;u.lL.rotation.x=s;u.lR.rotation.x=-s;u.aL.rotation.x=-s;u.aR.rotation.x=s}
+  // 차량
+  const heat=S?S.heat:0;cop.visible=heat>=35;
+  for(const k of [...cars,cop]){const u=k.userData;
+    if(u.police&&heat>=70){k.position.set(43,0,-4.5);k.rotation.y=Math.PI/2}
+    else{u.t+=u.dir*u.sp*dt;if(u.t>75)u.t=-75;if(u.t<-75)u.t=75;if(u.ax){k.position.set(u.lane,0,u.t);k.rotation.y=u.dir>0?0:Math.PI}else{k.position.set(u.t,0,u.lane);k.rotation.y=u.dir>0?Math.PI/2:-Math.PI/2}}
+    if(u.police){const f=Math.floor(now/180)%2;u.r.material.color.setHex(f?0xff0033:0x330008);u.b.material.color.setHex(f?0x000b33:0x0044ff);u.pl.color.setHex(f?0xff0033:0x0044ff);u.pl.intensity=cop.visible?2.2:0}}
+  // 낮/밤
+  const h=S?hour():19;const el=Math.sin((h-6)/12*Math.PI);const night=clamp(.35-el*1.6,0,1),dusk=clamp(1-Math.abs(el)*4,0,1)*(1-night*.5);
+  tmpC.copy(skyDay).lerp(skyDusk,dusk*.6).lerp(skyNight,night);scene.background=tmpC;scene.fog.color.copy(tmpC);
+  const ang=(h-6)/12*Math.PI;sun.position.set(P.position.x+Math.cos(ang)*60,Math.max(8,Math.sin(ang)*80),P.position.z+30);sun.target.position.copy(P.position);
+  sun.intensity=clamp(el*1.6,0,1.1)+.05;sun.color.setHSL(.1,.6,.6+clamp(el,0,1)*.3);hemi.intensity=.25+clamp(el,0,1)*.4;
+  for(const m of winMats)m.emissiveIntensity=night*.9;for(const m of signs)m.emissiveIntensity=.15+night*.9;for(const m of lampMats)m.emissiveIntensity=night*2;for(const l of lampLights)l.intensity=night*1.4;
+  arrow.material.emissiveIntensity=.4+night*(Math.floor(now/400)%2?1.4:.4);stars.material.opacity=night;
+  // 카메라
+  const tx=P.position.x+Math.sin(yaw)*15,tz=P.position.z+Math.cos(yaw)*15;cam.position.lerp(new THREE.Vector3(tx,12,tz),started?.12:.02);cam.lookAt(P.position.x,1.6,P.position.z);
+  R.render(scene,cam);
+}
+requestAnimationFrame(frame);
+
+function start(s){S=s;started=true;$('title').style.display='none';if(!S.market)S.market=rollMarket(day());buildWallet();hud();
+  if(!S.cards.length)toast('한방카드(왼쪽 아래 높은 건물)에서 새싹카드부터 발급받자. 09~16시 영업.');}
+$('bNew').addEventListener('click',()=>start(fresh()));
+const sv=load();if(sv){$('bCont').style.display='';$('bCont').addEventListener('click',()=>start(sv))}
+}
+</script>
+</body>
+</html>
