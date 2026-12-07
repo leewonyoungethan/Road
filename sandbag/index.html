@@ -42,6 +42,7 @@ nav{position:absolute;left:0;right:0;bottom:0;z-index:2;max-height:62%;overflow-
 .money .coins{min-width:104px;justify-content:space-between;padding:4px 14px 4px 6px;border-radius:99px;background:rgba(20,10,5,.65);border:2px solid #000;color:#fff;font-size:19px}
 #menu{position:absolute;top:70px;left:max(2vw,10px);z-index:3;display:grid;gap:6px;min-width:210px;padding:10px;border:3px solid var(--ink);border-radius:16px;background:var(--cream);color:var(--ink);box-shadow:5px 5px 0 var(--ink)}#menu[hidden]{display:none}
 #menu button{min-height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);font:700 15px 'Gowun Dodum',sans-serif;cursor:pointer;text-align:left}#menu button.on{background:var(--mus)}
+#menu .sens{display:grid;gap:4px;padding:6px 4px 2px;font:700 15px 'Gowun Dodum',sans-serif}#menu .sens span{display:flex;justify-content:space-between}#menu .sens input{width:100%;accent-color:#e0392b}canvas.ns{cursor:none!important}
 #menu .st{padding:4px;font-size:13px;color:#6b4a30}
 .dock{position:absolute;right:max(2vw,10px);bottom:14px;z-index:1;display:flex;align-items:flex-end;gap:12px}
 .big{display:grid;place-items:center;align-content:center;gap:1px;width:80px;height:80px;border:3px solid #000;border-radius:20px;color:#fff;font:400 15px 'Black Han Sans',sans-serif;cursor:pointer;box-shadow:0 5px 0 #000;-webkit-text-stroke:.6px #000}
@@ -111,7 +112,7 @@ nav kbd{font:11px monospace;opacity:.6}
       <div class="money"><div class="coins"><span class="coin"></span><b id="coins">0</b></div><div class="coins"><span class="gold"></span><b id="gold">0</b></div></div>
     </div>
     <div id="menu" hidden>
-      <button id="rename" type="button">이름 바꾸기</button><button id="reset" type="button">새 인형</button><button id="snd" type="button">소리 <span id="sw">켜짐</span></button><button id="talkBtn" type="button">말풍선</button>
+      <button id="rename" type="button">이름 바꾸기</button><button id="reset" type="button">새 인형</button><button id="snd" type="button">소리 <span id="sw">켜짐</span></button><button id="talkBtn" type="button">말풍선</button><label class="sens"><span>마우스 감도 <b id="sensV">1.0배</b></span><input id="sens" type="range" min="1" max="3" step="0.1" value="1" aria-label="마우스 감도"></label>
       <div class="st">때린 횟수 <b id="hits">0</b> · K.O. <b id="kos">0</b></div>
     </div>
     <div id="ammo" hidden></div>
@@ -2110,13 +2111,16 @@ function drawBanner(){if(!banner)return;const a=Math.min(1,banner.t/20),sc=1+Mat
   cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(banner.txt,0,2);cx.restore()}
 function render(){cx.setTransform(DPR,0,0,DPR,0,0);cx.save();if(shk>.5)cx.translate(rnd(-shk,shk)*.5,rnd(-shk,shk)*.5);
   drawBG();drawWallPaint();holes.forEach(drawHole);bombs.forEach(drawBomb);props.forEach(drawProp);springs.forEach(drawSpring);mines.forEach(drawMine);lmines.forEach(drawLmine);drawDoll();drawPaints();drawSticks();drawNet();drawC4();if(D.frozen>0)drawIce();anvils.forEach(drawAnvil);rockets.forEach(drawRocket);meteors.forEach(drawMeteor);planes.forEach(drawPlane);jets.forEach(drawJet);bmbs.forEach(drawPlane);tanks.forEach(drawTank);helis.forEach(drawHeli);drones.forEach(drawDrone);ufos.forEach(drawUfo);tors.forEach(drawTor);shots.forEach(drawShot);drawBees();drawLaser();fx.forEach(drawFx);drawBolts();drawParts();drawSaw();drawMagnet();drawGun();drawFlamer();drawSpeech();cx.restore();cx.drawImage(vgc,0,0,W,H);
-  if(flash>.02){cx.fillStyle=`rgba(255,250,230,${flash*.6})`;cx.fillRect(0,0,W,H)}if(blind>.02){cx.fillStyle=`rgba(255,255,255,${Math.min(1,blind)})`;cx.fillRect(0,0,W,H)}drawBanner()}
+  if(flash>.02){cx.fillStyle=`rgba(255,250,230,${flash*.6})`;cx.fillRect(0,0,W,H)}if(blind>.02){cx.fillStyle=`rgba(255,255,255,${Math.min(1,blind)})`;cx.fillRect(0,0,W,H)}drawBanner();drawAim()}
 
 /* ---------- UI ---------- */
 function hud(){$('coins').textContent=Math.floor(SAVE.coins);$('gold').textContent=SAVE.gold;$('talkBtn').classList.toggle('on',!!SAVE.talk);$('hits').textContent=ST.hits;$('kos').textContent=ST.ko;
   $('combo').textContent=ST.combo>2?'콤보 x'+ST.combo:''}
 function setTool(id,quiet){const v=VMAP[id];if(!v)return;wid=id;if(tool!=v.b)lastShot=-1e9;tool=v.b;CUR=v.x?NOV:v;$('wIcon').innerHTML=icon(v);if(!wide())showTools(false);document.querySelectorAll('#tools [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==id));cv.style.cursor=tool=='grab'?'grab':tool=='saw'||TB()=='flame'||tool=='magnet'||tool=='sniper'?'none':'crosshair';if(!quiet)toast(v.name+' 장착')}
-function pos(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+let SENS=1;try{SENS=Math.min(3,Math.max(1,+localStorage.getItem('sandbag-sens')||1))}catch(_){}
+function pos(e){const r=cv.getBoundingClientRect();let x=e.clientX-r.left,y=e.clientY-r.top;if(SENS!=1&&e.pointerType!='touch'){const a=r.width/2,b=r.height/2;x=Math.max(0,Math.min(r.width,a+(x-a)*SENS));y=Math.max(0,Math.min(r.height,b+(y-b)*SENS))}return[x,y]}
+function setSens(v){SENS=Math.round(Math.min(3,Math.max(1,v))*10)/10;$('sens').value=SENS;$('sensV').textContent=SENS.toFixed(1)+'배';cv.classList.toggle('ns',SENS!=1);try{localStorage.setItem('sandbag-sens',SENS)}catch(_){}}
+function drawAim(){if(SENS==1||!over)return;cx.save();cx.lineCap='round';for(const[c,w]of[['#2b1d14',5],['#fff',2.2]]){cx.strokeStyle=c;cx.lineWidth=w;cx.beginPath();cx.arc(mx,my,9,0,7);cx.moveTo(mx-16,my);cx.lineTo(mx-5,my);cx.moveTo(mx+5,my);cx.lineTo(mx+16,my);cx.moveTo(mx,my-16);cx.lineTo(mx,my-5);cx.moveTo(mx,my+5);cx.lineTo(mx,my+16);cx.stroke()}cx.restore()}
 const wide=()=>innerWidth>=1000;function showTools(on){$('tools').hidden=!on;document.body.classList.toggle('pin',on&&wide());$('wBtn').classList.toggle('open',on)}
 addEventListener('resize',()=>showTools(!$('tools').hidden));
 cv.addEventListener('pointerdown',e=>{if((!$('tools').hidden&&!wide())||!$('menu').hidden){showTools(!wide()?false:!$('tools').hidden);$('menu').hidden=true;return}if(!started||!$('shop').hidden||!$('panel').hidden)return;au();[mx,my]=pos(e);down=true;lastAuto=frame;try{cv.setPointerCapture(e.pointerId)}catch(_){}
@@ -2287,6 +2291,7 @@ $('codeBtn')?.addEventListener('click',()=>{$('menu').hidden=true;dlg('코드 �
 $('talkBtn').addEventListener('click',()=>{SAVE.talk=!SAVE.talk;save();hud();toast(SAVE.talk?'말풍선을 켰어요':'말풍선을 껐어요');if(SAVE.talk)say('나 이제 말할 수 있어!',true);else D.sayT=0});
 ensureMis();$('wIcon').innerHTML=icon(VMAP.punch);
 $('wBtn').addEventListener('click',()=>{$('menu').hidden=true;showTools($('tools').hidden)});$('dX').addEventListener('click',()=>showTools(false));
+$('sens').addEventListener('input',e=>setSens(+e.target.value));setSens(SENS);
 $('gear').addEventListener('click',()=>{if(!wide())showTools(false);$('menu').hidden=!$('menu').hidden});
 for(const id of['rename','reset'])$(id).addEventListener('click',()=>{$('menu').hidden=true});
 let hpShown=-1;setInterval(()=>{const v=Math.max(0,Math.round(D.hp));if(v!==hpShown){hpShown=v;$('hpi').style.width=v+'%';$('hp').classList.toggle('low',v<30)}},100);
