@@ -112,7 +112,7 @@ nav kbd{font:11px monospace;opacity:.6}
       <div class="money"><div class="coins"><span class="coin"></span><b id="coins">0</b></div><div class="coins"><span class="gold"></span><b id="gold">0</b></div></div>
     </div>
     <div id="menu" hidden>
-      <button id="rename" type="button">이름 바꾸기</button><button id="reset" type="button">새 인형</button><button id="snd" type="button">소리 <span id="sw">켜짐</span></button><button id="talkBtn" type="button">말풍선</button><button id="codeBtn" type="button">코드 입력</button><div id="acBox" hidden><button id="acBtn" type="button">오토클리커 <span id="acSw">꺼짐</span></button><label class="sens"><span>클릭 속도 <b id="acV">초당 20번</b></span><input id="acSp" type="range" min="1" max="60" step="1" value="20" aria-label="오토클리커 속도"></label></div><label class="sens"><span>마우스 감도 <b id="sensV">1.0배</b></span><input id="sens" type="range" min="1" max="100" step="0.1" value="1" aria-label="마우스 감도"></label>
+      <button id="rename" type="button">이름 바꾸기</button><button id="reset" type="button">새 인형</button><button id="snd" type="button">소리 <span id="sw">켜짐</span></button><button id="talkBtn" type="button">말풍선</button><button id="codeBtn" type="button">코드 입력</button><div id="acBox" hidden><button id="acBtn" type="button">오토클리커 <span id="acSw">꺼짐</span></button><label class="sens"><span>클릭 속도 <b id="acV">초당 20번</b></span><input id="acSp" type="range" min="1" max="1000" step="1" value="20" aria-label="오토클리커 속도"></label></div><label class="sens"><span>마우스 감도 <b id="sensV">1.0배</b></span><input id="sens" type="range" min="1" max="100" step="0.1" value="1" aria-label="마우스 감도"></label>
       <div class="st">때린 횟수 <b id="hits">0</b> · K.O. <b id="kos">0</b></div>
     </div>
     <div id="ammo" hidden></div>
@@ -206,9 +206,9 @@ let AC=null;
 function au(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{})}
 let UIS=0;const ui=f=>{UIS++;try{f()}finally{UIS--}},TP=[[1.45,.7],[1,1],[.9,1.12],[.78,1.25],[.66,1.35]];
 function sk2(){return UIS||CUR.ti==null?[1,1]:TP[CUR.ti]}
-function noise(dur,freq,vol,dl){if(!AC||muted)return;const[kp,kv]=sk2();freq*=kp;vol=Math.min(1.6,vol*kv);dur/=Math.sqrt(kp);const n=AC.sampleRate*dur|0,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**2;
+function noise(dur,freq,vol,dl){if(!AC||muted||acQ)return;const[kp,kv]=sk2();freq*=kp;vol=Math.min(1.6,vol*kv);dur/=Math.sqrt(kp);const n=AC.sampleRate*dur|0,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**2;
   const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=freq;g.gain.value=vol;s.connect(f).connect(g).connect(AC.destination);s.start(AC.currentTime+(dl||0))}
-function tone(f0,f1,dur,vol,type,dl){if(!AC||muted)return;const[kp,kv]=sk2();f0*=kp;f1*=kp;vol=Math.min(1.2,vol*kv);dur/=Math.sqrt(kp);const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+(dl||0);o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
+function tone(f0,f1,dur,vol,type,dl){if(!AC||muted||acQ)return;const[kp,kv]=sk2();f0*=kp;f1*=kp;vol=Math.min(1.2,vol*kv);dur/=Math.sqrt(kp);const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+(dl||0);o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur+.02)}
 const SFX={punch(){noise(.12,1400,.7);tone(170,50,.16,.6)},hammer(){tone(1100,700,.09,.15,'square');noise(.18,2500,.6);tone(130,40,.25,.7)},
   boom(){const b=CUR.b;if(CUR===NOEL){noise(.25,1800,.55);tone(240,60,.18,.45);return}
@@ -342,7 +342,8 @@ function step(){frame++;
   for(let i=bolts.length-1;i>=0;i--)if(--bolts[i].t<=0)bolts.splice(i,1);
   shk*=.88;flash*=.85;if(banner&&--banner.t<=0)banner=null;
   // auto-fire while holding
-  if(ACK.on&&started&&tool!='grab'&&frame-lastAC>=60/ACK.cps){lastAC=frame;const p=P[Math.floor(Math.random()*P.length)];use(p.x+rnd(-5,5)*S,p.y+rnd(-5,5)*S,true)}
+  if(ACK.on&&started&&tool!='grab'){const tn=performance.now();lastAC+=ACK.cps*Math.min(.1,(tn-(acT||tn))/1000);acT=tn;let n=0;while(lastAC>=1&&n<60){lastAC--;acQ=n>0&&ACK.cps>30?1:0;n++;const p=P[Math.floor(Math.random()*P.length)],L0=parts.length,F0=fx.length;use(p.x+rnd(-5,5)*S,p.y+rnd(-5,5)*S,true);if(acQ){parts.length=L0;fx.length=Math.min(fx.length,F0)}}acQ=0;if(hudP){hudP=0;hud()}lastAC=Math.min(lastAC,1)}else{lastAC=0;acT=0}
+  if(parts.length>500)parts.splice(0,parts.length-500);if(fx.length>30)fx.splice(0,fx.length-30);if(shots.length>400)shots.splice(0,shots.length-400);
   if(down&&started){const gap=(ALIAS[tool]||[10,11,12,13,14,15,16].includes(CATX[tool]))&&!GUNS[tool]?30:MELEE[tool]?MELEE[tool].gap:GUNS[tool]&&GUNS[tool].auto?GUNS[tool].rate:tool=='gun'?5:tool=='punch'?9:tool=='hammer'?20:tool=='sword'||tool=='shuriken'?14:tool=='axe'?24:tool=='pan'?18:tool=='bow'?16:0;if(gap&&frame-lastAuto>=gap){lastAuto=frame;use(mx,my,true)}}
   // idle taunt
   const now=performance.now();if(started&&now-lastHitT>7000&&now-lastTaunt>7000&&!D.ko){lastTaunt=now;say(pick(TAUNT),true)}}
@@ -386,7 +387,7 @@ function stepProps(){for(const p of props){const vx=p.x-p.ox;integrate(p,.995);b
       if(rv>7&&p.cd<=0&&grabProp!==p){p.cd=12;const dm=(rv-5)*p.m*1.1;push(j,nx*rv*p.m*.35,ny*rv*p.m*.35);withM(p.mod,()=>hurt(dm,q.x,q.y,j,'prop'));if(dm>5)pop(pick(['퍽!','쿵!','뻑!']),q.x,q.y-30*S,.9);SFX.thud(rv/25,p.k);p.ox=p.x-(p.x-p.ox)*.4;p.oy=p.y-(p.y-p.oy)*.4}}}
   for(let i=0;i<props.length;i++)for(let j=i+1;j<props.length;j++){const a=props[i],b=props[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,mn=a.r+b.r;if(d<mn){const ov=(mn-d)/d,wa=b.m/(a.m+b.m),wb=a.m/(a.m+b.m);a.x-=dx*ov*wa;a.y-=dy*ov*wa;b.x+=dx*ov*wb;b.y+=dy*ov*wb}}}
 function earn(){}
-function pop(t,x,y,sc){parts.push({k:'txt',t,x,y,vx:0,vy:-1.6,l:40,m:40,s:sc,r:rnd(-.25,.25)})}
+function pop(t,x,y,sc){if(acQ)return;parts.push({k:'txt',t,x,y,vx:0,vy:-1.6,l:40,m:40,s:sc,r:rnd(-.25,.25)})}
 function boom(x,y,R,pow){R*=CUR.sc;pow*=Math.sqrt(CUR.pw);let mf=0,mi=0;P.forEach((p,i)=>{let dx=p.x-x,dy=p.y-y;const d=Math.hypot(dx,dy)||1;if(d<R){const f=1-d/R;if(f>mf){mf=f;mi=i}dx/=d;dy=dy/d-.6;p.ox-=dx*pow*f;p.oy-=dy*pow*f}});
   for(const b of bombs){const dx=b.x-x,dy=b.y-y,d=Math.hypot(dx,dy)||1;if(d<R){b.ox-=dx/d*20*S;b.oy-=(dy/d+.5)*20*S}}
   for(const p of props){const dx=p.x-x,dy=p.y-y,d=Math.hypot(dx,dy)||1;if(d<R){const f=(1-d/R)*pow/p.m;p.ox-=dx/d*f;p.oy-=(dy/d+.5)*f}}
@@ -2115,10 +2116,10 @@ function render(){cx.setTransform(DPR,0,0,DPR,0,0);cx.save();if(shk>.5)cx.transl
   if(flash>.02){cx.fillStyle=`rgba(255,250,230,${flash*.6})`;cx.fillRect(0,0,W,H)}if(blind>.02){cx.fillStyle=`rgba(255,255,255,${Math.min(1,blind)})`;cx.fillRect(0,0,W,H)}drawBanner();drawAim()}
 
 /* ---------- UI ---------- */
-function hud(){$('coins').textContent=Math.floor(SAVE.coins);$('gold').textContent=SAVE.gold;$('talkBtn').classList.toggle('on',!!SAVE.talk);$('hits').textContent=ST.hits;$('kos').textContent=ST.ko;
+function hud(){if(acQ){hudP=1;return}$('coins').textContent=Math.floor(SAVE.coins);$('gold').textContent=SAVE.gold;$('talkBtn').classList.toggle('on',!!SAVE.talk);$('hits').textContent=ST.hits;$('kos').textContent=ST.ko;
   $('combo').textContent=ST.combo>2?'콤보 x'+ST.combo:''}
 function setTool(id,quiet){const v=VMAP[id];if(!v)return;wid=id;if(tool!=v.b)lastShot=-1e9;tool=v.b;CUR=v.x?NOV:v;$('wIcon').innerHTML=icon(v);if(!wide())showTools(false);document.querySelectorAll('#tools [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==id));cv.style.cursor=tool=='grab'?'grab':tool=='saw'||TB()=='flame'||tool=='magnet'||tool=='sniper'?'none':'crosshair';if(!quiet)toast(v.name+' 장착')}
-const ACK={on:false,cps:20,ok:false};let lastAC=0;try{ACK.ok=localStorage.getItem('sandbag-ac')=='1';ACK.cps=Math.min(60,Math.max(1,+localStorage.getItem('sandbag-acs')||20))}catch(_){}
+let acQ=0,hudP=0,acT=0;const ACK={on:false,cps:20,ok:false};let lastAC=0;try{ACK.ok=localStorage.getItem('sandbag-ac')=='1';ACK.cps=Math.min(1000,Math.max(1,+localStorage.getItem('sandbag-acs')||20))}catch(_){}
 let SENS=1;try{SENS=Math.min(100,Math.max(1,+localStorage.getItem('sandbag-sens')||1))}catch(_){}
 function pos(e){const r=cv.getBoundingClientRect();let x=e.clientX-r.left,y=e.clientY-r.top;if(SENS!=1&&e.pointerType!='touch'){const a=r.width/2,b=r.height/2;x=Math.max(0,Math.min(r.width,a+(x-a)*SENS));y=Math.max(0,Math.min(r.height,b+(y-b)*SENS))}return[x,y]}
 function setSens(v){SENS=Math.round(Math.min(100,Math.max(1,v))*10)/10;$('sens').value=SENS;$('sensV').textContent=SENS.toFixed(1)+'배';cv.classList.toggle('ns',SENS!=1);try{localStorage.setItem('sandbag-sens',SENS)}catch(_){}}
