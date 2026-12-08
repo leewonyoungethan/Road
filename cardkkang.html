@@ -33,6 +33,7 @@ button.pri{background:var(--gold);border-color:var(--gold);color:#2a1800}button.
 #toasts .bad{border-left-color:var(--hot)}#toasts .good{border-left-color:var(--cash)}
 @keyframes tin{from{opacity:0;transform:translateY(-8px)}}
 #rar{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);z-index:4;font:400 clamp(40px,9vw,92px) 'Black Han Sans';pointer-events:none;opacity:0;white-space:nowrap;text-shadow:0 0 30px currentColor}
+#flash{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0}#flash.go{animation:fl .7s ease-out forwards}@keyframes fl{to{opacity:0}}
 #rar.go{animation:rar 1.6s ease-out}
 @keyframes rar{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}14%{opacity:1;transform:translate(-50%,-50%) scale(1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%)}}
 .rainbow{background:linear-gradient(90deg,#ff5a5a,#ffc83d,#5be38a,#3da5ff,#a45cff,#ff5a5a);background-size:200%;-webkit-background-clip:text;background-clip:text;color:transparent!important;text-shadow:none!important;animation:rb 1.2s linear infinite}
@@ -79,7 +80,7 @@ button.pri{background:var(--gold);border-color:var(--gold);color:#2a1800}button.
   <div class="bs"><button id="bWork">알바</button><button id="bShop" class="pri">상점</button><button id="bBinder">바인더</button></div>
 </div>
 <div id="hint" class="glass"></div>
-<div id="rar"></div>
+<div id="rar"></div><div id="flash"></div>
 <div id="toasts"></div>
 <div id="modal"><div class="box glass" id="mbox"></div></div>
 <div id="title"><div class="box glass">
@@ -423,13 +424,13 @@ function makeCard(c){const grp=new THREE.Group();
   const ft=canvasTex(drawCard(c));const front=new THREE.Mesh(new THREE.PlaneGeometry(1,1.4),new THREE.MeshStandardMaterial({map:ft,roughness:.45,emissive:0xffffff,emissiveMap:ft,emissiveIntensity:.25}));front.rotation.x=Math.PI/2;front.position.y=-.006;grp.add(front);
   if(c.ri>=2){const h=new THREE.Mesh(new THREE.PlaneGeometry(1,1.4),new THREE.MeshBasicMaterial({map:holoTex,transparent:true,blending:THREE.AdditiveBlending,opacity:[0,0,.18,.32,.45,.7][c.ri],depthWrite:false}));h.position.z=.002;front.add(h)}
   grp.userData.card=c;scene.add(grp);return grp}
-function makePack(p){const grp=new THREE.Group();const cv=drawPack(p);
+function makePack(p){const grp=new THREE.Group();const src=drawPack(p),cv=document.createElement('canvas');cv.width=src.width;cv.height=src.height;{const g=cv.getContext('2d');g.translate(cv.width,cv.height);g.rotate(Math.PI);g.drawImage(src,0,0)}
   const side=new THREE.MeshStandardMaterial({color:new THREE.Color(p.col[1]),metalness:.5,roughness:.35});
   const PW=1.4,PH=2.05,TH=.22;
   const tex=(rep,off)=>{const t=canvasTex(cv);t.flipY=false;t.repeat.set(1,rep);t.offset.set(0,off);return new THREE.MeshStandardMaterial({map:t,metalness:.35,roughness:.3})};
-  const body=new THREE.Mesh(new THREE.BoxGeometry(PW,.14,PH-TH),[side,side,tex((PH-TH)/PH,TH/PH),side,side,side]);body.position.z=TH/2;body.castShadow=true;grp.add(body);
+  const body=new THREE.Mesh(new THREE.BoxGeometry(PW,.14,PH-TH),[side,side,tex((PH-TH)/PH,0),side,side,side]);body.position.z=TH/2;body.castShadow=true;grp.add(body);
   const pivot=new THREE.Group();pivot.position.set(-PW/2,0,-PH/2+TH/2);grp.add(pivot);
-  const strip=new THREE.Mesh(new THREE.BoxGeometry(PW,.12,TH),[side,side,tex(TH/PH,0),side,side,side]);strip.position.x=PW/2;strip.castShadow=true;pivot.add(strip);
+  const strip=new THREE.Mesh(new THREE.BoxGeometry(PW,.12,TH),[side,side,tex(TH/PH,(PH-TH)/PH),side,side,side]);strip.position.x=PW/2;strip.castShadow=true;pivot.add(strip);
   box(PW+.04,.15,.05,side,0,0,PH/2,grp);
   grp.userData={pivot,strip};scene.add(grp);return grp}
 
@@ -449,6 +450,30 @@ function burst(pos,col,n,rb){for(let i=0;i<n;i++){const m=new THREE.SpriteMateri
   const s=new THREE.Sprite(m);s.position.copy(pos);const sc=rnd(.15,.4);s.scale.set(sc,sc,1);const a=Math.random()*6.28,sp=rnd(1.5,5);s.userData={v:new THREE.Vector3(Math.cos(a)*sp,rnd(2,7),Math.sin(a)*sp),life:rnd(.8,1.6),t:0};scene.add(s);parts.push(s)}}
 function stepParts(dt){for(let k=parts.length-1;k>=0;k--){const p=parts[k],u=p.userData;u.t+=dt;u.v.y-=9*dt;p.position.addScaledVector(u.v,dt);p.material.opacity=1-u.t/u.life;if(u.t>=u.life||p.position.y<0){scene.remove(p);p.material.dispose();parts.splice(k,1)}}}
 
+// ---- 화려한 연출 ----
+const fxs=[];const addFx=f=>fxs.push(f);
+function stepFx(dt){for(let k=fxs.length-1;k>=0;k--)if(!fxs[k](dt))fxs.splice(k,1)}
+let shakeT=0,shakeA=0;function shake(a,d){shakeA=Math.max(shakeA,a);shakeT=Math.max(shakeT,d)}
+function flash(col,op=.85){const f=$('flash');f.style.background=col;f.classList.remove('go');f.style.opacity=op;void f.offsetWidth;f.classList.add('go')}
+const beamTex=(()=>{const cv=document.createElement('canvas');cv.width=8;cv.height=128;const g=cv.getContext('2d');const gr=g.createLinearGradient(0,128,0,0);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,8,128);return new THREE.CanvasTexture(cv)})();
+const beamMat=(col,op)=>new THREE.MeshBasicMaterial({map:beamTex,color:col,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+const rCol=ri=>ri>=5?new THREE.Color().setHSL(Math.random(),1,.65):ri>=2?new THREE.Color(RAR[ri].hex):new THREE.Color(0xfff1c8);
+function makeRays(ri){const grp=new THREE.Group();for(let i=0;i<11;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.16+Math.random()*.1,4.5),beamMat(rCol(ri),0));m.geometry.translate(0,2.25,0);m.rotation.set(-.35,0,(i-5)*.2);grp.add(m)}scene.add(grp);return grp}
+function setRays(grp,o){grp.children.forEach((m,i)=>{m.material.opacity=o*(.55+.45*Math.sin(performance.now()/120+i*1.7))})}
+function pillar(pos,col,dur=2.4,w=.8){const m=new THREE.Mesh(new THREE.CylinderGeometry(w,w,16,32,1,true),beamMat(col,0));m.geometry.translate(0,8,0);m.position.set(pos.x,0,pos.z);scene.add(m);
+  const m2=new THREE.Mesh(new THREE.CylinderGeometry(w*.35,w*.35,16,24,1,true),beamMat(0xffffff,0));m2.geometry.translate(0,8,0);m.add(m2);let t=0;
+  addFx(dt=>{t+=dt;const u=t/dur,o=u<.12?u/.12:Math.max(0,1-(u-.12)/.88);m.material.opacity=o*.75;m2.material.opacity=o;m.scale.set(1+u*.7,1,1+u*.7);if(u>=1){scene.remove(m);return false}return true})}
+function ring(pos,col,maxR=3.5,dur=.9,y=.06){const m=new THREE.Mesh(new THREE.RingGeometry(.85,1,64),new THREE.MeshBasicMaterial({color:col,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(pos.x,y,pos.z);scene.add(m);let t=0;
+  addFx(dt=>{t+=dt;const u=t/dur;m.scale.setScalar(.2+u*maxR);m.material.opacity=1-u;if(u>=1){scene.remove(m);return false}return true})}
+const raysTex=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d');g.translate(128,128);for(let i=0;i<18;i++){g.rotate(Math.PI/9);const gr=g.createLinearGradient(0,0,0,-128);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.beginPath();g.moveTo(-7,0);g.lineTo(0,-128);g.lineTo(7,0);g.fill()}
+  const rg=g.createRadialGradient(0,0,0,0,0,64);rg.addColorStop(0,'rgba(255,255,255,1)');rg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=rg;g.fillRect(-128,-128,256,256);return new THREE.CanvasTexture(cv)})();
+function sunburst(obj,col,dur,size=7){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:raysTex,color:col,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0}));s.scale.set(size,size,1);scene.add(s);let t=0;const d=new THREE.Vector3();
+  addFx(dt=>{t+=dt;d.copy(obj.position).sub(cam.position).normalize();s.position.copy(obj.position).addScaledVector(d,1.6);s.material.rotation+=dt*.7;const u=t/dur;s.material.opacity=u<.08?u/.08:Math.max(0,1-(u-.55)/.45);if(u>=1){scene.remove(s);return false}return true})}
+function confetti(n,c){const geo=new THREE.PlaneGeometry(.12,.2);for(let i=0;i<n;i++){const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:new THREE.Color().setHSL(Math.random(),.9,.62),side:THREE.DoubleSide,transparent:true}));m.position.set(c.x+rnd(-.6,.6),c.y+rnd(0,.6),c.z+rnd(-.6,.6));scene.add(m);
+  const v=new THREE.Vector3(rnd(-5,5),rnd(4,10),rnd(-4,3)),w=new THREE.Vector3(rnd(-9,9),rnd(-9,9),rnd(-9,9));let t=0;const life=rnd(2.2,3.4);
+  addFx(dt=>{t+=dt;v.y-=8*dt;v.multiplyScalar(1-dt*1.3);m.position.addScaledVector(v,dt);m.rotation.x+=w.x*dt;m.rotation.y+=w.y*dt;m.rotation.z+=w.z*dt;if(m.position.y<.02){m.position.y=.02;v.set(0,0,0);w.set(0,0,0)}m.material.opacity=Math.min(1,(life-t)*2);if(t>=life){scene.remove(m);m.material.dispose();return false}return true})}}
+function lampTo(v,d=.4){const a=lamp.intensity;let t=0;addFx(dt=>{t+=dt;const u=Math.min(1,t/d);lamp.intensity=a+(v-a)*u;return u<1})}
+
 // ===================== 사운드 =====================
 let AC=null;function ac(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC}
 function tone(f,t0,dur,type='sine',vol=.1,f2){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,a.currentTime+t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,a.currentTime+t0+dur);g.gain.setValueAtTime(0,a.currentTime+t0);g.gain.linearRampToValueAtTime(vol,a.currentTime+t0+.01);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t0+dur);o.connect(g).connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+dur+.05)}
@@ -456,7 +481,8 @@ function noise(dur,vol,freq,q=1){const a=ac();if(!a)return;const b=a.createBuffe
   const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=freq;f.Q.value=q;g.gain.value=vol;s.connect(f).connect(g).connect(a.destination);s.start()}
 const sfx={rip(){noise(.05,.25,2500+Math.random()*1500,.8)},tear(){noise(.35,.5,3000,.6)},flip(){noise(.12,.25,1200,1.2)},coin(){tone(1800,0,.12,'triangle',.06);tone(2400,.06,.15,'triangle',.05)},
   rare(ri){const base=[0,0,523,587,659,784][ri];if(ri>=2)[0,4,7,12].forEach((s,i)=>tone(base*2**(s/12),i*.09,.6,'triangle',.08));if(ri>=4)[0,4,7,12,16,19,24].forEach((s,i)=>tone(base*2**(s/12),.4+i*.07,.9,'sine',.07))},
-  build(){tone(200,0,.9,'sawtooth',.03,900)}};
+  build(){tone(200,0,1.1,'sawtooth',.03,1200);noise(1.1,.12,1500,.4)},
+  boom(v=1){tone(70,0,.9,'sine',.35*v,28);noise(.6,.45*v,180,.6);tone(1046,.05,.8,'triangle',.05*v)},thud(){tone(110,0,.25,'sine',.25,50);noise(.12,.2,400,.8)},whoosh(){noise(.45,.3,900,.5)}};
 
 // ===================== 개봉 흐름 =====================
 let st='idle',pack=null,cur=null,tear=0,dragX=null,revealIdx=0,cardObjs=[],inspect=null,busy=false;
@@ -466,34 +492,44 @@ function rollPack(p){const out=[];for(let i=0;i<p.normal;i++){const byR=SETS[p.s
   const rares=[],byR=SETS[p.set].byR;for(let i=0;i<p.cards-p.normal;i++){const ri=pickRarity(p.rare);rares.push(byR[ri][Math.floor(Math.random()*byR[ri].length)])}
   rares.sort((a,b)=>a.ri-b.ri);return out.concat(rares)}
 async function openPack(pid){if((st!=='idle'&&st!=='done')||busy)return;const p=PACKS.find(x=>x.id===pid);if(!p||S.packs[p.id]<1){toast('팩이 없어요. 상점에서 사세요!','bad');return}
-  closeModal(true);clearTable();S.packs[p.id]--;S.opened++;save();hud();cur={p,cards:rollPack(p)};hint('');
-  pack=makePack(p);pack.position.set(0,3,6);pack.rotation.set(-1,0,.4);busy=true;sfx.flip();
-  await tween(pack,{x:0,y:.08,z:.2,rx:0,ry:0,rz:0},.7,{arc:1});busy=false;st='tear';tear=0;
-  hint('팩 윗부분을 <b style="color:var(--gold)">옆으로 드래그</b>해서 찢으세요 <button id="hTear">자동으로 뜯기</button>');$('hTear').onclick=autoTear}
-async function autoTear(){if(st!=='tear')return;st='tearing';for(let i=0;i<10;i++){tear=Math.min(1,tear+.1);setTear();sfx.rip();await wait(35)}finishTear()}
-function setTear(){const u=pack.userData;u.pivot.rotation.y=tear*.55;u.pivot.rotation.z=tear*.25;u.pivot.position.y=tear*.15}
-async function finishTear(){st='tearing2';sfx.tear();hint('');const u=pack.userData;const wp=new THREE.Vector3();u.strip.getWorldPosition(wp);
-  scene.attach(u.strip);tween(u.strip,{x:wp.x-3,y:2.5,z:wp.z-2,rz:3,ry:2},.8,{arc:1}).then(()=>scene.remove(u.strip));
-  burst(new THREE.Vector3(0,.3,-.8),new THREE.Color(0xffe8b0),18);
+  closeModal(true);clearTable();S.packs[p.id]--;S.opened++;save();hud();cur={p,cards:rollPack(p)};cur.best=cur.cards.reduce((a,c)=>Math.max(a,c.ri),0);hint('');
+  pack=makePack(p);pack.position.set(0,4,7);pack.rotation.set(-1.2,-Math.PI*2,.5);busy=true;sfx.whoosh();
+  await tween(pack,{x:0,y:.08,z:.2,rx:0,ry:0,rz:0},.85,{arc:1.4});sfx.thud();shake(.06,.2);ring(pack.position,new THREE.Color(0xfff1c8),2.6,.7);burst(new THREE.Vector3(0,.2,.2),new THREE.Color(0xfff1c8),14);
+  rays=makeRays(cur.best);rays.position.set(0,.12,pack.position.z-.78);busy=false;st='tear';tear=0;
+  hint((cur.best>=4?'<b style="color:var(--gold)">…팩이 떨리고 있다!?</b> ':cur.best>=3?'<b style="color:#c89bff">뭔가 느낌이 온다…</b> ':'')+'팩 윗부분을 <b style="color:var(--gold)">옆으로 드래그</b>해서 찢으세요 <button id="hTear">자동으로 뜯기</button>');$('hTear').onclick=autoTear}
+async function autoTear(){if(st!=='tear')return;st='tearing';for(let i=0;i<14;i++){tear=Math.min(1,tear+1/14);setTear();sfx.rip();await wait(32)}finishTear()}
+let rays=null;
+function setTear(){const u=pack.userData;u.pivot.rotation.y=tear*.55;u.pivot.rotation.z=tear*.25;u.pivot.position.y=tear*.15;
+  if(rays)setRays(rays,tear*.7);const ex=-.7+tear*1.4;burst(new THREE.Vector3(ex,.2,pack.position.z-.74),rCol(Math.max(2,cur.best)),2)}
+async function finishTear(){st='tearing2';sfx.tear();hint('');glow.intensity=0;pack.rotation.z=0;const u=pack.userData;const wp=new THREE.Vector3();u.strip.getWorldPosition(wp);const bc=rCol(cur.best);
+  scene.attach(u.strip);tween(u.strip,{x:wp.x-3.5,y:3,z:wp.z-2,rz:4,ry:3},.9,{arc:1.2}).then(()=>scene.remove(u.strip));
+  burst(new THREE.Vector3(0,.3,pack.position.z-.75),bc,cur.best>=3?60:30,cur.best>=5);ring(new THREE.Vector3(0,0,pack.position.z-.7),bc,3,.8);shake(.08,.25);
+  if(cur.best>=3){flash(cur.best>=5?'radial-gradient(circle,#fff,#ff9be0 40%,#7ad8ff)':'#'+bc.getHexString(),.55);sfx.boom(.5)}
+  const r=rays;rays=null;let t=0;addFx(dt=>{t+=dt;r.scale.set(1+t*1.5,1+t*1.2,1);setRays(r,Math.max(0,1-t/1.1));if(t>1.1){scene.remove(r);return false}return true});
   const n=cur.cards.length;cardObjs=cur.cards.map((c,i)=>{const o=makeCard(c);o.position.set(0,.1+i*.004,.4);o.scale.setScalar(.9);o.visible=false;return o});
-  for(let i=0;i<n;i++){const o=cardObjs[n-1-i];o.visible=true;tween(o,{z:-.9,y:.5+i*.02},.25,{delay:i*.05})}
-  await wait(250+n*50);sfx.flip();
-  await tween(pack,{x:4.5,y:.1,z:2.2,ry:-.6},.5);
-  for(let i=0;i<n;i++)tween(cardObjs[i],{x:0,y:.05+(n-1-i)*.018,z:-.6,s:1},.35,{delay:i*.03});
-  await wait(450);scene.remove(pack);pack=null;st='reveal';revealIdx=0;revealHint()}
+  // 부채꼴로 솟구치기
+  for(let i=0;i<n;i++){const o=cardObjs[n-1-i],a=(i-(n-1)/2)*.2;o.visible=true;sfx.flip();tween(o,{x:Math.sin(a)*2.4,y:2.2+Math.cos(a)*.6,z:-.4,rx:.9,rz:-a,s:1},.42,{delay:i*.06,arc:.6})}
+  tween(pack,{x:4.6,y:.1,z:2.3,ry:-.7},.5);
+  await wait(420+n*60+380);
+  for(let i=0;i<n;i++)tween(cardObjs[i],{x:0,y:.05+(n-1-i)*.018,z:-.6,rx:0,rz:0,s:1},.38,{delay:i*.035});
+  await wait(480);sfx.thud();scene.remove(pack);pack=null;st='reveal';revealIdx=0;revealHint()}
 function revealHint(){hint('카드를 <b style="color:var(--gold)">탭</b>해서 한 장씩 뒤집기 <button id="hAll">한번에 열기</button>');$('hAll').onclick=revealAll}
 function slotPos(i,n){const a=innerWidth/innerHeight;if(a<.8){const cols=Math.min(n,4),row=Math.floor(i/cols),col=i%cols,rn=Math.min(cols,n-row*cols);return{x:(col-(rn-1)/2)*1.12,z:.9+row*1.55}}
   return{x:(i-(n-1)/2)*1.15,z:1.35}}
 async function revealNext(fast){if(st!=='reveal'||busy)return;const n=cardObjs.length,i=revealIdx,o=cardObjs[i],c=o.userData.card;busy=true;revealIdx++;
   const isNew=!S.dex[c.id];S.dex[c.id]=1;S.own[c.id]=(S.own[c.id]||0)+1;if(isNew&&!S.setDone[c.set]&&c.sx.cards.every(x=>S.dex[x.id])){S.setDone[c.set]=1;S.money+=100000;hud();setTimeout(()=>{toast(c.sx.name+' 세트 완성! 보상 ₩100,000','good');sfx.rare(4)},1500)}
-  const sp=slotPos(i,n);
-  if(c.ri>=3&&!fast){hint('');sfx.build();glow.color.setHex(c.ri===5?0xffffff:c.ra.hex);glow.position.set(0,1.5,-.6);
-    await tween(o,{y:1.6,z:-.3},.5);const t0=performance.now();while(performance.now()-t0<900){o.rotation.z=Math.sin(performance.now()/25)*.05*(c.ri-2);glow.intensity=(performance.now()-t0)/900*6;await wait(16)}o.rotation.z=0;
-    sfx.flip();await tween(o,{rx:Math.PI,y:2.2,z:.3,s:1.6},.45);
-    burst(o.position.clone(),new THREE.Color(c.ra.hex),c.ri===5?140:c.ri===4?90:50,c.ri===5);sfx.rare(c.ri);showRar(c);
-    await wait(1300);glow.intensity=0;await tween(o,{x:sp.x,y:.03,z:sp.z,s:1},.45);
+  const sp=slotPos(i,n),col=rCol(c.ri),hexCss='#'+new THREE.Color(c.ri>=5?0xffffff:c.ra.hex).getHexString();
+  if(c.ri>=3&&!fast){hint('');sfx.build();lampTo(.35,.5);glow.color.copy(col);glow.position.set(0,2,-.4);
+    await tween(o,{y:1.8,z:-.2},.5);const t0=performance.now();let lastR=0;
+    while(performance.now()-t0<1100){const e=(performance.now()-t0)/1100;o.rotation.z=Math.sin(performance.now()/22)*.06*(c.ri-2)*e;glow.intensity=e*7;
+      if(performance.now()-lastR>260){lastR=performance.now();ring(new THREE.Vector3(o.position.x,0,o.position.z),rCol(c.ri),1.6+e*2,.6);burst(o.position.clone(),rCol(c.ri),4+c.ri*2,c.ri>=5)}await wait(16)}
+    o.rotation.z=0;sfx.flip();await tween(o,{rx:Math.PI+.75,y:3.6,z:2,s:1.7},.4);
+    flash(c.ri>=5?'radial-gradient(circle,#fff,#ffd36b 30%,#ff9be0 55%,#7ad8ff)':hexCss,c.ri>=4?.95:.7);shake(c.ri>=4?.3:.16,c.ri>=4?.6:.35);sfx.boom(c.ri>=4?1:.6);
+    burst(o.position.clone(),col,c.ri>=5?180:c.ri>=4?110:60,c.ri>=5);ring(new THREE.Vector3(o.position.x,0,o.position.z),col,6,1.1);sunburst(o,col,c.ri>=4?2.6:1.8,c.ri>=4?9:7);
+    if(c.ri>=4){pillar(o.position,col);confetti(c.ri>=5?160:90,o.position);if(c.ri>=5){setTimeout(()=>{pillar(new THREE.Vector3(-3,0,-1),rCol(5),2);pillar(new THREE.Vector3(3,0,-1),rCol(5),2)},250)}}
+    sfx.rare(c.ri);showRar(c);await wait(c.ri>=4?2100:1500);glow.intensity=0;lampTo(1.6,.5);await tween(o,{x:sp.x,y:.03,z:sp.z,rx:Math.PI,s:1},.45);ring(sp,col,1.6,.5);
   }else{sfx.flip();await tween(o,{x:sp.x,y:.03,z:sp.z,rx:Math.PI},fast?.28:.42,{arc:.9});
-    if(c.ri>=2){burst(o.position.clone(),new THREE.Color(c.ra.hex),c.ri*12);sfx.rare(c.ri);if(c.ri===2)showRar(c)}}
+    if(c.ri>=2){burst(o.position.clone(),col,c.ri*14,c.ri>=5);ring(sp,col,c.ri>=3?3:2,.7);sunburst(o,col,1,3.5);sfx.rare(c.ri);if(c.ri>=3)flash(hexCss,.35);if(c.ri===2)showRar(c)}}
   if(isNew)newTag(o);
   busy=false;if(revealIdx>=n)doneReveal();else if(c.ri>=3&&!fast)revealHint()}
 async function revealAll(){if(st!=='reveal'||busy)return;hint('');
@@ -505,7 +541,7 @@ function doneReveal(){st='done';save();hud();const tot=cur.cards.reduce((a,c)=>a
   hint(`이번 팩 시세 합계 <b style="color:var(--gold)">${won(tot)}</b> ${tot>=cur.p.price?'· 이득!':'· 손해…'} <button id="hAgain" class="pri">${S.packs[cur.p.id]?'한 팩 더 ('+S.packs[cur.p.id]+')':'상점'}</button><button id="hClear">정리</button>`);
   $('hAgain').onclick=()=>S.packs[cur.p.id]?openPack(cur.p.id):openShop();$('hClear').onclick=()=>{clearTable();idleHint()};
   if(dexN()===CARDS.length&&!S.won){S.won=true;save();setTimeout(()=>{showModal(`<div class="hd"><h2>도감 완성!</h2><button data-a="close">닫기</button></div><p class="sub">${CARDS.length}종을 모두 모았다. 팩 ${S.opened}개를 뜯었다.</p>`);burst(new THREE.Vector3(0,1,0),null,200,true);sfx.rare(5)},1200)}}
-function clearTable(){for(const o of cardObjs){scene.remove(o);if(o.userData.tag)scene.remove(o.userData.tag)}cardObjs=[];inspect=null;st='idle'}
+function clearTable(){if(rays){scene.remove(rays);rays=null}glow.intensity=0;for(const o of cardObjs){scene.remove(o);if(o.userData.tag)scene.remove(o.userData.tag)}cardObjs=[];inspect=null;st='idle'}
 function idleHint(){const has=PACKS.filter(p=>S.packs[p.id]);hint(has.length?has.map(p=>`<button class="pri" data-open="${p.id}">${p.name} 뜯기 (${S.packs[p.id]})</button>`).join(''):'팩이 없다. <button class="pri" id="hShop">상점 가기</button> <button id="hWork">알바하기</button>');
   if($('hShop'))$('hShop').onclick=openShop;if($('hWork'))$('hWork').onclick=work}
 $('hint').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openPack(b.dataset.open)});
@@ -557,13 +593,16 @@ $('bWork').onclick=()=>{ac();work()};
 // ===================== 루프 =====================
 let last=performance.now(),mktT=60;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
-  stepTw(dt);stepParts(dt);holoTex.offset.x=(now/3000+mouse.x*.6)%1;holoTex.offset.y=mouse.y*.4;
+  stepTw(dt);stepParts(dt);stepFx(dt);holoTex.offset.x=(now/3000+mouse.x*.6)%1;holoTex.offset.y=mouse.y*.4;
   if(S){if(S.workCD>0){const b=Math.ceil(S.workCD);S.workCD=Math.max(0,S.workCD-dt);if(Math.ceil(S.workCD)!==b)hud()}
     mktT-=dt;if(mktT<=0){mktT=60;S.mkt=S.mkt.map(m=>clamp(m*rnd(.85,1.18),.5,2.2));toast('카드 시세가 변동됐어요');save()}}
   if(st==='tear'&&pack&&dragX===null)pack.position.y=.08+Math.sin(now/300)*.03;
   if(inspect&&!tws.some(w=>w.o===inspect)){inspect.rotation.y=mouse.x*.6;inspect.rotation.x=Math.PI+.9+mouse.y*.4}
   for(const o of cardObjs){const t=o.userData.tag;if(t){t.position.set(o.position.x,o.position.y+.45,o.position.z-.75);t.visible=o!==inspect}}
-  cam.position.set(camBase.x+mouse.x*.6,camBase.y,camBase.z+mouse.y*.3);cam.lookAt(camLook);
+  cam.position.set(camBase.x+mouse.x*.6,camBase.y,camBase.z+mouse.y*.3);if(shakeT>0){shakeT-=dt;cam.position.x+=rnd(-1,1)*shakeA;cam.position.y+=rnd(-1,1)*shakeA;if(shakeT<=0)shakeA=0}
+  if(st==='tear'&&pack&&cur&&cur.best>=3){const k=Math.sin(now/700)>.55?1:0;pack.rotation.z=Math.sin(now/35)*.035*k*(cur.best-2);glow.color.copy(rCol(cur.best));glow.position.set(0,1.4,pack.position.z);glow.intensity=1.5+Math.sin(now/180)*.8+k*2;if(k&&Math.random()<.2)burst(new THREE.Vector3(rnd(-.7,.7),.2,pack.position.z+rnd(-1,1)),rCol(cur.best),1,cur.best>=5)}
+  if(rays&&st==='tear')setRays(rays,tear*.7);
+  cam.lookAt(camLook);
   Rn.render(scene,cam)}
 requestAnimationFrame(frame);
 
