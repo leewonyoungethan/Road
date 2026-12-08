@@ -33,6 +33,15 @@ button.pri{background:var(--gold);border-color:var(--gold);color:#2a1800}button.
 #toasts .bad{border-left-color:var(--hot)}#toasts .good{border-left-color:var(--cash)}
 @keyframes tin{from{opacity:0;transform:translateY(-8px)}}
 #rar{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);z-index:4;font:400 clamp(40px,9vw,92px) 'Black Han Sans';pointer-events:none;opacity:0;white-space:nowrap;text-shadow:0 0 30px currentColor}
+#sfxl{position:fixed;inset:0;z-index:7;pointer-events:none;overflow:hidden}.fly{position:absolute;will-change:transform,opacity}
+.coin{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7c8,#ffd23d 45%,#c4840c);box-shadow:0 0 12px #ffc93d,inset 0 0 0 2px #a96c00;font:900 13px/24px sans-serif;color:#7a4a00;text-align:center}
+.ghost img{display:block;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.5)}.scr{inset:0;position:absolute;mix-blend-mode:screen}
+.stamp{font:400 44px 'Black Han Sans';color:#ff3d5a;border:5px solid #ff3d5a;padding:0 14px;border-radius:10px;background:rgba(255,255,255,.12);text-shadow:0 0 10px #ff3d5a;box-shadow:0 0 18px rgba(255,61,90,.6);white-space:nowrap}.stamp.sm{font-size:20px;border-width:3px;padding:0 7px}
+.plus{font:400 34px 'Black Han Sans';color:#ffd23d;text-shadow:0 0 14px #ff9b00,0 3px 0 #6b3b00;white-space:nowrap}.plus.big{font-size:54px}
+.banner{font:400 clamp(40px,8vw,84px)/1 'Black Han Sans';text-align:center;white-space:nowrap;text-shadow:0 0 30px currentColor,0 4px 0 rgba(0,0,0,.5)}.banner small{display:block;font-size:.42em;margin-top:8px;color:#fff}.banner.glass2{color:#bfe9ff;-webkit-text-stroke:1px #fff}
+.conf{width:9px;height:14px;border-radius:2px}
+#money{display:inline-block}#money.pop{animation:mpop .55s}@keyframes mpop{30%{transform:scale(1.35);text-shadow:0 0 18px #ffd23d}}
+#modal .code{display:flex;gap:8px;align-items:center;margin-top:6px;padding:10px;border:1px dashed rgba(255,255,255,.25);border-radius:12px}#modal .code span{font-weight:700;white-space:nowrap}#modal .code input{flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:#fff;font:inherit}
 #flash{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0}#flash.go{animation:fl .7s ease-out forwards}@keyframes fl{to{opacity:0}}
 #rar.go{animation:rar 1.6s ease-out}
 @keyframes rar{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}14%{opacity:1;transform:translate(-50%,-50%) scale(1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%)}}
@@ -156,9 +165,10 @@ function fresh(){return{money:15000,packs:Object.fromEntries(PACKS.map(p=>[p.id,
 function save(){try{localStorage.setItem('tcg-kkang2',JSON.stringify(S))}catch(e){}}
 function load(){try{return JSON.parse(localStorage.getItem('tcg-kkang2'))}catch(e){return null}}
 const price=c=>Math.round(c.base*S.mkt[c.id]/10)*10;
+const pay=x=>S.inf||S.money>=x;
 const sellPrice=c=>Math.round(price(c)*.7/10)*10;
 const dexN=()=>Object.keys(S.dex).length;
-function hud(){$('money').textContent=won(S.money);$('packN').textContent=PACKS.reduce((a,p)=>a+S.packs[p.id],0);$('dex').textContent=dexN()+'/'+CARDS.length;
+function hud(){$('money').textContent=S.inf?'∞':won(S.money);$('packN').textContent=PACKS.reduce((a,p)=>a+S.packs[p.id],0);$('dex').textContent=dexN()+'/'+CARDS.length;
   const w=$('bWork');w.disabled=S.workCD>0;w.textContent=S.workCD>0?'알바 '+Math.ceil(S.workCD)+'초':'알바 +₩6,000'}
 
 // ===================== 카드 그림 =====================
@@ -479,7 +489,7 @@ let AC=null;function ac(){try{AC=AC||new (window.AudioContext||window.webkitAudi
 function tone(f,t0,dur,type='sine',vol=.1,f2){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,a.currentTime+t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,a.currentTime+t0+dur);g.gain.setValueAtTime(0,a.currentTime+t0);g.gain.linearRampToValueAtTime(vol,a.currentTime+t0+.01);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t0+dur);o.connect(g).connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+dur+.05)}
 function noise(dur,vol,freq,q=1){const a=ac();if(!a)return;const b=a.createBuffer(1,Math.floor(a.sampleRate*dur),a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
   const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=freq;f.Q.value=q;g.gain.value=vol;s.connect(f).connect(g).connect(a.destination);s.start()}
-const sfx={rip(){noise(.05,.25,2500+Math.random()*1500,.8)},tear(){noise(.35,.5,3000,.6)},flip(){noise(.12,.25,1200,1.2)},coin(){tone(1800,0,.12,'triangle',.06);tone(2400,.06,.15,'triangle',.05)},
+const sfx={rip(){noise(.05,.25,2500+Math.random()*1500,.8)},tear(){noise(.35,.5,3000,.6)},flip(){noise(.12,.25,1200,1.2)},tick(){tone(2600+Math.random()*900,0,.06,'triangle',.035)},cash(){noise(.06,.3,4000,.8);[0,.08].forEach(t=>tone(2093,t+.05,.35,'triangle',.06));tone(3136,.2,.5,'sine',.05)},coin(){tone(1800,0,.12,'triangle',.06);tone(2400,.06,.15,'triangle',.05)},
   rare(ri){const base=[0,0,523,587,659,784][ri];if(ri>=2)[0,4,7,12].forEach((s,i)=>tone(base*2**(s/12),i*.09,.6,'triangle',.08));if(ri>=4)[0,4,7,12,16,19,24].forEach((s,i)=>tone(base*2**(s/12),.4+i*.07,.9,'sine',.07))},
   build(){tone(200,0,1.1,'sawtooth',.03,1200);noise(1.1,.12,1500,.4)},
   boom(v=1){tone(70,0,.9,'sine',.35*v,28);noise(.6,.45*v,180,.6);tone(1046,.05,.8,'triangle',.05*v)},thud(){tone(110,0,.25,'sine',.25,50);noise(.12,.2,400,.8)},whoosh(){noise(.45,.3,900,.5)}};
@@ -566,19 +576,20 @@ function showModal(html){$('mbox').innerHTML=html;$('modal').style.display='flex
 function closeModal(silent){$('modal').style.display='none';if(!silent&&st==='idle')idleHint()}
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')return closeModal();const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v;
   if(a==='close')return closeModal();
-  if(a==='buy'||a==='buy10'){const p=PACKS.find(x=>x.id===v),q=a==='buy10'?10:1,cost=p.price*(q===10?9:1);if(S.money<cost)return toast('돈이 부족해요','bad');S.money-=cost;S.packs[p.id]+=q;sfx.coin();toast(p.name+' ×'+q+' 구매!','good');save();hud();openShop()}
+  if(a==='code'){const i=$('codeIn'),t=(i.value||'').replace(/\s/g,'');i.value='';if(t==='방탄유리'){bulletproof();openShop()}else{toast('틀린 코드예요','bad');i.animate([{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(0)'}],{duration:240})}return}
+  if(a==='buy'||a==='buy10'){const p=PACKS.find(x=>x.id===v),q=a==='buy10'?10:1,cost=p.price*(q===10?9:1);if(!pay(cost))return toast('돈이 부족해요','bad');if(!S.inf)S.money-=cost;S.packs[p.id]+=q;sfx.coin();toast(p.name+' ×'+q+' 구매!','good');save();hud();openShop()}
   if(a==='open')openPack(v);
-  if(a==='sell'){const c=CARDS[+v];if(!S.own[c.id])return;S.own[c.id]--;S.money+=sellPrice(c);sfx.coin();save();hud();renderBinder()}
-  if(a==='selldup'){let got=0,n=0;CARDS.forEach(c=>{const ex=(S.own[c.id]||0)-1;if(ex>0&&(binderF==='all'||c.ra.k===binderF)&&(binderS<0||c.set===binderS)){got+=ex*sellPrice(c);n+=ex;S.own[c.id]=1}});if(!n)return toast('팔 중복 카드가 없어요');S.money+=got;sfx.coin();toast(`중복 ${n}장 → ${won(got)}`,'good');save();hud();renderBinder()}
+  if(a==='sell'){const c=CARDS[+v];if(!S.own[c.id])return;const r=b.closest('.cd').getBoundingClientRect(),m0=S.money,amt=sellPrice(c);S.own[c.id]--;S.money+=amt;save();sellFx(c,r,amt);hud();rollMoney(m0);renderBinder()}
+  if(a==='selldup'){let got=0,n=0;const items=[],rects={};document.querySelectorAll('#mbox button[data-a=sell]').forEach(x=>rects[x.dataset.v]=x.closest('.cd').getBoundingClientRect());CARDS.forEach(c=>{const ex=(S.own[c.id]||0)-1;if(ex>0&&(binderF==='all'||c.ra.k===binderF)&&(binderS<0||c.set===binderS)){got+=ex*sellPrice(c);n+=ex;S.own[c.id]=1;if(rects[c.id])for(let k=0;k<Math.min(ex,3);k++)items.push([c,rects[c.id]])}});if(!n)return toast('팔 중복 카드가 없어요');const m0=S.money;S.money+=got;save();renderBinder();const T=sellDupFx(items,got);setTimeout(()=>{hud();rollMoney(m0);toast(`중복 ${n}장 → ${won(got)}`,'good')},T)}
   if(a==='filter'){binderF=v;renderBinder()}if(a==='setf'){binderS=+v;renderBinder()}});
 function openShop(){if(st!=='idle'&&st!=='done')return;
-  showModal(`<div class="hd"><div><h2>카드샵</h2><p class="sub">지갑 ${won(S.money)} · 10팩 묶음은 1팩 무료 · 세트 완성 보상 ₩100,000</p></div><button data-a="close">닫기</button></div>${SETS.map((sx,si)=>`<h3 style="font:400 20px 'Black Han Sans';margin:6px 0 8px">${sx.name} <small style="font:500 13px 'Noto Sans KR';color:var(--mut)">${sx.cards.length}종 · 도감 ${sx.cards.filter(c=>S.dex[c.id]).length}/${sx.cards.length}${S.setDone[si]?' · 완성!':''}</small></h3><div class="packs" style="margin-bottom:14px">${PACKS.filter(p=>p.set===si).map(p=>`<div class="pk">
+  showModal(`<div class="hd"><div><h2>카드샵</h2><p class="sub">지갑 ${S.inf?'∞ (방탄유리)':won(S.money)} · 10팩 묶음은 1팩 무료 · 세트 완성 보상 ₩100,000</p></div><button data-a="close">닫기</button></div>${SETS.map((sx,si)=>`<h3 style="font:400 20px 'Black Han Sans';margin:6px 0 8px">${sx.name} <small style="font:500 13px 'Noto Sans KR';color:var(--mut)">${sx.cards.length}종 · 도감 ${sx.cards.filter(c=>S.dex[c.id]).length}/${sx.cards.length}${S.setDone[si]?' · 완성!':''}</small></h3><div class="packs" style="margin-bottom:14px">${PACKS.filter(p=>p.set===si).map(p=>`<div class="pk">
    <div class="art" style="background:linear-gradient(135deg,${p.col[0]},${p.col[1]})">${sx.name}<small>${p.name}</small></div>
    <div class="n">${p.name} · ${won(p.price)}</div><div class="d">${p.desc}</div>
    <div class="odds">${Object.entries(p.rare).map(([k,v])=>`<span style="color:${RAR[RK[k]].col==='rainbow'?'#ff9be0':RAR[RK[k]].col}">${k} ${v}%</span>`).join('')}</div>
    <div class="own">보유 <b>${S.packs[p.id]}</b>개</div>
-   <div class="btns"><button class="pri" data-a="buy" data-v="${p.id}" ${S.money<p.price?'disabled':''}>1팩 사기</button><button data-a="buy10" data-v="${p.id}" ${S.money<p.price*9?'disabled':''}>10팩 ${won(p.price*9)}</button>
-   <button class="hot" data-a="open" data-v="${p.id}" style="grid-column:1/-1" ${S.packs[p.id]?'':'disabled'}>지금 뜯기</button></div></div>`).join('')}</div>`).join('')}`)}
+   <div class="btns"><button class="pri" data-a="buy" data-v="${p.id}" ${pay(p.price)?'':'disabled'}>1팩 사기</button><button data-a="buy10" data-v="${p.id}" ${pay(p.price*9)?'':'disabled'}>10팩 ${won(p.price*9)}</button>
+   <button class="hot" data-a="open" data-v="${p.id}" style="grid-column:1/-1" ${S.packs[p.id]?'':'disabled'}>지금 뜯기</button></div></div>`).join('')}</div>`).join('')}<div class="code"><span>🔐 비밀 코드</span><input id="codeIn" placeholder="코드를 입력하세요" autocomplete="off"><button data-a="code">입력</button></div>`);$('codeIn').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('mbox').querySelector('[data-a=code]').click()}}
 let binderF='all',binderS=-1;
 function renderBinder(){const list=CARDS.filter(c=>(binderF==='all'||c.ra.k===binderF)&&(binderS<0||c.set===binderS));const val=CARDS.reduce((a,c)=>a+(S.own[c.id]||0)*price(c),0);
   showModal(`<div class="hd"><div><h2>바인더</h2><p class="sub">도감 ${dexN()}/${CARDS.length} · 보유 카드 시세 ${won(val)} · 판매는 시세의 70%</p></div><button data-a="close">닫기</button></div>
@@ -590,6 +601,50 @@ $('bShop').onclick=()=>{ac();openShop()};$('bBinder').onclick=()=>{if(st==='idle
 async function work(){if(S.workCD>0)return;S.workCD=20;hud();toast('카드샵 진열 알바 중…');await wait(900);S.money+=6000;sfx.coin();toast('알바비 +₩6,000','good');save();hud();if(st==='idle')idleHint()}
 $('bWork').onclick=()=>{ac();work()};
 
+// ===================== 판매 연출 =====================
+const fxL=document.createElement('div');fxL.id='sfxl';document.body.appendChild(fxL);
+let shownMoney=null,rollId=0;
+function rollMoney(from){const el=$('money');el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');if(S.inf)return;
+  const to=S.money,id=++rollId,t0=performance.now(),d=Math.min(1600,350+Math.log10(Math.abs(to-from)+1)*230);
+  (function f(t){if(id!==rollId)return;const k=Math.min(1,(t-t0)/d),e=1-(1-k)**3;el.textContent=won(from+(to-from)*e);if(k<1)requestAnimationFrame(f)})(t0)}
+function fxEl(html,cls,x,y){const d=document.createElement('div');d.className='fly '+cls;d.innerHTML=html;d.style.left=x+'px';d.style.top=y+'px';fxL.appendChild(d);return d}
+function walletPt(){const r=$('money').getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}
+const clampY=y=>Math.max(60,Math.min(innerHeight-40,y));
+function coinRain(x,y,n,delay=0,spread=1){const w=walletPt();for(let i=0;i<n;i++){const c=fxEl(Math.random()<.25?'💎':'₩','coin',x-12,y-12);
+  const a=Math.random()*Math.PI*2,r=(40+Math.random()*110)*spread,mx=Math.cos(a)*r,my=Math.sin(a)*r-50*spread;
+  const an=c.animate([{transform:'translate(0,0) scale(.2)',opacity:0},{transform:`translate(${mx}px,${my}px) scale(1.15) rotateY(400deg)`,opacity:1,offset:.38},{transform:`translate(${w.x-x}px,${w.y-y}px) scale(.45) rotateY(1080deg)`,opacity:.8}],
+    {duration:850+Math.random()*550,delay:delay+i*22,easing:'cubic-bezier(.35,0,.45,1)',fill:'both'});
+  an.onfinish=()=>{c.remove();if(i%3===0)sfx.tick()}}}
+function scrFlash(col,op=.45,d=600){const f=fxEl('','scr',0,0);f.style.background=col;f.animate([{opacity:op},{opacity:0}],{duration:d,easing:'ease-out',fill:'both'}).onfinish=()=>f.remove()}
+function boxShake(a=8){const b=$('mbox');b&&b.animate([0,1,2,3,4,5].map(i=>({transform:`translate(${i===5?0:(Math.random()-.5)*a*2}px,${i===5?0:(Math.random()-.5)*a}px)`})),{duration:380})}
+function floatTxt(t,x,y,cls='plus',d=1300){const p=fxEl(t,cls,x,y);p.animate([{transform:'translate(-50%,-30%) scale(.4)',opacity:0},{transform:'translate(-50%,-90%) scale(1.15)',opacity:1,offset:.2},{transform:'translate(-50%,-160%) scale(1)',opacity:1,offset:.75},{transform:'translate(-50%,-210%) scale(.9)',opacity:0}],{duration:d,easing:'ease-out',fill:'both'}).onfinish=()=>p.remove()}
+function confettiDom(n,x=innerWidth/2,y=innerHeight*.35){const cols=['#ffd23d','#ff5d8f','#5de0ff','#8dff6a','#c78bff','#fff'];for(let i=0;i<n;i++){const c=fxEl('','conf',x,y);c.style.background=cols[i%cols.length];
+  const a=-Math.PI/2+(Math.random()-.5)*2.6,v=200+Math.random()*380,dx=Math.cos(a)*v,dy=Math.sin(a)*v;
+  c.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:`translate(${dx}px,${dy}px) rotate(${360+Math.random()*360}deg)`,opacity:1,offset:.4},{transform:`translate(${dx*1.3}px,${dy+innerHeight*.8}px) rotate(${900+Math.random()*700}deg)`,opacity:0}],{duration:1600+Math.random()*1200,easing:'cubic-bezier(.2,.6,.4,1)',fill:'both'}).onfinish=()=>c.remove()}}
+function rarCss(c){return c.ra.col==='rainbow'?'#ff9be0':c.ra.col}
+// 한 장 판매: r=카드 칸 위치, small=묶음 판매 중 한 장
+function sellFx(c,r,amt,small=false){const big=!small&&(c.ri>=3||amt>=30000),cx=r.left+r.width/2,cy=clampY(r.top+r.height*.38),w=walletPt();
+  if(!small&&S.dex[c.id]){const g=fxEl(`<img src="${cardURL(c)}" style="width:${Math.max(60,r.width-16)}px">`,'ghost',r.left+8,r.top+8);if(big)g.style.filter=`drop-shadow(0 0 18px ${rarCss(c)})`;
+    g.animate([{transform:'translate(0,0) scale(1) rotate(0)'},{transform:'translate(0,-34px) scale(1.18) rotate(-7deg)',offset:.28},{transform:'translate(0,-34px) scale(1.18) rotate(-7deg)',opacity:1,offset:big?.6:.45},{transform:`translate(${w.x-cx}px,${w.y-r.top-r.height/2}px) scale(.04) rotate(720deg)`,opacity:.2}],{duration:big?1500:950,easing:'ease-in',fill:'both'}).onfinish=()=>g.remove()}
+  const s=fxEl(small?'SOLD':'SOLD!','stamp'+(small?' sm':''),cx,cy);
+  s.animate([{transform:'translate(-50%,-50%) scale(3.2) rotate(-28deg)',opacity:0},{transform:'translate(-50%,-50%) scale(.95) rotate(-12deg)',opacity:1,offset:.14},{transform:'translate(-50%,-50%) scale(1) rotate(-12deg)',opacity:1,offset:.7},{transform:'translate(-50%,-50%) scale(1.25) rotate(-12deg)',opacity:0}],{duration:small?750:(big?1500:1000),fill:'both'}).onfinish=()=>s.remove();
+  coinRain(cx,cy,small?3:Math.min(36,5+c.ri*5+(big?12:0)),small?60:220,small?.6:1);
+  if(small)return;
+  setTimeout(()=>{sfx.thud();boxShake(big?12:5)},130);sfx.cash();
+  floatTxt('+'+won(amt),cx,cy-20,'plus'+(big?' big':''),big?1800:1300);
+  if(big){const col=rarCss(c);setTimeout(()=>{scrFlash(col,.5);sfx.boom(.7);sfx.rare(c.ri);confettiDom(c.ri>=4?90:50,cx,cy)},200);
+    const b=fxEl(c.ri>=5?'초대박 판매!!':'대박 판매!','banner',innerWidth/2,innerHeight*.3);b.style.color=col;
+    b.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:0},{transform:'translate(-50%,-50%) scale(1.15)',opacity:1,offset:.15},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.75},{transform:'translate(-50%,-60%) scale(1.05)',opacity:0}],{duration:1900,delay:150,fill:'both'}).onfinish=()=>b.remove()}}
+function sellDupFx(items,total){items.slice(0,40).forEach(([c,r],i)=>setTimeout(()=>{sellFx(c,r,0,true);sfx.tick()},i*70));
+  const T=Math.min(40,items.length)*70+250;setTimeout(()=>{sfx.cash();sfx.boom(.6);scrFlash('#ffd23d',.35);boxShake(10);confettiDom(Math.min(120,40+items.length*3));coinRain(innerWidth/2,innerHeight*.45,Math.min(50,10+items.length*2),0,1.6);
+    const b=fxEl(`싹 다 팔았다!<small>+${won(total)}</small>`,'banner',innerWidth/2,innerHeight*.32);b.style.color='#ffd23d';
+    b.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:0},{transform:'translate(-50%,-50%) scale(1.15)',opacity:1,offset:.15},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.75},{transform:'translate(-50%,-60%) scale(1.05)',opacity:0}],{duration:2200,fill:'both'}).onfinish=()=>b.remove()},T);return T}
+// 방탄유리 코드: 무한 돈
+function bulletproof(){S.inf=!S.inf;save();hud();
+  if(S.inf){sfx.boom(1);sfx.rare(5);scrFlash('#bfe9ff',.7,900);boxShake(16);confettiDom(140);coinRain(innerWidth/2,innerHeight*.5,60,0,2);
+    const b=fxEl('🛡️ 방탄유리 발동!<small>지갑이 깨지지 않는다 · 돈 무한</small>','banner glass2',innerWidth/2,innerHeight*.32);
+    b.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:0},{transform:'translate(-50%,-50%) scale(1.12)',opacity:1,offset:.15},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.8},{transform:'translate(-50%,-50%) scale(1)',opacity:0}],{duration:2600,fill:'both'}).onfinish=()=>b.remove();toast('방탄유리 코드 발동! 돈이 무한이 됐어요','good')}
+  else toast('방탄유리 해제. 다시 원래 지갑으로')}
 // ===================== 루프 =====================
 let last=performance.now(),mktT=60;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
