@@ -33,6 +33,8 @@ button.pri{background:var(--gold);border-color:var(--gold);color:#2a1800}button.
 #toasts .bad{border-left-color:var(--hot)}#toasts .good{border-left-color:var(--cash)}
 @keyframes tin{from{opacity:0;transform:translateY(-8px)}}
 #rar{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);z-index:4;font:400 clamp(40px,9vw,92px) 'Black Han Sans';pointer-events:none;opacity:0;white-space:nowrap;text-shadow:0 0 30px currentColor}
+#modal .cd.pull{animation:pullin .5s cubic-bezier(.2,1.4,.4,1) both}#modal .cd.pull.r3{box-shadow:0 0 14px var(--rc)}#modal .cd.pull.r4,#modal .cd.pull.r5{box-shadow:0 0 22px var(--rc),0 0 4px #fff inset}@keyframes pullin{from{opacity:0;transform:translateY(30px) scale(.6) rotateY(90deg)}}
+#modal .rc{font-weight:900;font-size:14px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.08)}
 #sfxl{position:fixed;inset:0;z-index:7;pointer-events:none;overflow:hidden}.fly{position:absolute;will-change:transform,opacity}
 .coin{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7c8,#ffd23d 45%,#c4840c);box-shadow:0 0 12px #ffc93d,inset 0 0 0 2px #a96c00;font:900 13px/24px sans-serif;color:#7a4a00;text-align:center}
 .ghost img{display:block;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.5)}.scr{inset:0;position:absolute;mix-blend-mode:screen}
@@ -84,7 +86,7 @@ button.pri{background:var(--gold);border-color:var(--gold);color:#2a1800}button.
 <div id="top" class="glass">
   <div class="st"><small>지갑</small><b id="money">₩0</b></div>
   <div class="st"><small>보유 팩</small><b id="packN">0</b></div>
-  <div class="st"><small>도감</small><b id="dex">0/110</b></div>
+  <div class="st"><small>도감</small><b id="dex">0/166</b></div>
   <div class="sp"></div>
   <div class="bs"><button id="bWork">알바</button><button id="bShop" class="pri">상점</button><button id="bBinder">바인더</button></div>
 </div>
@@ -99,7 +101,7 @@ button.pri{background:var(--gold);border-color:var(--gold);color:#2a1800}button.
     <li>테이블 위 팩의 윗부분을 <b>옆으로 드래그해서 찢는다</b></li>
     <li>카드를 <b>탭해서 한 장씩 뒤집는다</b>. 마지막 장이 레어 슬롯!</li>
     <li>중복 카드는 <b>바인더</b>에서 팔아 다음 팩 값을 마련한다</li>
-    <li>목표: 2개 세트 110종 도감 완성. 세트를 다 모으면 보상 ₩100,000</li>
+    <li>목표: 3개 세트 166종 도감 완성. 세트를 다 모으면 보상 ₩100,000</li>
   </ol>
   <div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap"><button class="pri" id="bGo" style="min-height:50px;padding:0 30px;font-size:17px">시작하기</button><button id="bReset" style="display:none">처음부터</button></div>
 </div></div>
@@ -138,6 +140,12 @@ const SETS=[
    pre:{불:['용암','지옥불','잿빛'],물:['심연','해류','빙하'],풀:['독초','가시','고목'],번개:['폭풍','뇌운','플라즈마'],어둠:['공허','저주','망령'],빛:['성흔','여명','수정']},
    sec:[['심연의 여왕 모르가나','뱀',4],['왕관 골렘 아틀라스','골렘',3]],
    flavor:['심연 밑바닥에서 왕관을 지킨다.','빛이 닿지 않는 곳에서 태어났다.','오래된 저주를 몸에 새기고 있다.','깨어나면 바다가 갈라진다고 한다.','왕관의 조각을 노리는 자.']},
+  {code:'SKY',name:'천공의 성채',n:[20,14,10,6,4,2],emblem:'gem',
+   beast:['독수리','불사조','그리핀','고래','여우','고양이','늑대','올빼미','나비','해파리','토끼','다람쥐','사슴','펭귄','박쥐','슬라임','드래곤','호랑이','사자','수달'],
+   cool:['그리핀','불사조','드래곤','독수리','늑대','고래','호랑이','사자','올빼미','사슴'],top:['그리핀','불사조','드래곤','고래','독수리'],
+   pre:{불:['태양','홍염','봉화'],물:['구름','안개비','하늘호수'],풀:['바람잎','천공초','새싹'],번개:['뇌신','벼락','폭풍우'],어둠:['일식','밤하늘','혜성'],빛:['천사','광륜','황금']},
+   sec:[['천공의 황제 제피로스','그리핀',3],['불멸조 아우로라','불사조',0]],
+   flavor:['구름 위 성채의 문지기.','바람을 타고 하늘섬 사이를 오간다.','날개짓 한 번에 폭풍이 일어난다.','성채가 떠오른 날 처음 날아올랐다.','하늘 끝 보물고를 지키는 존재.']},
 ];
 const TITLE=['수호자','기사','현자','왕','황제'];
 const MOVES=['몸통박치기','할퀴기','물대포','불꽃숨결','덩굴채찍','방전','그림자습격','섬광','별똥별','회오리','꼬리치기','울부짖기','얼음송곳','모래바람','독니','심연파동','저주의 사슬','바위 내려치기','유령의 손길','초음파'];
@@ -156,6 +164,8 @@ const PACKS=[
   {id:'premium',set:0,name:'프리미엄 팩',price:30000,cards:5,normal:2,uOnly:1,rare:{R:38,SR:40,UR:19,SEC:3},col:['#ffb020','#7a3d00'],desc:'5장 · 레어 슬롯 3 · 일반은 언커먼'},
   {id:'abyss',set:1,name:'심연 부스터',price:5000,cards:6,normal:5,rare:{R:70,SR:22,UR:7,SEC:1},col:['#1d9a9a','#071a26'],desc:'6장 · 레어 슬롯 1'},
   {id:'abyssp',set:1,name:'심연 프리미엄',price:40000,cards:6,normal:2,uOnly:1,rare:{R:30,SR:42,UR:22,SEC:6},col:['#e0405a','#2a0612'],desc:'6장 · 레어 슬롯 4 · 일반은 언커먼'},
+  {id:'sky',set:2,name:'천공 부스터',price:7000,cards:6,normal:4,rare:{R:65,SR:25,UR:9,SEC:1},col:['#7fd3ff','#2a4fb0'],desc:'6장 · 레어 슬롯 2'},
+  {id:'skyp',set:2,name:'천공 로열박스',price:60000,cards:8,normal:3,uOnly:1,rare:{R:30,SR:40,UR:24,SEC:6},col:['#ffe27a','#b8560c'],desc:'8장 · 레어 슬롯 5 · 일반은 언커먼'},
 ];
 const RK={C:0,U:1,R:2,SR:3,UR:4,SEC:5};
 
@@ -174,7 +184,7 @@ function hud(){$('money').textContent=S.inf?'∞':won(S.money);$('packN').textCo
 // ===================== 카드 그림 =====================
 const texCache={},urlCache={};
 function rainbow(g,x0,y0,x1,y1){const gr=g.createLinearGradient(x0,y0,x1,y1);['#ff6b6b','#ffc83d','#5be38a','#3da5ff','#a45cff','#ff6bd6'].forEach((c,i)=>gr.addColorStop(i/5,c));return gr}
-const ARCH={드래곤:'d',올빼미:'b',펭귄:'b',상어:'s',해파리:'j',나비:'f',뱀:'n',박쥐:'v',골렘:'g',유령:'h',슬라임:'l'};
+const ARCH={드래곤:'d',그리핀:'d',독수리:'b',불사조:'b',고래:'s',올빼미:'b',펭귄:'b',상어:'s',해파리:'j',나비:'f',뱀:'n',박쥐:'v',골렘:'g',유령:'h',슬라임:'l'};
 const EARS={사자:'round',호랑이:'round',판다:'round',멧돼지:'point',너구리:'point',토끼:'long',여우:'point',고양이:'point',늑대:'point',다람쥐:'point',곰:'round',수달:'round',두더지:'round',사슴:'antler',고슴도치:'round',카멜레온:'crest',도롱뇽:'crest',두꺼비:'none',거북:'none'};
 const SNOUT={사자:.6,호랑이:.6,판다:.5,멧돼지:1,너구리:.7,늑대:1,여우:1,곰:.8,사슴:.9,수달:.6,두더지:.9,도롱뇽:.7,카멜레온:.8,거북:.6};
 const TAILT={사자:'thin',호랑이:'thin',판다:'stub',멧돼지:'thin',너구리:'bushy',여우:'bushy',늑대:'bushy',다람쥐:'bushy',고양이:'thin',카멜레온:'curl',도롱뇽:'thin',수달:'thin',토끼:'puff',곰:'stub',사슴:'puff',고슴도치:'stub',두더지:'stub',두꺼비:'none',거북:'stub'};
@@ -360,7 +370,7 @@ function drawCard(c){if(texCache[c.id])return texCache[c.id];
   const W=256,H=358,cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;const g=cv.getContext('2d');g.scale(2,2);const R=mulberry(c.seed+7),el=c.el,ra=c.ra,full=c.ri>=3,dark=full||c.set===1;
   g.fillStyle=ra.col==='rainbow'?rainbow(g,0,0,W,H):ra.col;rrect(g,0,0,W,H,14);g.fill();
   g.save();rrect(g,0,0,W,H,14);g.clip();g.globalAlpha=.22;g.strokeStyle='#fff';g.lineWidth=1;for(let i=-H;i<W;i+=7){g.beginPath();g.moveTo(i,0);g.lineTo(i+H,H);g.stroke()}g.restore();
-  if(!full){const inner=g.createLinearGradient(0,0,0,H);inner.addColorStop(0,c.set?`hsl(${el.h},35%,24%)`:`hsl(${el.h},55%,88%)`);inner.addColorStop(1,c.set?`hsl(${el.h},40%,10%)`:`hsl(${el.h},45%,72%)`);g.fillStyle=inner;rrect(g,8,8,W-16,H-16,9);g.fill()}
+  if(!full){const inner=g.createLinearGradient(0,0,0,H);inner.addColorStop(0,c.set===1?`hsl(${el.h},35%,24%)`:c.set===2?'#ffffff':`hsl(${el.h},55%,88%)`);if(c.set===2)inner.addColorStop(.45,`hsl(${el.h},70%,90%)`);inner.addColorStop(1,c.set===1?`hsl(${el.h},40%,10%)`:c.set===2?'hsl(205,75%,74%)':`hsl(${el.h},45%,72%)`);g.fillStyle=inner;rrect(g,8,8,W-16,H-16,9);g.fill();if(c.set===2){g.save();rrect(g,8,8,W-16,H-16,9);g.clip();g.fillStyle='rgba(255,255,255,.55)';for(const [cx,cy,r] of [[40,300,26],[70,310,20],[200,296,24],[228,310,18],[150,318,16]]){g.beginPath();g.arc(cx,cy,r,0,7);g.fill()}g.restore()}}
   const ax=full?8:16,ay=full?8:38,aw=full?W-16:W-32,ah=full?H-16:150;
   g.save();rrect(g,ax,ay,aw,ah,full?9:6);g.clip();drawScene(g,c,ax,ay,aw,ah,R);drawFX(g,c,ax,ay,aw,ah,R,false);
   const sc=full?.92:.7;g.save();g.translate(ax+aw/2-(full?2:0),full?ay+124:ay+ah*.56+6);g.scale(sc,sc);drawMonster(g,c,R);g.restore();
@@ -389,7 +399,7 @@ function drawPack(p){const W=256,H=380,cv=document.createElement('canvas');cv.wi
   const bg=g.createLinearGradient(0,0,W,H);bg.addColorStop(0,p.col[0]);bg.addColorStop(1,p.col[1]);g.fillStyle=bg;g.fillRect(0,0,W,H);
   const sx=SETS[p.set];const R=mulberry(p.price);for(let i=0;i<70;i++){g.fillStyle=`rgba(255,255,255,${R()*.6})`;g.beginPath();g.arc(R()*W,R()*H,R()*2,0,7);g.fill()}
   g.fillStyle='rgba(255,255,255,.12)';for(let i=0;i<8;i++){g.save();g.translate(128,170);g.rotate(i*Math.PI/4);g.fillRect(-6,0,12,200);g.restore()}
-  g.fillStyle='#ffd36b';g.beginPath();if(sx.emblem==='crown'){g.moveTo(70,205);g.lineTo(64,125);g.lineTo(98,160);g.lineTo(128,108);g.lineTo(158,160);g.lineTo(192,125);g.lineTo(186,205)}else for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?26:64;g.lineTo(128+Math.cos(a)*r,170+Math.sin(a)*r)}g.closePath();g.fill();g.strokeStyle='#7a4a00';g.lineWidth=3;g.stroke();
+  g.fillStyle='#ffd36b';g.beginPath();if(sx.emblem==='crown'){g.moveTo(70,205);g.lineTo(64,125);g.lineTo(98,160);g.lineTo(128,108);g.lineTo(158,160);g.lineTo(192,125);g.lineTo(186,205)}else if(sx.emblem==='gem'){g.moveTo(128,100);g.lineTo(178,150);g.lineTo(128,240);g.lineTo(78,150);g.closePath();g.moveTo(78,150);g.lineTo(30,128);g.lineTo(60,150);g.lineTo(26,160);g.lineTo(78,160);g.moveTo(178,150);g.lineTo(226,128);g.lineTo(196,150);g.lineTo(230,160);g.lineTo(178,160)}else for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?26:64;g.lineTo(128+Math.cos(a)*r,170+Math.sin(a)*r)}g.closePath();g.fill();g.strokeStyle='#7a4a00';g.lineWidth=3;g.stroke();
   g.fillStyle='#fff';g.textAlign='center';g.font='400 34px "Black Han Sans"';g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=8;g.fillText(sx.name,128,290);
   g.font='900 16px "Noto Sans KR"';g.fillText(p.name,128,318);g.shadowBlur=0;g.font='700 12px "Noto Sans KR"';g.fillStyle='rgba(255,255,255,.75)';g.fillText(p.desc,128,344);
   g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,0,W,22);g.fillStyle='rgba(255,255,255,.5)';for(let x=4;x<W;x+=10)g.fillRect(x,8,5,2);return cv}
@@ -496,6 +506,32 @@ const sfx={rip(){noise(.05,.25,2500+Math.random()*1500,.8)},tear(){noise(.35,.5,
 
 // ===================== 개봉 흐름 =====================
 let st='idle',pack=null,cur=null,tear=0,dragX=null,revealIdx=0,cardObjs=[],inspect=null,busy=false;
+function gain(c,quiet){const isNew=!S.dex[c.id];S.dex[c.id]=1;S.own[c.id]=(S.own[c.id]||0)+1;if(isNew&&!S.setDone[c.set]&&c.sx.cards.every(x=>S.dex[x.id])){S.setDone[c.set]=1;S.money+=100000;hud();setTimeout(()=>{toast(c.sx.name+' 세트 완성! 보상 ₩100,000','good');sfx.rare(4)},quiet?3200:1500)}return isNew}
+const packTotal=()=>PACKS.reduce((a,p)=>a+S.packs[p.id],0);
+// 한번에 다 까기
+async function openAll(){if((st!=='idle'&&st!=='done')||busy)return;const N=packTotal();if(!N)return toast('팩이 없어요. 상점에서 사세요!','bad');
+  busy=true;closeModal(true);clearTable();hint('');const pulls=[];let nNew=0;
+  PACKS.forEach(p=>{while(S.packs[p.id]>0){S.packs[p.id]--;S.opened++;rollPack(p).forEach(c=>{const nw=gain(c,true);if(nw)nNew++;pulls.push(c)})}});
+  save();hud();const best=pulls.reduce((a,c)=>c.ri>a.ri?c:a,pulls[0]),tot=pulls.reduce((a,c)=>a+price(c),0);
+  // 연출: 팩이 한꺼번에 터진다
+  sfx.build();lampTo(.35,.4);for(let i=0;i<Math.min(N,14);i++){setTimeout(()=>{sfx.rip();burst(new THREE.Vector3(rnd(-2.5,2.5),rnd(.4,1.6),rnd(-1,1)),rCol(Math.floor(rnd(2,6))),22,false)},i*Math.max(50,600/N))}
+  await wait(1100);lampTo(1.6,.4);sfx.tear();sfx.boom(1.1);shake(.35,.6);flash('#fff',.8);scrFlash('#ffd23d',.5,900);
+  burst(new THREE.Vector3(0,1,0),null,Math.min(260,80+N*12),true);ring(new THREE.Vector3(0,0,0),rCol(best.ri),7,1.2);
+  const b=fxEl(`${N}팩 한번에 까기!<small>${pulls.length}장 · 새 카드 ${nNew}종</small>`,'banner',innerWidth/2,innerHeight*.3);b.style.color='#ffd23d';
+  b.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:0},{transform:'translate(-50%,-50%) scale(1.15)',opacity:1,offset:.15},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.75},{transform:'translate(-50%,-60%) scale(1.05)',opacity:0}],{duration:1700,fill:'both'}).onfinish=()=>b.remove();
+  confettiDom(Math.min(160,50+N*6));
+  await wait(1300);
+  if(best.ri>=4){const col=rarCss(best);sfx.rare(best.ri);scrFlash(col,.6,900);if(best.ri>=5)pillar(new THREE.Vector3(0,0,0),new THREE.Color(0xffffff),2,1.2);confettiDom(120);
+    const bb=fxEl(`${best.ra.name}!<small>${best.name}</small>`,'banner',innerWidth/2,innerHeight*.32);bb.style.color=col;if(best.ri>=5)bb.classList.add('rainbow');
+    bb.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:0},{transform:'translate(-50%,-50%) scale(1.2)',opacity:1,offset:.15},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.8},{transform:'translate(-50%,-50%) scale(1)',opacity:0}],{duration:1900,fill:'both'}).onfinish=()=>bb.remove();await wait(1500)}
+  // 결과
+  const grp=new Map();pulls.forEach(c=>grp.set(c,(grp.get(c)||0)+1));const list=[...grp].sort((a,b)=>b[0].ri-a[0].ri||b[0].base-a[0].base);
+  const cnt=RAR.map((r,ri)=>pulls.filter(c=>c.ri===ri).length);
+  showModal(`<div class="hd"><div><h2>개봉 결과 · ${N}팩</h2><p class="sub">${pulls.length}장 · 새 카드 ${nNew}종 · 시세 합계 <b style="color:var(--gold)">${won(tot)}</b></p></div><button data-a="close">닫기</button></div>
+   <div class="filters">${RAR.map((r,ri)=>cnt[ri]?`<span class="rc" style="color:${r.col==='rainbow'?'#ff9be0':r.col}">${r.k} ×${cnt[ri]}</span>`:'').join('')}</div>
+   <div class="grid">${list.map(([c,q],i)=>`<div class="cd pull r${c.ri}" style="animation-delay:${Math.min(i,40)*45}ms;--rc:${rarCss(c)}"><img src="${cardURL(c)}" alt="${c.name}"><div class="r"><b style="color:${rarCss(c)}">${c.ra.k}</b><span>×${q}</span></div><div class="r"><span>${c.name}</span><span>${won(price(c))}</span></div></div>`).join('')}</div>`);
+  sfx.coin();busy=false;st='idle';hud();idleHint();
+  if(dexN()===CARDS.length&&!S.won){S.won=true;save()}}
 function hint(html){$('hint').innerHTML=html}
 function pickRarity(tbl){let r=Math.random()*100;for(const k of ['SEC','UR','SR','R']){if(k in tbl){r-=tbl[k];if(r<0)return RK[k]}}return RK.R}
 function rollPack(p){const out=[];for(let i=0;i<p.normal;i++){const byR=SETS[p.set].byR,ri=p.uOnly?1:(Math.random()<.72?0:1);out.push(byR[ri][Math.floor(Math.random()*byR[ri].length)])}
@@ -527,7 +563,7 @@ function revealHint(){hint('카드를 <b style="color:var(--gold)">탭</b>해서
 function slotPos(i,n){const a=innerWidth/innerHeight;if(a<.8){const cols=Math.min(n,4),row=Math.floor(i/cols),col=i%cols,rn=Math.min(cols,n-row*cols);return{x:(col-(rn-1)/2)*1.12,z:.9+row*1.55}}
   return{x:(i-(n-1)/2)*1.15,z:1.35}}
 async function revealNext(fast){if(st!=='reveal'||busy)return;const n=cardObjs.length,i=revealIdx,o=cardObjs[i],c=o.userData.card;busy=true;revealIdx++;
-  const isNew=!S.dex[c.id];S.dex[c.id]=1;S.own[c.id]=(S.own[c.id]||0)+1;if(isNew&&!S.setDone[c.set]&&c.sx.cards.every(x=>S.dex[x.id])){S.setDone[c.set]=1;S.money+=100000;hud();setTimeout(()=>{toast(c.sx.name+' 세트 완성! 보상 ₩100,000','good');sfx.rare(4)},1500)}
+  const isNew=gain(c);
   const sp=slotPos(i,n),col=rCol(c.ri),hexCss='#'+new THREE.Color(c.ri>=5?0xffffff:c.ra.hex).getHexString();
   if(c.ri>=3&&!fast){hint('');sfx.build();lampTo(.35,.5);glow.color.copy(col);glow.position.set(0,2,-.4);
     await tween(o,{y:1.8,z:-.2},.5);const t0=performance.now();let lastR=0;
@@ -548,13 +584,13 @@ function newTag(o){const cv=document.createElement('canvas');cv.width=128;cv.hei
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false}));s.scale.set(.55,.2,1);scene.add(s);o.userData.tag=s}
 function showRar(c){const r=$('rar');r.textContent=c.ra.name+'!';r.className='';r.style.color=c.ra.col==='rainbow'?'':c.ra.col;if(c.ra.col==='rainbow')r.classList.add('rainbow');void r.offsetWidth;r.classList.add('go')}
 function doneReveal(){st='done';save();hud();const tot=cur.cards.reduce((a,c)=>a+price(c),0);
-  hint(`이번 팩 시세 합계 <b style="color:var(--gold)">${won(tot)}</b> ${tot>=cur.p.price?'· 이득!':'· 손해…'} <button id="hAgain" class="pri">${S.packs[cur.p.id]?'한 팩 더 ('+S.packs[cur.p.id]+')':'상점'}</button><button id="hClear">정리</button>`);
+  hint(`이번 팩 시세 합계 <b style="color:var(--gold)">${won(tot)}</b> ${tot>=cur.p.price?'· 이득!':'· 손해…'} <button id="hAgain" class="pri">${S.packs[cur.p.id]?'한 팩 더 ('+S.packs[cur.p.id]+')':'상점'}</button><button id="hClear">정리</button>${packTotal()>1?`<button class="hot" data-all="1">🔥 전부 까기 (${packTotal()})</button>`:''}`);
   $('hAgain').onclick=()=>S.packs[cur.p.id]?openPack(cur.p.id):openShop();$('hClear').onclick=()=>{clearTable();idleHint()};
   if(dexN()===CARDS.length&&!S.won){S.won=true;save();setTimeout(()=>{showModal(`<div class="hd"><h2>도감 완성!</h2><button data-a="close">닫기</button></div><p class="sub">${CARDS.length}종을 모두 모았다. 팩 ${S.opened}개를 뜯었다.</p>`);burst(new THREE.Vector3(0,1,0),null,200,true);sfx.rare(5)},1200)}}
 function clearTable(){if(rays){scene.remove(rays);rays=null}glow.intensity=0;for(const o of cardObjs){scene.remove(o);if(o.userData.tag)scene.remove(o.userData.tag)}cardObjs=[];inspect=null;st='idle'}
-function idleHint(){const has=PACKS.filter(p=>S.packs[p.id]);hint(has.length?has.map(p=>`<button class="pri" data-open="${p.id}">${p.name} 뜯기 (${S.packs[p.id]})</button>`).join(''):'팩이 없다. <button class="pri" id="hShop">상점 가기</button> <button id="hWork">알바하기</button>');
+function idleHint(){const has=PACKS.filter(p=>S.packs[p.id]);hint(has.length?has.map(p=>`<button class="pri" data-open="${p.id}">${p.name} 뜯기 (${S.packs[p.id]})</button>`).join('')+(packTotal()>1?`<button class="hot" data-all="1">🔥 전부 까기 (${packTotal()})</button>`:''):'팩이 없다. <button class="pri" id="hShop">상점 가기</button> <button id="hWork">알바하기</button>');
   if($('hShop'))$('hShop').onclick=openShop;if($('hWork'))$('hWork').onclick=work}
-$('hint').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openPack(b.dataset.open)});
+$('hint').addEventListener('click',e=>{if(e.target.closest('[data-all]'))return openAll();const b=e.target.closest('[data-open]');if(b)openPack(b.dataset.open)});
 
 // ===================== 입력 =====================
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();const mouse={x:0,y:0};
@@ -576,6 +612,7 @@ function showModal(html){$('mbox').innerHTML=html;$('modal').style.display='flex
 function closeModal(silent){$('modal').style.display='none';if(!silent&&st==='idle')idleHint()}
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')return closeModal();const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v;
   if(a==='close')return closeModal();
+  if(a==='openall'){openAll();return}
   if(a==='code'){const i=$('codeIn'),t=(i.value||'').replace(/\s/g,'');i.value='';if(t==='방탄유리'){bulletproof();openShop()}else{toast('틀린 코드예요','bad');i.animate([{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(0)'}],{duration:240})}return}
   if(a==='buy'||a==='buy10'){const p=PACKS.find(x=>x.id===v),q=a==='buy10'?10:1,cost=p.price*(q===10?9:1);if(!pay(cost))return toast('돈이 부족해요','bad');if(!S.inf)S.money-=cost;S.packs[p.id]+=q;sfx.coin();toast(p.name+' ×'+q+' 구매!','good');save();hud();openShop()}
   if(a==='open')openPack(v);
@@ -583,7 +620,7 @@ $('modal').addEventListener('click',e=>{if(e.target.id==='modal')return closeMod
   if(a==='selldup'){let got=0,n=0;const items=[],rects={};document.querySelectorAll('#mbox button[data-a=sell]').forEach(x=>rects[x.dataset.v]=x.closest('.cd').getBoundingClientRect());CARDS.forEach(c=>{const ex=(S.own[c.id]||0)-1;if(ex>0&&(binderF==='all'||c.ra.k===binderF)&&(binderS<0||c.set===binderS)){got+=ex*sellPrice(c);n+=ex;S.own[c.id]=1;if(rects[c.id])for(let k=0;k<Math.min(ex,3);k++)items.push([c,rects[c.id]])}});if(!n)return toast('팔 중복 카드가 없어요');const m0=S.money;S.money+=got;save();renderBinder();const T=sellDupFx(items,got);setTimeout(()=>{hud();rollMoney(m0);toast(`중복 ${n}장 → ${won(got)}`,'good')},T)}
   if(a==='filter'){binderF=v;renderBinder()}if(a==='setf'){binderS=+v;renderBinder()}});
 function openShop(){if(st!=='idle'&&st!=='done')return;
-  showModal(`<div class="hd"><div><h2>카드샵</h2><p class="sub">지갑 ${S.inf?'∞ (방탄유리)':won(S.money)} · 10팩 묶음은 1팩 무료 · 세트 완성 보상 ₩100,000</p></div><button data-a="close">닫기</button></div>${SETS.map((sx,si)=>`<h3 style="font:400 20px 'Black Han Sans';margin:6px 0 8px">${sx.name} <small style="font:500 13px 'Noto Sans KR';color:var(--mut)">${sx.cards.length}종 · 도감 ${sx.cards.filter(c=>S.dex[c.id]).length}/${sx.cards.length}${S.setDone[si]?' · 완성!':''}</small></h3><div class="packs" style="margin-bottom:14px">${PACKS.filter(p=>p.set===si).map(p=>`<div class="pk">
+  showModal(`<div class="hd"><div><h2>카드샵</h2><p class="sub">지갑 ${S.inf?'∞ (방탄유리)':won(S.money)} · 10팩 묶음은 1팩 무료 · 세트 완성 보상 ₩100,000</p></div><div style="display:flex;gap:8px">${packTotal()>1?`<button class="hot" data-a="openall">🔥 전부 까기 (${packTotal()})</button>`:''}<button data-a="close">닫기</button></div></div>${SETS.map((sx,si)=>`<h3 style="font:400 20px 'Black Han Sans';margin:6px 0 8px">${sx.name} <small style="font:500 13px 'Noto Sans KR';color:var(--mut)">${sx.cards.length}종 · 도감 ${sx.cards.filter(c=>S.dex[c.id]).length}/${sx.cards.length}${S.setDone[si]?' · 완성!':''}</small></h3><div class="packs" style="margin-bottom:14px">${PACKS.filter(p=>p.set===si).map(p=>`<div class="pk">
    <div class="art" style="background:linear-gradient(135deg,${p.col[0]},${p.col[1]})">${sx.name}<small>${p.name}</small></div>
    <div class="n">${p.name} · ${won(p.price)}</div><div class="d">${p.desc}</div>
    <div class="odds">${Object.entries(p.rare).map(([k,v])=>`<span style="color:${RAR[RK[k]].col==='rainbow'?'#ff9be0':RAR[RK[k]].col}">${k} ${v}%</span>`).join('')}</div>
@@ -662,7 +699,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
 requestAnimationFrame(frame);
 
 function start(s){S=s;$('title').style.display='none';hud();idleHint();if(!S.opened)toast('첫 팩은 선물! 아래 버튼으로 뜯어보세요','good')}
-const sv=load();if(sv&&sv.own){$('bGo').textContent='이어하기';$('bReset').style.display='';$('bGo').onclick=()=>{ac();start(Object.assign(fresh(),sv))}}else $('bGo').onclick=()=>{ac();start(fresh())};
+const sv=load();if(sv&&sv.own){$('bGo').textContent='이어하기';$('bReset').style.display='';$('bGo').onclick=()=>{ac();const f=fresh();start(Object.assign(f,sv,{packs:Object.assign(f.packs,sv.packs),mkt:f.mkt.map((v,i)=>sv.mkt&&sv.mkt[i]!=null?sv.mkt[i]:v)}))}}else $('bGo').onclick=()=>{ac();start(fresh())};
 $('bReset').onclick=()=>{try{localStorage.removeItem('tcg-kkang2')}catch(e){}ac();start(fresh())};
 }
 </script>
