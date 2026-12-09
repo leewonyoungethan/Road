@@ -42,7 +42,8 @@ nav{position:absolute;left:0;right:0;bottom:0;z-index:2;max-height:62%;overflow-
 .money .coins{min-width:104px;justify-content:space-between;padding:4px 14px 4px 6px;border-radius:99px;background:rgba(20,10,5,.65);border:2px solid #000;color:#fff;font-size:19px}
 #menu{position:absolute;top:70px;left:max(2vw,10px);z-index:3;display:grid;gap:6px;min-width:210px;padding:10px;border:3px solid var(--ink);border-radius:16px;background:var(--cream);color:var(--ink);box-shadow:5px 5px 0 var(--ink)}#menu[hidden]{display:none}
 #menu button{min-height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);font:700 15px 'Gowun Dodum',sans-serif;cursor:pointer;text-align:left}#menu button.on{background:var(--mus)}
-#acBox{display:grid;gap:6px}#acBox[hidden]{display:none}#menu .sens{display:grid;gap:4px;padding:6px 4px 2px;font:700 15px 'Gowun Dodum',sans-serif}#menu .sens span{display:flex;justify-content:space-between}#menu .sens input{width:100%;accent-color:#e0392b}canvas.ns{cursor:none!important}
+#acBox{display:grid;gap:6px}#acBox[hidden]{display:none}#bgmW{position:absolute;top:70px;right:max(2vw,10px);z-index:3;width:192px;height:108px;border:3px solid var(--ink);border-radius:12px;overflow:hidden;box-shadow:4px 4px 0 var(--ink);background:#000}#bgmW[hidden]{display:none}#bgmW iframe{width:100%;height:100%;display:block;border:0}@media(max-width:600px){#bgmW{width:128px;height:72px;top:96px}}#bgmLink{padding:6px 4px;font:700 14px 'Gowun Dodum',sans-serif;color:#c0392b}#bgmLink[hidden]{display:none}
+#menu .sens{display:grid;gap:4px;padding:6px 4px 2px;font:700 15px 'Gowun Dodum',sans-serif}#menu .sens span{display:flex;justify-content:space-between}#menu .sens input{width:100%;accent-color:#e0392b}canvas.ns{cursor:none!important}
 #menu .st{padding:4px;font-size:13px;color:#6b4a30}
 .dock{position:absolute;right:max(2vw,10px);bottom:14px;z-index:1;display:flex;align-items:flex-end;gap:12px}
 .big{display:grid;place-items:center;align-content:center;gap:1px;width:80px;height:80px;border:3px solid #000;border-radius:20px;color:#fff;font:400 15px 'Black Han Sans',sans-serif;cursor:pointer;box-shadow:0 5px 0 #000;-webkit-text-stroke:.6px #000}
@@ -111,8 +112,9 @@ nav kbd{font:11px monospace;opacity:.6}
       <div class="hpw"><div class="hp" id="hp"><i id="hpi"></i><b>K.O.</b></div><span id="nm">???</span><div id="combo"></div></div>
       <div class="money"><div class="coins"><span class="coin"></span><b id="coins">0</b></div><div class="coins"><span class="gold"></span><b id="gold">0</b></div></div>
     </div>
+    <div id="bgmW" hidden><div id="bgm"></div></div>
     <div id="menu" hidden>
-      <button id="rename" type="button">이름 바꾸기</button><button id="reset" type="button">새 인형</button><button id="snd" type="button">소리 <span id="sw">켜짐</span></button><button id="talkBtn" type="button">말풍선</button><button id="codeBtn" type="button">코드 입력</button><div id="acBox" hidden><button id="acBtn" type="button">오토클리커 <span id="acSw">꺼짐</span></button><label class="sens"><span>클릭 속도 <b id="acV">초당 20번</b></span><input id="acSp" type="range" min="1" max="1000" step="1" value="20" aria-label="오토클리커 속도"></label></div><label class="sens"><span>마우스 감도 <b id="sensV">1.0배</b></span><input id="sens" type="range" min="1" max="100" step="0.1" value="1" aria-label="마우스 감도"></label>
+      <button id="rename" type="button">이름 바꾸기</button><button id="reset" type="button">새 인형</button><button id="snd" type="button">소리 <span id="sw">켜짐</span></button><button id="talkBtn" type="button">말풍선</button><button id="bgmBtn" type="button">배경음악 <span id="bgmSw">켜짐</span></button><a id="bgmLink" href="https://www.youtube.com/watch?v=NueR0QghB_I" target="_blank" rel="noopener" hidden>여기서는 유튜브를 틀 수 없어요 · 유튜브에서 듣기</a><button id="codeBtn" type="button">코드 입력</button><div id="acBox" hidden><button id="acBtn" type="button">오토클리커 <span id="acSw">꺼짐</span></button><label class="sens"><span>클릭 속도 <b id="acV">초당 20번</b></span><input id="acSp" type="range" min="1" max="1000" step="1" value="20" aria-label="오토클리커 속도"></label></div><label class="sens"><span>마우스 감도 <b id="sensV">1.0배</b></span><input id="sens" type="range" min="1" max="100" step="0.1" value="1" aria-label="마우스 감도"></label>
       <div class="st">때린 횟수 <b id="hits">0</b> · K.O. <b id="kos">0</b></div>
     </div>
     <div id="ammo" hidden></div>
@@ -2305,10 +2307,20 @@ setInterval(save,3000);addEventListener('pagehide',save);refresh();
 addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;if(e.key=='r'||e.key=='R'||e.key=='ㄱ'){startReload();return}if(e.key=='Escape'){$('shop').hidden=true;$('panel').hidden=true;showTools(false);$('menu').hidden=true;return}const KEYS=['grab','punch','hammer','bat','saw','bomb','grenade','rocket','dynamite','gun','laser'],ix='1234567890-'.indexOf(e.key),t=ix>=0?KEYS[ix]:null;if(t)setTool(t)});
 try{const v=localStorage.getItem('sandbag-name');if(v)$('name').value=v}catch(_){}
 $('form').addEventListener('submit',e=>{e.preventDefault();au();NAME=$('name').value.trim().slice(0,12)||'샌드백';try{localStorage.setItem('sandbag-name',NAME)}catch(_){}
-  $('nm').textContent=NAME;$('start').hidden=true;started=true;if(wide())showTools(true);lastHitT=performance.now();say('안녕? 난 '+NAME+josa(NAME,'이야','야')+'!',true)});
+  $('nm').textContent=NAME;$('start').hidden=true;started=true;bgmLoad();if(wide())showTools(true);lastHitT=performance.now();say('안녕? 난 '+NAME+josa(NAME,'이야','야')+'!',true)});
 $('rename').addEventListener('click',()=>{started=false;$('start').hidden=false;$('name').select()});
 $('reset').addEventListener('click',()=>{makeDoll(W/2);D.bru.length=0;D.hp=100;D.char=0;D.burn=0;D.poison=0;D.chill=0;D.ko=false;D.stun=0;bombs.length=0;rockets.length=0;anvils.length=0;holes.length=0;props.length=0;meteors.length=0;shots.length=0;tors.length=0;bees.length=0;sticks.length=0;springs.length=0;drones.length=0;ufos.length=0;pools.length=0;mines.length=0;planes.length=0;taser=null;c4s.length=0;paints.length=0;wallp.length=0;jets.length=0;lmines.length=0;clouds.length=0;D.net=0;bmbs.length=0;tanks.length=0;helis.length=0;bq=null;hpn=null;D.frozen=0;scorch.length=0;say('새 몸이다!',true)});
-$('snd').addEventListener('click',()=>{muted=!muted;$('sw').textContent=muted?'꺼짐':'켜짐';au()});
+$('snd').addEventListener('click',()=>{muted=!muted;$('sw').textContent=muted?'꺼짐':'켜짐';au();bgmSync()});
+const BGM={id:'NueR0QghB_I',on:true,p:null,ready:false,fail:false,told:false};try{BGM.on=localStorage.getItem('sandbag-bgm')!='0'}catch(_){}
+function bgmSync(){const play=BGM.on&&!muted;$('bgmSw').textContent=BGM.on?'켜짐':'꺼짐';$('bgmBtn').classList.toggle('on',BGM.on);$('bgmLink').hidden=!BGM.fail;$('bgmW').hidden=!play||BGM.fail||!BGM.p;
+  if(BGM.fail&&BGM.on&&!BGM.told&&started){BGM.told=true;toast('이 화면에서는 유튜브 음악을 틀 수 없어요 · 설정에 유튜브 링크가 있어요')}
+  if(BGM.ready)try{play?BGM.p.playVideo():BGM.p.pauseVideo()}catch(_){}}
+function bgmLoad(){if(BGM.p||BGM.fail||!BGM.on)return;BGM.p=1;
+  window.onYouTubeIframeAPIReady=()=>{try{BGM.p=new YT.Player('bgm',{width:192,height:108,videoId:BGM.id,host:'https://www.youtube.com',playerVars:{autoplay:1,loop:1,playlist:BGM.id,playsinline:1,rel:0},events:{onReady:e=>{BGM.ready=true;e.target.setVolume(35);bgmSync()},onError:()=>{BGM.fail=true;bgmSync()}}});bgmSync()}catch(_){BGM.fail=true;bgmSync()}};
+  const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>{BGM.fail=true;bgmSync()};document.head.appendChild(sc);
+  setTimeout(()=>{if(!window.YT||!window.YT.Player){BGM.fail=true;bgmSync()}},12000)}
+$('bgmBtn').addEventListener('click',()=>{BGM.on=!BGM.on;try{localStorage.setItem('sandbag-bgm',BGM.on?'1':'0')}catch(_){}if(BGM.on)bgmLoad();bgmSync()});
+document.addEventListener('pointerdown',()=>{if(started)bgmLoad()},true);bgmSync();
 new ResizeObserver(resize).observe(stage);resize();hud();
 let acc=0,lt=performance.now();
 function loop(t){acc+=Math.min(100,t-lt);lt=t;while(acc>=16.67){step();acc-=16.67}render();requestAnimationFrame(loop)}
