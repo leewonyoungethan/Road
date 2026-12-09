@@ -106,7 +106,7 @@ button.pri{background:var(--gold);border-color:var(--gold);color:#2a1800}button.
 <div id="top" class="glass">
   <div class="st"><small>지갑</small><b id="money">₩0</b></div>
   <div class="st"><small>보유 팩</small><b id="packN">0</b></div>
-  <div class="st"><small>도감</small><b id="dex">0/200,166</b></div>
+  <div class="st"><small>도감</small><b id="dex">0/1,366</b></div>
   <div class="sp"></div>
   <div class="bs"><button id="bWork">알바</button><button id="bShop" class="pri">상점</button><button id="bBinder">바인더</button></div>
 </div>
@@ -121,7 +121,7 @@ button.pri{background:var(--gold);border-color:var(--gold);color:#2a1800}button.
     <li>테이블 위 팩의 윗부분을 <b>옆으로 드래그해서 찢는다</b></li>
     <li>카드를 <b>탭해서 한 장씩 뒤집는다</b>. 마지막 장이 레어 슬롯!</li>
     <li>중복 카드는 <b>바인더</b>에서 팔아 다음 팩 값을 마련한다</li>
-    <li>목표: 23개 세트 200,166종 도감 완성. 세트를 다 모으면 보상 ₩100,000</li>
+    <li>목표: 23개 세트 1,366종 도감 완성. 세트를 다 모으면 보상 ₩100,000</li>
   </ol>
   <div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap"><button class="pri" id="bGo" style="min-height:50px;padding:0 30px;font-size:17px">시작하기</button><button id="bReset" style="display:none">처음부터</button></div>
 </div></div>
@@ -178,8 +178,8 @@ const CARDS=[];
      mv:[[MOVES[Math.floor(R()*MOVES.length)],Math.round((10+ri*15+R()*20)/10)*10],[MOVES[Math.floor(R()*MOVES.length)],Math.round((30+ri*30+R()*40)/10)*10]],
      base:Math.round((ra.lo+R()*(ra.hi-ra.lo))/10)*10};CARDS.push(c);sx.cards.push(c);idx++}})});}
 SETS.forEach(sx=>sx.byR=RAR.map((_,ri)=>sx.cards.filter(c=>c.ri===ri)));
-// ---- 차원 세트: 20세트 × 10,000종 (절차 생성, 필요할 때만 계산) ----
-const GEN_N=20,GEN_N_R=[5000,2500,1400,700,300,100];
+// ---- 차원 세트: 20세트 × 60종 (절차 생성, 필요할 때만 계산) ----
+const GEN_N=20,GEN_N_R=[24,16,10,6,3,1];
 const SYL=['카','르','노','엘','미','루','시','아','렌','토','바','네','리','온','실','하','드','윈','제','라','픽','몬','스','펠'];
 const sylName=(no,k)=>{let v=(no*7919+k*131)%13824;const a=v%24,b=(v/24|0)%24,c=(v/576|0)%24;return SYL[c]+SYL[b]+SYL[a]};
 const GEN_FLAV=['차원의 틈에서 흘러나왔다.','다른 세계의 전설을 기억하고 있다.','같은 모습의 개체는 둘도 없다.','차원 지도 어딘가에 이름이 적혀 있다.','이 세계에 온 이유는 아무도 모른다.','차원문이 열릴 때마다 나타난다.'];
@@ -767,7 +767,7 @@ function bulletproof(){S.inf=!S.inf;save();hud();
   else toast('방탄유리 해제. 다시 원래 지갑으로')}
 
 // ===================== 도감 완성 축하 =====================
-const setReward=sx=>sx.gen===undefined?100000:5000000,DEX_REWARD=100000000;
+const setReward=sx=>100000,DEX_REWARD=10000000;
 let celebChain=Promise.resolve();
 const whenFree=()=>new Promise(r=>{const go=()=>busy||st==='tear'||st==='reveal'?setTimeout(go,300):r();setTimeout(go,900)});
 function setComplete(si){const sx=SETS[si],m=setReward(sx),pp=PACKS.find(p=>p.set===si&&p.uOnly)||PACKS.find(p=>p.set===si);
@@ -806,7 +806,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
 requestAnimationFrame(frame);
 
 function start(s){S=s;$('title').style.display='none';hud();idleHint();if(!S.opened)toast('첫 팩은 선물! 아래 버튼으로 뜯어보세요','good')}
-const sv=load();if(sv&&sv.own){$('bGo').textContent='이어하기';$('bReset').style.display='';$('bGo').onclick=()=>{ac();const f=fresh();delete sv.mkt;start(Object.assign(f,sv,{packs:Object.assign(f.packs,sv.packs)}))}}else $('bGo').onclick=()=>{ac();start(fresh())};
+const sv=load();if(sv&&sv.own){$('bGo').textContent='이어하기';$('bReset').style.display='';$('bGo').onclick=()=>{ac();const f=fresh();delete sv.mkt;for(const k of ['own','dex'])if(sv[k])for(const id in sv[k])if(!CARDS[id])delete sv[k][id];if(sv.setDone)for(const si in sv.setDone)if(SETS[si]&&SETS[si].gen!==undefined)delete sv.setDone[si];start(Object.assign(f,sv,{packs:Object.assign(f.packs,sv.packs)}))}}else $('bGo').onclick=()=>{ac();start(fresh())};
 $('bReset').onclick=()=>{try{localStorage.removeItem('tcg-kkang2')}catch(e){}ac();start(fresh())};
 }
 </script>
