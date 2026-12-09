@@ -37,7 +37,25 @@ button.pri{background:var(--gold);border-color:var(--gold);color:#2a1800}button.
 #modal .sel{flex:1;min-width:0;max-width:100%;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:#2a1f18;color:#fff;font:700 14px 'Noto Sans KR'}
 #modal .pager{display:flex;gap:6px;align-items:center;justify-content:center;margin:4px 0 12px}#modal .pager span{font-weight:700;font-size:13px;color:var(--mut);min-width:150px;text-align:center}
 #modal .rc{font-weight:900;font-size:14px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.08)}
-#sfxl{position:fixed;inset:0;z-index:7;pointer-events:none;overflow:hidden}.fly{position:absolute;will-change:transform,opacity}
+.cele{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;overflow:hidden;background:radial-gradient(circle at 50% 42%,rgba(70,40,5,.55),rgba(5,3,10,.9));animation:cin .4s ease-out;cursor:pointer}
+.cele.out{animation:cout .4s ease-in forwards}@keyframes cin{from{opacity:0}}@keyframes cout{to{opacity:0;transform:scale(1.08)}}
+.cele .rays{position:absolute;left:50%;top:40%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;background:repeating-conic-gradient(rgba(255,214,80,.22) 0 7deg,transparent 7deg 18deg);-webkit-mask:radial-gradient(circle,#000 8%,transparent 55%);mask:radial-gradient(circle,#000 8%,transparent 55%);animation:spin 16s linear infinite;pointer-events:none}
+.cele .rays.r2{animation-direction:reverse;animation-duration:24s;opacity:.6}
+.cele.big .rays{background:repeating-conic-gradient(#ff5a5a40 0 6deg,transparent 6deg 12deg,#ffc83d40 12deg 18deg,transparent 18deg 24deg,#5be38a40 24deg 30deg,transparent 30deg 36deg,#3da5ff40 36deg 42deg,transparent 42deg 48deg,#a45cff40 48deg 54deg,transparent 54deg 60deg)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cele .bks{position:relative;display:flex;justify-content:center;height:min(280px,36vh);width:100%}
+.cele .bk{position:absolute;height:100%;border-radius:12px;box-shadow:0 0 40px #ffd23d,0 0 110px rgba(255,210,61,.55);transform:translateX(calc(var(--i)*55%)) rotate(calc(var(--i)*9deg));animation:bkin 1.1s cubic-bezier(.2,1.3,.4,1) both,bob 3s ease-in-out infinite}
+.cele.big .bk{height:80%;top:10%;box-shadow:0 0 40px #fff,0 0 90px #ff9be0}
+@keyframes bkin{from{opacity:0;transform:perspective(700px) translateY(60vh) rotateY(900deg) scale(.2)}}
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -12px}}
+.cele h1{position:relative;font:400 clamp(48px,10vw,110px)/1 'Black Han Sans';color:#ffd23d;text-shadow:0 0 30px #ff9b00,0 6px 0 #6b3b00;margin-top:20px;animation:hin .8s .45s cubic-bezier(.2,1.6,.4,1) both}
+.cele .sn{position:relative;font:700 clamp(15px,2.4vw,20px) 'Noto Sans KR';color:#fff;margin-top:8px;animation:hin .5s .8s both}
+.cele .rw{position:relative;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:20px}
+.cele .rw div{display:flex;gap:8px;align-items:center;padding:10px 16px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:1px solid rgba(255,210,61,.6);font:900 clamp(15px,2.2vw,19px) 'Noto Sans KR';color:#ffeaa0;box-shadow:0 0 20px rgba(255,190,40,.35);animation:hin .55s cubic-bezier(.2,1.6,.4,1) both}
+.cele .rw span{font-size:1.3em}
+.cele .tap{position:relative;margin-top:24px;font-size:13px;color:rgba(255,255,255,.65);animation:hin .4s 2.4s both,blink 1.2s 3s infinite}
+@keyframes hin{from{opacity:0;transform:scale(.3) translateY(30px)}}@keyframes blink{50%{opacity:.3}}
+#sfxl{position:fixed;inset:0;z-index:9;pointer-events:none;overflow:hidden}.fly{position:absolute;will-change:transform,opacity}
 .coin{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7c8,#ffd23d 45%,#c4840c);box-shadow:0 0 12px #ffc93d,inset 0 0 0 2px #a96c00;font:900 13px/24px sans-serif;color:#7a4a00;text-align:center}
 .ghost img{display:block;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.5)}.scr{inset:0;position:absolute;mix-blend-mode:screen}
 .stamp{font:400 44px 'Black Han Sans';color:#ff3d5a;border:5px solid #ff3d5a;padding:0 14px;border-radius:10px;background:rgba(255,255,255,.12);text-shadow:0 0 10px #ff3d5a;box-shadow:0 0 18px rgba(255,61,90,.6);white-space:nowrap}.stamp.sm{font-size:20px;border-width:3px;padding:0 7px}
@@ -558,14 +576,14 @@ let AC=null;function ac(){try{AC=AC||new (window.AudioContext||window.webkitAudi
 function tone(f,t0,dur,type='sine',vol=.1,f2){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,a.currentTime+t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,a.currentTime+t0+dur);g.gain.setValueAtTime(0,a.currentTime+t0);g.gain.linearRampToValueAtTime(vol,a.currentTime+t0+.01);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t0+dur);o.connect(g).connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+dur+.05)}
 function noise(dur,vol,freq,q=1){const a=ac();if(!a)return;const b=a.createBuffer(1,Math.floor(a.sampleRate*dur),a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
   const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=freq;f.Q.value=q;g.gain.value=vol;s.connect(f).connect(g).connect(a.destination);s.start()}
-const sfx={rip(){noise(.05,.25,2500+Math.random()*1500,.8)},tear(){noise(.35,.5,3000,.6)},flip(){noise(.12,.25,1200,1.2)},tick(){tone(2600+Math.random()*900,0,.06,'triangle',.035)},cash(){noise(.06,.3,4000,.8);[0,.08].forEach(t=>tone(2093,t+.05,.35,'triangle',.06));tone(3136,.2,.5,'sine',.05)},coin(){tone(1800,0,.12,'triangle',.06);tone(2400,.06,.15,'triangle',.05)},
+const sfx={rip(){noise(.05,.25,2500+Math.random()*1500,.8)},tear(){noise(.35,.5,3000,.6)},flip(){noise(.12,.25,1200,1.2)},fanfare(big){const N=[523,659,784,1046];N.forEach((f,i)=>{tone(f,i*.13,.5,'triangle',.08);tone(f/2,i*.13,.5,'square',.025)});[1046,1318,1568].forEach(f=>tone(f,.6,1.4,'triangle',.06));[523,659,784].forEach(f=>tone(f,.6,1.4,'sine',.05));if(big)[0,4,7,12,16,19,24,28].forEach((s,i)=>tone(784*2**(s/12),1.3+i*.08,.9,'sine',.05))},pop(){noise(.08,.25,2500+Math.random()*2000,.9);tone(1800+Math.random()*1500,.02,.25,'sine',.03)},tick(){tone(2600+Math.random()*900,0,.06,'triangle',.035)},cash(){noise(.06,.3,4000,.8);[0,.08].forEach(t=>tone(2093,t+.05,.35,'triangle',.06));tone(3136,.2,.5,'sine',.05)},coin(){tone(1800,0,.12,'triangle',.06);tone(2400,.06,.15,'triangle',.05)},
   rare(ri){const base=[0,0,523,587,659,784][ri];if(ri>=2)[0,4,7,12].forEach((s,i)=>tone(base*2**(s/12),i*.09,.6,'triangle',.08));if(ri>=4)[0,4,7,12,16,19,24].forEach((s,i)=>tone(base*2**(s/12),.4+i*.07,.9,'sine',.07))},
   build(){tone(200,0,1.1,'sawtooth',.03,1200);noise(1.1,.12,1500,.4)},
   boom(v=1){tone(70,0,.9,'sine',.35*v,28);noise(.6,.45*v,180,.6);tone(1046,.05,.8,'triangle',.05*v)},thud(){tone(110,0,.25,'sine',.25,50);noise(.12,.2,400,.8)},whoosh(){noise(.45,.3,900,.5)}};
 
 // ===================== 개봉 흐름 =====================
 let st='idle',pack=null,cur=null,tear=0,dragX=null,revealIdx=0,cardObjs=[],inspect=null,busy=false;
-function gain(c,quiet){const isNew=!S.dex[c.id];S.dex[c.id]=1;S.own[c.id]=(S.own[c.id]||0)+1;if(isNew&&!S.setDone[c.set]&&c.sx.cards.every(x=>S.dex[x.id])){S.setDone[c.set]=1;S.money+=100000;hud();setTimeout(()=>{toast(c.sx.name+' 세트 완성! 보상 ₩100,000','good');sfx.rare(4)},quiet?3200:1500)}return isNew}
+function gain(c,quiet){const isNew=!S.dex[c.id];S.dex[c.id]=1;S.own[c.id]=(S.own[c.id]||0)+1;if(isNew&&!S.setDone[c.set]&&c.sx.cards.every(x=>S.dex[x.id]))setComplete(c.set);if(isNew&&!S.won&&dexN()===CARDS.length)dexComplete();return isNew}
 const packTotal=()=>PACKS.reduce((a,p)=>a+S.packs[p.id],0);
 // 한번에 다 까기
 async function openAll(){if((st!=='idle'&&st!=='done')||busy)return;const N=packTotal();if(!N)return toast('팩이 없어요. 상점에서 사세요!','bad');
@@ -590,7 +608,7 @@ async function openAll(){if((st!=='idle'&&st!=='done')||busy)return;const N=pack
    <div class="filters">${RAR.map((r,ri)=>cnt[ri]?`<span class="rc" style="color:${r.col==='rainbow'?'#ff9be0':r.col}">${r.k} ×${cnt[ri]}</span>`:'').join('')}</div>
    <div class="grid">${list.map(([c,q],i)=>`<div class="cd pull r${c.ri}" style="animation-delay:${Math.min(i,40)*45}ms;--rc:${rarCss(c)}"><img src="${cardURL(c)}" alt="${c.name}"><div class="r"><b style="color:${rarCss(c)}">${c.ra.k}</b><span>×${q}</span></div><div class="r"><span>${c.name}</span><span>${won(price(c))}</span></div></div>`).join('')}</div>`);
   sfx.coin();busy=false;st='idle';hud();idleHint();
-  if(dexN()===CARDS.length&&!S.won){S.won=true;save()}}
+}
 function hint(html){$('hint').innerHTML=html}
 function pickRarity(tbl){let r=Math.random()*100;for(const k of ['SEC','UR','SR','R']){if(k in tbl){r-=tbl[k];if(r<0)return RK[k]}}return RK.R}
 function rollPack(p){const out=[];for(let i=0;i<p.normal;i++){const byR=SETS[p.set].byR,ri=p.uOnly?1:(Math.random()<.72?0:1);out.push(byR[ri][Math.floor(Math.random()*byR[ri].length)])}
@@ -645,7 +663,7 @@ function showRar(c){const r=$('rar');r.textContent=c.ra.name+'!';r.className='';
 function doneReveal(){st='done';save();hud();const tot=cur.cards.reduce((a,c)=>a+price(c),0);
   hint(`이번 팩 시세 합계 <b style="color:var(--gold)">${won(tot)}</b> ${tot>=cur.p.price?'· 이득!':'· 손해…'} <button id="hAgain" class="pri">${S.packs[cur.p.id]?'한 팩 더 ('+S.packs[cur.p.id]+')':'상점'}</button><button id="hClear">정리</button>${packTotal()>1?`<button class="hot" data-all="1">🔥 전부 까기 (${packTotal()})</button>`:''}`);
   $('hAgain').onclick=()=>S.packs[cur.p.id]?openPack(cur.p.id):openShop();$('hClear').onclick=()=>{clearTable();idleHint()};
-  if(dexN()===CARDS.length&&!S.won){S.won=true;save();setTimeout(()=>{showModal(`<div class="hd"><h2>도감 완성!</h2><button data-a="close">닫기</button></div><p class="sub">${CARDS.length}종을 모두 모았다. 팩 ${S.opened}개를 뜯었다.</p>`);burst(new THREE.Vector3(0,1,0),null,200,true);sfx.rare(5)},1200)}}
+}
 function clearTable(){if(rays){scene.remove(rays);rays=null}glow.intensity=0;for(const o of cardObjs){scene.remove(o);if(o.userData.tag)scene.remove(o.userData.tag)}cardObjs=[];inspect=null;st='idle'}
 function idleHint(){const has=PACKS.filter(p=>S.packs[p.id]);hint(has.length?has.map(p=>`<button class="pri" data-open="${p.id}">${p.name} 뜯기 (${S.packs[p.id]})</button>`).join('')+(packTotal()>1?`<button class="hot" data-all="1">🔥 전부 까기 (${packTotal()})</button>`:''):'팩이 없다. <button class="pri" id="hShop">상점 가기</button> <button id="hWork">알바하기</button>');
   if($('hShop'))$('hShop').onclick=openShop;if($('hWork'))$('hWork').onclick=work}
@@ -680,7 +698,7 @@ $('modal').addEventListener('click',e=>{if(e.target.id==='modal')return closeMod
   if(a==='filter'){binderF=v;binderP=0;renderBinder()}if(a==='own'){binderO=!binderO;binderP=0;renderBinder()}if(a==='pg'){binderP+=+v;renderBinder();$('mbox').scrollTop=0}});
 $('modal').addEventListener('change',e=>{const k=e.target.dataset.sel;if(k==='bset'){binderS=+e.target.value;binderP=0;renderBinder()}if(k==='sset'){shopS=+e.target.value;openShop()}});
 function openShop(){if(st!=='idle'&&st!=='done')return;
-  showModal(`<div class="hd"><div><h2>카드샵</h2><p class="sub">지갑 ${S.inf?'∞ (방탄유리)':won(S.money)} · 10팩 묶음은 1팩 무료 · 세트 완성 보상 ₩100,000</p></div><div style="display:flex;gap:8px">${packTotal()>1?`<button class="hot" data-a="openall">🔥 전부 까기 (${packTotal()})</button>`:''}<button data-a="close">닫기</button></div></div><div class="filters">${setSel('sset',shopS,false)}</div>${[shopS].map(si=>[SETS[si],si]).map(([sx,si])=>`<h3 style="font:400 20px 'Black Han Sans';margin:6px 0 8px">${sx.name} <small style="font:500 13px 'Noto Sans KR';color:var(--mut)">${sx.cards.length.toLocaleString('ko-KR')}종 · 도감 ${sx.cards.filter(c=>S.dex[c.id]).length.toLocaleString('ko-KR')}/${sx.cards.length.toLocaleString('ko-KR')}${S.setDone[si]?' · 완성!':''}</small></h3><div class="packs" style="margin-bottom:14px">${PACKS.filter(p=>p.set===si).map(p=>`<div class="pk">
+  showModal(`<div class="hd"><div><h2>카드샵</h2><p class="sub">지갑 ${S.inf?'∞ (방탄유리)':won(S.money)} · 10팩 묶음은 1팩 무료 · 세트 완성 보상: 상금 + 프리미엄 팩 3개 + 🏆 트로피</p></div><div style="display:flex;gap:8px">${packTotal()>1?`<button class="hot" data-a="openall">🔥 전부 까기 (${packTotal()})</button>`:''}<button data-a="close">닫기</button></div></div><div class="filters">${setSel('sset',shopS,false)}</div>${[shopS].map(si=>[SETS[si],si]).map(([sx,si])=>`<h3 style="font:400 20px 'Black Han Sans';margin:6px 0 8px">${sx.name} <small style="font:500 13px 'Noto Sans KR';color:var(--mut)">${sx.cards.length.toLocaleString('ko-KR')}종 · 도감 ${sx.cards.filter(c=>S.dex[c.id]).length.toLocaleString('ko-KR')}/${sx.cards.length.toLocaleString('ko-KR')}${S.setDone[si]?' · 완성!':''}</small></h3><div class="packs" style="margin-bottom:14px">${PACKS.filter(p=>p.set===si).map(p=>`<div class="pk">
    <div class="art" style="background:linear-gradient(135deg,${p.col[0]},${p.col[1]})">${sx.name}<small>${p.name}</small></div>
    <div class="n">${p.name} · ${won(p.price)}</div><div class="d">${p.desc}</div>
    <div class="odds">${Object.entries(p.rare).map(([k,v])=>`<span style="color:${RAR[RK[k]].col==='rainbow'?'#ff9be0':RAR[RK[k]].col}">${k} ${v}%</span>`).join('')}</div>
@@ -693,7 +711,7 @@ function renderBinder(){let list;if(binderO){list=Object.keys(S.own).filter(id=>
   if(binderF!=='all'){const r=RK[binderF];list=list.filter(c=>c.ri===r)}
   const pages=Math.max(1,Math.ceil(list.length/PER));binderP=clamp(binderP,0,pages-1);const total=list.length;list=list.slice(binderP*PER,binderP*PER+PER);
   const val=Object.keys(S.own).reduce((a,id)=>a+S.own[id]*price(CARDS[id]),0);
-  showModal(`<div class="hd"><div><h2>바인더</h2><p class="sub">도감 ${dexN().toLocaleString('ko-KR')}/${CARDS.length.toLocaleString('ko-KR')} · 보유 카드 시세 ${won(val)} · 판매는 시세의 70%</p></div><button data-a="close">닫기</button></div>
+  showModal(`<div class="hd"><div><h2>바인더</h2><p class="sub">${S.won?'<b class="rainbow">👑 카드깡 마스터</b> · ':''}${Object.keys(S.setDone).length?`<b style="color:var(--gold)">🏆 ${Object.keys(S.setDone).length}개 세트 완성</b> · `:''}도감 ${dexN().toLocaleString('ko-KR')}/${CARDS.length.toLocaleString('ko-KR')} · 보유 카드 시세 ${won(val)} · 판매는 시세의 70%</p></div><button data-a="close">닫기</button></div>
   <div class="filters">${setSel('bset',binderS,true)}<button data-a="own" class="${binderO?'on':''}">${binderO?'✔ ':''}보유한 카드만</button></div><div class="filters">${['all',...RAR.map(r=>r.k)].map(k=>`<button data-a="filter" data-v="${k}" class="${binderF===k?'on':''}">${k==='all'?'전체':k}</button>`).join('')}<button data-a="selldup" class="hot">중복 전부 팔기</button></div>
   ${pager(total,pages)}<div class="grid">${list.map(c=>{const q=S.own[c.id]||0,seen=S.dex[c.id];return`<div class="cd">${seen?`<img src="${cardURL(c)}" alt="${c.name}">`:`<div class="q" style="background:url(${backURL(c.set)}) center/cover;filter:brightness(.6) saturate(.7);color:rgba(255,255,255,.7)">?</div>`}
    <div class="r"><b style="color:${c.ra.col==='rainbow'?'#ff9be0':c.ra.col}">${c.ra.k}</b><span>×${q}</span></div><div class="r"><span>${seen?c.name:c.sx.code+' '+c.no}</span><span>${won(price(c))}</span></div>
@@ -747,6 +765,30 @@ function bulletproof(){S.inf=!S.inf;save();hud();
     const b=fxEl('🛡️ 방탄유리 발동!<small>지갑이 깨지지 않는다 · 돈 무한</small>','banner glass2',innerWidth/2,innerHeight*.32);
     b.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:0},{transform:'translate(-50%,-50%) scale(1.12)',opacity:1,offset:.15},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.8},{transform:'translate(-50%,-50%) scale(1)',opacity:0}],{duration:2600,fill:'both'}).onfinish=()=>b.remove();toast('방탄유리 코드 발동! 돈이 무한이 됐어요','good')}
   else toast('방탄유리 해제. 다시 원래 지갑으로')}
+
+// ===================== 도감 완성 축하 =====================
+const setReward=sx=>sx.gen===undefined?100000:5000000,DEX_REWARD=100000000;
+let celebChain=Promise.resolve();
+const whenFree=()=>new Promise(r=>{const go=()=>busy||st==='tear'||st==='reveal'?setTimeout(go,300):r();setTimeout(go,900)});
+function setComplete(si){const sx=SETS[si],m=setReward(sx),pp=PACKS.find(p=>p.set===si&&p.uOnly)||PACKS.find(p=>p.set===si);
+  S.setDone[si]=1;S.money+=m;S.packs[pp.id]+=3;save();
+  celebChain=celebChain.then(whenFree).then(()=>{const m0=S.money-m;return celebrate({kind:'set',title:'세트 완성!',sub:`${sx.code} ${sx.name} · ${sx.cards.length.toLocaleString('ko-KR')}종 전부 수집`,backs:[si],
+    rewards:[['💰',won(m)],['🎁',pp.name+' ×3'],['🏆',sx.name+' 트로피']],m0})})}
+function dexComplete(){S.won=true;S.title='카드깡 마스터';S.money+=DEX_REWARD;save();
+  celebChain=celebChain.then(whenFree).then(()=>celebrate({kind:'dex',title:'도감 완성!!',sub:`${CARDS.length.toLocaleString('ko-KR')}종을 모두 모았다 · 팩 ${S.opened.toLocaleString('ko-KR')}개 개봉`,backs:[0,1,2,3,4],
+    rewards:[['💰',won(DEX_REWARD)],['👑','칭호: 카드깡 마스터'],['🌈','전설의 수집가']],m0:S.money-DEX_REWARD}))}
+function celebrate(o){return new Promise(done=>{const big=o.kind==='dex';
+  const el=document.createElement('div');el.className='cele'+(big?' big':'');
+  el.innerHTML=`<div class="rays"></div><div class="rays r2"></div><div class="bks">${o.backs.map((si,i)=>`<img class="bk" src="${backURL(si)}" style="--i:${i-(o.backs.length-1)/2};animation-delay:${i*.12}s,${1.2+i*.12}s">`).join('')}</div>
+   <h1 class="${big?'rainbow':''}">${o.title}</h1><div class="sn">${o.sub}</div>
+   <div class="rw">${o.rewards.map(([ic,t],i)=>`<div style="animation-delay:${1.3+i*.45}s"><span>${ic}</span>${t}</div>`).join('')}</div><div class="tap">화면을 눌러 계속</div>`;
+  document.body.appendChild(el);
+  // 소리·빛
+  sfx.boom(1.2);sfx.fanfare(big);flash('#fff',.9);shake(.4,.8);scrFlash(big?'#ff9be0':'#ffd23d',.6,1000);
+  burst(new THREE.Vector3(0,1,0),null,big?320:200,true);for(let k=0;k<(big?5:3);k++)setTimeout(()=>pillar(new THREE.Vector3(rnd(-3,3),0,rnd(-1.5,1.5)),new THREE.Color().setHSL(Math.random(),1,.6),2.4,.6),k*250);
+  o.rewards.forEach((_,i)=>setTimeout(()=>{sfx.thud();sfx.coin();if(i===0){coinRain(innerWidth/2,innerHeight*.72,big?60:36,0,1.8);setTimeout(()=>{hud();rollMoney(o.m0)},900)}},1300+i*450));
+  let n=0;const fw=setInterval(()=>{confettiDom(big?70:40,rnd(.15,.85)*innerWidth,rnd(.2,.6)*innerHeight);sfx.pop();if(big&&n%2)scrFlash(`hsl(${Math.random()*360},100%,70%)`,.25,500);if(++n>(big?14:8))clearInterval(fw)},420);
+  const t0=performance.now();el.onclick=()=>{if(performance.now()-t0<1800)return;clearInterval(fw);el.classList.add('out');setTimeout(()=>{el.remove();hud();if(st==='idle')idleHint();done()},400)}})}
 // ===================== 루프 =====================
 let last=performance.now(),mktT=60;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
