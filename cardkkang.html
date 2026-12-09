@@ -36,6 +36,11 @@ button.pri{background:var(--gold);border-color:var(--gold);color:#2a1800}button.
 #modal .cd.pull{animation:pullin .5s cubic-bezier(.2,1.4,.4,1) both}#modal .cd.pull.r3{box-shadow:0 0 14px var(--rc)}#modal .cd.pull.r4,#modal .cd.pull.r5{box-shadow:0 0 22px var(--rc),0 0 4px #fff inset}@keyframes pullin{from{opacity:0;transform:translateY(30px) scale(.6) rotateY(90deg)}}
 #modal .sel{flex:1;min-width:0;max-width:100%;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:#2a1f18;color:#fff;font:700 14px 'Noto Sans KR'}
 #modal .pager{display:flex;gap:6px;align-items:center;justify-content:center;margin:4px 0 12px}#modal .pager span{font-weight:700;font-size:13px;color:var(--mut);min-width:150px;text-align:center}
+#bTrade .bd{display:inline-block;min-width:18px;margin-left:5px;padding:0 5px;border-radius:99px;background:#ff3d5a;color:#fff;font-size:11px;line-height:18px}
+#modal .pin{width:100%;margin:4px 0;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:#fff;font:700 13px 'Noto Sans KR'}
+#modal .who{font-size:12px;color:var(--mut)}#modal .good{color:#5be38a}#modal .bad{color:#ff7a8a}
+#modal .settle{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;margin-bottom:12px;border-radius:12px;background:rgba(255,200,61,.12);border:1px solid rgba(255,200,61,.5)}
+#modal .cd.soldc{box-shadow:0 0 0 2px #ff3d5a inset}
 #modal .rc{font-weight:900;font-size:14px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.08)}
 .cele{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;overflow:hidden;background:radial-gradient(circle at 50% 42%,rgba(70,40,5,.55),rgba(5,3,10,.9));animation:cin .4s ease-out;cursor:pointer}
 .cele.out{animation:cout .4s ease-in forwards}@keyframes cin{from{opacity:0}}@keyframes cout{to{opacity:0;transform:scale(1.08)}}
@@ -108,7 +113,7 @@ button.pri{background:var(--gold);border-color:var(--gold);color:#2a1800}button.
   <div class="st"><small>보유 팩</small><b id="packN">0</b></div>
   <div class="st"><small>도감</small><b id="dex">0/1,366</b></div>
   <div class="sp"></div>
-  <div class="bs"><button id="bWork">알바</button><button id="bShop" class="pri">상점</button><button id="bBinder">바인더</button></div>
+  <div class="bs"><button id="bWork">알바</button><button id="bShop" class="pri">상점</button><button id="bBinder">바인더</button><button id="bTrade">거래소</button></div>
 </div>
 <div id="hint" class="glass"></div>
 <div id="rar"></div><div id="flash"></div>
@@ -216,7 +221,7 @@ const RK={C:0,U:1,R:2,SR:3,UR:4,SEC:5};
 
 // ===================== 상태 =====================
 let S;
-function fresh(){return{money:15000,packs:Object.fromEntries(PACKS.map(p=>[p.id,p.id==='basic'?1:0])),own:{},dex:{},setDone:{},opened:0,mktE:0,workCD:0,won:false}}
+function fresh(){return{money:15000,packs:Object.fromEntries(PACKS.map(p=>[p.id,p.id==='basic'?1:0])),own:{},dex:{},setDone:{},opened:0,mktE:0,paid:{},workCD:0,won:false}}
 function save(){try{localStorage.setItem('tcg-kkang2',JSON.stringify(S))}catch(e){}}
 function load(){try{return JSON.parse(localStorage.getItem('tcg-kkang2'))}catch(e){return null}}
 const mk=c=>{let h=(c.seed^Math.imul((S.mktE|0)+1,0x9E3779B1))>>>0;h=Math.imul(h^h>>>16,0x45d9f3b)>>>0;h=Math.imul(h^h>>>13,0x27d4eb2d)>>>0;h^=h>>>16;return .75+(h>>>0)/4294967296*.6};
@@ -685,7 +690,7 @@ addEventListener('keydown',e=>{if(!S)return;if(e.code==='Escape')return closeMod
   if(e.code==='Space'||e.code==='Enter'){if(e.target.tagName==='BUTTON')return;e.preventDefault();if(st==='reveal')revealNext();else if(st==='tear')autoTear();else if(st==='done'&&S.packs[cur.p.id])openPack(cur.p.id)}});
 
 // ===================== 상점·바인더·알바 =====================
-function showModal(html){$('mbox').innerHTML=html;$('modal').style.display='flex'}
+function showModal(html){T.view=false;$('mbox').innerHTML=html;$('modal').style.display='flex'}
 function closeModal(silent){$('modal').style.display='none';if(!silent&&st==='idle')idleHint()}
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')return closeModal();const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v;
   if(a==='close')return closeModal();
@@ -717,7 +722,7 @@ function renderBinder(){let list;if(binderO){list=Object.keys(S.own).filter(id=>
    <div class="r"><b style="color:${c.ra.col==='rainbow'?'#ff9be0':c.ra.col}">${c.ra.k}</b><span>×${q}</span></div><div class="r"><span>${seen?c.name:c.sx.code+' '+c.no}</span><span>${won(price(c))}</span></div>
    <button data-a="sell" data-v="${c.id}" ${q?'':'disabled'}>팔기 ${won(sellPrice(c))}</button></div>`}).join('')}</div>${total?pager(total,pages):`<p class="sub" style="text-align:center;padding:30px 0">${binderO?'아직 가진 카드가 없어요. 팩을 뜯어 보세요!':'카드가 없어요'}</p>`}`)}
 const pager=(total,pages)=>`<div class="pager"><button data-a="pg" data-v="-100" ${binderP?'':'disabled'}>«</button><button data-a="pg" data-v="-1" ${binderP?'':'disabled'}>◀</button><span>${(binderP+1).toLocaleString('ko-KR')} / ${pages.toLocaleString('ko-KR')} 쪽 · ${total.toLocaleString('ko-KR')}장</span><button data-a="pg" data-v="1" ${binderP<pages-1?'':'disabled'}>▶</button><button data-a="pg" data-v="100" ${binderP<pages-1?'':'disabled'}>»</button></div>`;
-$('bShop').onclick=()=>{ac();openShop()};$('bBinder').onclick=()=>{if(st==='idle'||st==='done')renderBinder()};
+$('bShop').onclick=()=>{ac();openShop()};$('bTrade').onclick=()=>{ac();openTrade()};$('bBinder').onclick=()=>{if(st==='idle'||st==='done')renderBinder()};
 async function work(){if(S.workCD>0)return;S.workCD=20;hud();toast('카드샵 진열 알바 중…');await wait(900);S.money+=6000;sfx.coin();toast('알바비 +₩6,000','good');save();hud();if(st==='idle')idleHint()}
 $('bWork').onclick=()=>{ac();work()};
 
@@ -766,6 +771,92 @@ function bulletproof(){S.inf=!S.inf;save();hud();
     b.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:0},{transform:'translate(-50%,-50%) scale(1.12)',opacity:1,offset:.15},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.8},{transform:'translate(-50%,-50%) scale(1)',opacity:0}],{duration:2600,fill:'both'}).onfinish=()=>b.remove();toast('방탄유리 코드 발동! 돈이 무한이 됐어요','good')}
   else toast('방탄유리 해제. 다시 원래 지갑으로')}
 
+// ===================== 온라인 거래소 =====================
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const T={db:null,user:null,me:null,canWrite:null,state:'loading',open:[],mine:[],tab:'buy',page:0,rf:'all',sort:'new',busy:false,view:false};
+const MAX_LIST=12,TPER=24;
+const validL=d=>d&&Number.isInteger(d.card)&&CARDS[d.card]&&Number.isFinite(d.price)&&d.price>=10&&d.price<=1e9&&typeof d.seller==='string'&&(d.state==='open'||d.state==='sold');
+const unpaid=()=>T.mine.filter(l=>l.state==='sold'&&!(S&&S.paid&&S.paid[l.id]));
+(async()=>{try{
+  const dl=Date.now()+4000;while(!(window.claude&&window.claude.use)&&Date.now()<dl)await wait(150);
+  if(!(window.claude&&window.claude.use)){T.state='off';return tradeRefresh()}
+  const to=setTimeout(()=>{if(T.state==='loading'){T.state='off';tradeRefresh()}},20000);
+  const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);clearTimeout(to);
+  if(!db||!user){T.state='off';return tradeRefresh()}
+  T.db=db;T.user=user;T.me=await user.id();if(!T.me){T.state='off';return tradeRefresh()}
+  try{T.canWrite=await user.can('data.write')}catch(e){}
+  const mk=db.collection('market'),slow=setTimeout(()=>{if(T.state==='loading'){T.state='slow';tradeRefresh()}},10000);
+  mk.where('state','==','open').orderBy('ts','desc').limit(300).onSnapshot(s=>{T.open=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(validL);
+    if(!s.metadata.fromCache){clearTimeout(slow);T.state='on'}else if(T.state!=='on')T.state='cache';tradeRefresh()},()=>{clearTimeout(slow);T.state='err';tradeRefresh()});
+  mk.where('seller','==',T.me).limit(100).onSnapshot(s=>{T.mine=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(validL);tradeRefresh()},()=>{});
+}catch(e){T.state='off';tradeRefresh()}})();
+function tradeRefresh(){const b=$('bTrade');if(b){const n=S?unpaid().length:0;b.innerHTML='거래소'+(n?`<span class="bd">${n}</span>`:'')}if(T.view&&$('modal').style.display==='flex')renderTrade()}
+function tradeMsg(err){if(err&&err.code==='quota_exceeded')return '거래소가 꽉 찼어요. 잠시 뒤 다시 해 보세요';if(err&&err.code==='invalid_argument')return '이 계정은 거래 권한이 없어요 (참여자 권한 필요)';return '거래소와 통신하지 못했어요. 다시 해 보세요'}
+function openTrade(){if(st!=='idle'&&st!=='done')return;T.view=true;T.page=0;renderTrade()}
+async function fillNames(){if(!T.user)return;const sp=[...document.querySelectorAll('#mbox [data-uid]')];const ids=[...new Set(sp.map(x=>x.dataset.uid))];if(!ids.length)return;
+  let ps={};try{ps=await T.user.profiles(ids)||{}}catch(e){}sp.forEach(x=>{const id=x.dataset.uid;x.textContent=id===T.me?'나':((ps[id]&&ps[id].name)||'익명 수집가')})}
+function renderTrade(){const on=T.db&&T.me&&(T.state==='on'||T.state==='cache'||T.state==='slow');const ro=T.canWrite===false;
+  const status={loading:'🟡 거래소에 연결하는 중…',slow:'🟡 연결이 느려요. 목록이 오래됐을 수 있어요',cache:'🟡 저장된 목록을 보여 주는 중…',on:'🟢 온라인 · 실시간',err:'🔴 거래소 연결이 끊겼어요',off:'⚪ 오프라인'}[T.state];
+  const tabs=[['buy','🛒 사기'],['mine',`📦 내 판매 (${T.mine.length})`],['sell','🏷️ 판매 등록']].map(([k,n])=>`<button data-t="tab" data-v="${k}" class="${T.tab===k?'on':''}">${n}</button>`).join('');
+  let body='';
+  if(!on)body=`<p class="sub" style="text-align:center;padding:40px 10px;line-height:1.7">${T.state==='loading'?'잠시만요…':'온라인 거래소는 <b>Claude 아티팩트 페이지</b>에서 <b>로그인한 상태</b>로 열었을 때만 쓸 수 있어요.<br>다른 사람과 거래하려면 같은 아티팩트 링크로 들어와야 해요.'}</p>`;
+  else if(T.tab==='buy'){let list=T.open.filter(l=>l.seller!==T.me);if(T.rf!=='all'){const r=RK[T.rf];list=list.filter(l=>CARDS[l.card].ri===r)}
+    const sk={new:(a,b)=>b.ts-a.ts,cheap:(a,b)=>a.price-b.price,rare:(a,b)=>CARDS[b.card].ri-CARDS[a.card].ri||b.price-a.price,deal:(a,b)=>a.price/price(CARDS[a.card])-b.price/price(CARDS[b.card])}[T.sort];list=[...list].sort(sk);
+    const pages=Math.max(1,Math.ceil(list.length/TPER));T.page=clamp(T.page,0,pages-1);const pg=list.slice(T.page*TPER,T.page*TPER+TPER);
+    body=`<div class="filters">${['all',...RAR.map(r=>r.k)].map(k=>`<button data-t="rf" data-v="${k}" class="${T.rf===k?'on':''}">${k==='all'?'전체':k}</button>`).join('')}</div>
+     <div class="filters">${[['new','최신순'],['cheap','싼 순'],['deal','시세보다 싼 순'],['rare','레어 순']].map(([k,n])=>`<button data-t="sort" data-v="${k}" class="${T.sort===k?'on':''}">${n}</button>`).join('')}</div>
+     ${list.length?tpager(list.length,pages):''}<div class="grid">${pg.map(l=>{const c=CARDS[l.card],mp=price(c),pct=Math.round(l.price/mp*100);return`<div class="cd"><img src="${cardURL(c)}" alt="">
+      <div class="r"><b style="color:${rarCss(c)}">${c.ra.k}</b><span class="${pct<=90?'good':pct>=130?'bad':''}">시세 ${pct}%</span></div><div class="r"><span>${esc(c.name)}</span></div>
+      <div class="r"><span class="who">판매자 <span data-uid="${esc(l.seller)}">…</span></span></div>
+      <button class="pri" data-t="buy" data-v="${esc(l.id)}" ${ro||!pay(l.price)?'disabled':''}>사기 ${won(l.price)}</button></div>`}).join('')}</div>
+     ${list.length?'':`<p class="sub" style="text-align:center;padding:30px 0">아직 올라온 카드가 없어요. 내 카드를 먼저 올려 보세요!</p>`}`}
+  else if(T.tab==='mine'){const up=unpaid(),tot=up.reduce((a,l)=>a+l.price,0);const list=[...T.mine].sort((a,b)=>(b.state==='sold')-(a.state==='sold')||b.ts-a.ts);
+    body=`${up.length?`<div class="settle"><span>💰 팔린 카드 ${up.length}장 · <b>${won(tot)}</b></span><button class="hot" data-t="settle" ${T.busy?'disabled':''}>대금 받기</button></div>`:''}
+     <div class="grid">${list.map(l=>{const c=CARDS[l.card],sold=l.state==='sold';return`<div class="cd ${sold?'soldc':''}"><img src="${cardURL(c)}" alt="">
+      <div class="r"><b style="color:${rarCss(c)}">${c.ra.k}</b><span>${won(l.price)}</span></div><div class="r"><span>${esc(c.name)}</span></div>
+      <div class="r"><span class="who">${sold?`구매자 <span data-uid="${esc(l.buyer||'')}">…</span>`:'판매 중…'}</span></div>
+      ${sold?`<button class="hot" data-t="settle">팔림! 대금 받기</button>`:`<button data-t="cancel" data-v="${esc(l.id)}" ${ro?'disabled':''}>내리기</button>`}</div>`}).join('')}</div>
+     ${list.length?'':`<p class="sub" style="text-align:center;padding:30px 0">올려 둔 카드가 없어요.</p>`}`}
+  else{let list=Object.keys(S.own).filter(id=>S.own[id]>0&&CARDS[id]).map(id=>CARDS[id]).sort((a,b)=>b.ri-a.ri||price(b)-price(a));
+    const pages=Math.max(1,Math.ceil(list.length/TPER));T.page=clamp(T.page,0,pages-1);const pg=list.slice(T.page*TPER,T.page*TPER+TPER);const nOpen=T.mine.filter(l=>l.state==='open').length;
+    body=`<p class="sub">올려 둔 카드는 거래소에 맡겨져요 (내리면 돌아와요). 동시에 최대 ${MAX_LIST}장 · 지금 ${nOpen}장</p>${list.length?tpager(list.length,pages):''}
+     <div class="grid">${pg.map(c=>`<div class="cd"><img src="${cardURL(c)}" alt=""><div class="r"><b style="color:${rarCss(c)}">${c.ra.k}</b><span>×${S.own[c.id]}</span></div>
+      <div class="r"><span>${esc(c.name)}</span><span>${won(price(c))}</span></div>
+      <input class="pin" type="number" min="10" step="10" data-pi="${c.id}" value="${price(c)}"><button class="pri" data-t="list" data-v="${c.id}" ${ro||nOpen>=MAX_LIST||T.busy?'disabled':''}>거래소에 올리기</button></div>`).join('')}</div>
+     ${list.length?'':`<p class="sub" style="text-align:center;padding:30px 0">팔 카드가 없어요. 팩을 뜯어 보세요!</p>`}`}
+  showModal(`<div class="hd"><div><h2>거래소</h2><p class="sub">${status}${ro?' · 이 계정은 구경만 할 수 있어요 (아티팩트 주인에게 <b>참여자</b> 권한을 받아야 거래 가능)':''}</p></div><button data-a="close">닫기</button></div><div class="filters">${tabs}</div>${body}`);T.view=true;fillNames()}
+const tpager=(total,pages)=>`<div class="pager"><button data-t="pg" data-v="-1" ${T.page?'':'disabled'}>◀</button><span>${T.page+1} / ${pages} 쪽 · ${total}장</span><button data-t="pg" data-v="1" ${T.page<pages-1?'':'disabled'}>▶</button></div>`;
+async function tradeList(cid,pr){if(T.busy)return;const c=CARDS[cid];pr=Math.round(+pr/10)*10;
+  if(!c||!(S.own[cid]>0))return toast('그 카드가 없어요','bad');if(!(pr>=10&&pr<=1e9))return toast('가격은 ₩10 ~ ₩1,000,000,000 사이로 정해 주세요','bad');
+  if(T.mine.filter(l=>l.state==='open').length>=MAX_LIST)return toast(`동시에 ${MAX_LIST}장까지만 올릴 수 있어요`,'bad');
+  T.busy=true;S.own[cid]--;save();hud();
+  try{await T.db.collection('market').doc().set({seller:T.me,card:cid,price:pr,ts:Date.now(),state:'open'});sfx.whoosh();toast(`${c.name} → ${won(pr)}에 올렸어요`,'good')}
+  catch(e){S.own[cid]=(S.own[cid]||0)+1;save();toast(tradeMsg(e),'bad')}
+  T.busy=false;hud();renderTrade()}
+async function tradeCancel(id){if(T.busy)return;T.busy=true;const ref=T.db.collection('market').doc(id);
+  try{const L=await ref.acquire({holder:T.me,ttlMs:6000});if(!L.acquired){toast('지금 누가 사는 중이에요. 잠시 뒤 다시','bad');return}
+    const sn=await ref.get(),d=sn.exists&&sn.data();if(!d||d.seller!==T.me)return;if(d.state!=='open'){toast('이미 팔렸어요! 대금을 받으세요','good');return}
+    await ref.delete();S.own[d.card]=(S.own[d.card]||0)+1;save();sfx.flip();toast(CARDS[d.card].name+' 을(를) 내렸어요')}
+  catch(e){toast(tradeMsg(e),'bad')}finally{T.busy=false;hud();renderTrade()}}
+async function tradeBuy(id,btn){if(T.busy)return;T.busy=true;const ref=T.db.collection('market').doc(id),r=btn&&btn.closest('.cd')&&btn.closest('.cd').getBoundingClientRect();
+  try{const L=await ref.acquire({holder:T.me,ttlMs:6000});if(!L.acquired){toast('다른 사람이 먼저 사는 중이에요','bad');return}
+    const sn=await ref.get(),d=sn.exists&&sn.data();if(!validL(d)||d.state!=='open'){toast('아쉽게도 이미 팔렸어요','bad');return}
+    if(d.seller===T.me)return;if(!pay(d.price)){toast('돈이 부족해요','bad');return}
+    await ref.update({state:'sold',buyer:T.me,soldAt:Date.now()});
+    const c=CARDS[d.card],m0=S.money,isNew=!S.dex[c.id];if(!S.inf)S.money-=d.price;gain(c);save();hud();rollMoney(m0);
+    sfx.cash();sfx.rare(Math.max(2,c.ri));if(r){floatTxt(isNew?'NEW!':'GET!',r.left+r.width/2,r.top+r.height*.4,'plus big');confettiDom(c.ri>=3?80:30,r.left+r.width/2,r.top+r.height*.4)}
+    if(c.ri>=4)scrFlash(rarCss(c),.4);toast(`${c.name} 구매 완료!`,'good')}
+  catch(e){toast(tradeMsg(e),'bad')}finally{T.busy=false;renderTrade()}}
+async function tradeSettle(){if(T.busy)return;const up=unpaid();if(!up.length)return;T.busy=true;let got=0;const m0=S.money;
+  up.forEach(l=>{S.paid[l.id]=1;S.money+=l.price;got+=l.price});save();hud();rollMoney(m0);sfx.cash();sfx.boom(.5);coinRain(innerWidth/2,innerHeight*.5,Math.min(40,8+up.length*4),0,1.4);confettiDom(50);
+  floatTxt('+'+won(got),innerWidth/2,innerHeight*.45,'plus big',1800);toast(`판매 대금 ${won(got)} 받았어요`,'good');
+  for(const l of up){try{await T.db.collection('market').doc(l.id).delete()}catch(e){}}
+  T.busy=false;renderTrade()}
+$('modal').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||b.disabled||!T.view)return;const a=b.dataset.t,v=b.dataset.v;
+  if(a==='tab'){T.tab=v;T.page=0;renderTrade()}if(a==='rf'){T.rf=v;T.page=0;renderTrade()}if(a==='sort'){T.sort=v;T.page=0;renderTrade()}
+  if(a==='pg'){T.page+=+v;renderTrade();$('mbox').scrollTop=0}
+  if(a==='list'){const i=$('mbox').querySelector(`[data-pi="${+v}"]`);tradeList(+v,i?i.value:0)}
+  if(a==='cancel')tradeCancel(v);if(a==='buy')tradeBuy(v,b);if(a==='settle')tradeSettle()});
 // ===================== 도감 완성 축하 =====================
 const setReward=sx=>100000,DEX_REWARD=10000000;
 let celebChain=Promise.resolve();
@@ -805,7 +896,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   Rn.render(scene,cam)}
 requestAnimationFrame(frame);
 
-function start(s){S=s;$('title').style.display='none';hud();idleHint();if(!S.opened)toast('첫 팩은 선물! 아래 버튼으로 뜯어보세요','good')}
+function start(s){S=s;S.paid=S.paid||{};setTimeout(tradeRefresh,0);$('title').style.display='none';hud();idleHint();if(!S.opened)toast('첫 팩은 선물! 아래 버튼으로 뜯어보세요','good')}
 const sv=load();if(sv&&sv.own){$('bGo').textContent='이어하기';$('bReset').style.display='';$('bGo').onclick=()=>{ac();const f=fresh();delete sv.mkt;for(const k of ['own','dex'])if(sv[k])for(const id in sv[k])if(!CARDS[id])delete sv[k][id];if(sv.setDone)for(const si in sv.setDone)if(SETS[si]&&SETS[si].gen!==undefined)delete sv.setDone[si];start(Object.assign(f,sv,{packs:Object.assign(f.packs,sv.packs)}))}}else $('bGo').onclick=()=>{ac();start(fresh())};
 $('bReset').onclick=()=>{try{localStorage.removeItem('tcg-kkang2')}catch(e){}ac();start(fresh())};
 }
