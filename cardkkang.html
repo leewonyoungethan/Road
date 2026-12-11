@@ -50,6 +50,13 @@ button.pri{background:var(--gold);border-color:var(--gold);color:#2a1800}button.
 #modal .xh{font:400 18px 'Black Han Sans';margin:14px 0 8px}#modal .pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 #modal .pk2{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;font-size:11px;line-height:1.2;white-space:normal;height:auto}#modal .pk2 span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #modal .pk2.on{box-shadow:0 0 0 3px #7fe0ff;background:rgba(127,224,255,.15)}
+#modal .p2pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px}#modal .p2pg .sw{display:flex;flex-direction:column;gap:8px}#modal .lb{font-weight:700;font-size:13px}
+#modal .p2p.wait{text-align:center;padding:20px 0;display:flex;flex-direction:column;align-items:center;gap:10px}#modal .pcode{font:400 54px 'Black Han Sans';letter-spacing:8px;color:var(--gold);text-shadow:0 0 20px rgba(255,200,61,.5)}
+#modal .rnd{font-size:48px;animation:spin 2s linear infinite}#modal .room-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding:10px 12px;border-radius:12px;background:rgba(127,224,255,.12);border:1px solid rgba(127,224,255,.4)}
+#modal .trd{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}#modal .tside{flex:1;min-width:220px;padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.12);display:flex;flex-direction:column;gap:6px;transition:.2s}
+#modal .tside.lk{border-color:#5be38a;box-shadow:0 0 18px rgba(91,227,138,.35)}#modal .tt{font-weight:900;display:flex;gap:6px;flex-wrap:wrap;align-items:center}#modal .tt em{font-style:normal;font-size:12px;padding:1px 8px;border-radius:99px;background:#5be38a;color:#08210f}
+#modal .trd .minis{flex-wrap:wrap;min-height:84px}#modal .mini-b{padding:0;border:0;background:none}#modal .mrow{display:flex;gap:6px;align-items:center}#modal .mrow .pin{margin:0}
+#modal .tbtn{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin:12px 0 8px}#modal .emo{display:flex;gap:6px;justify-content:center}#modal .emo button{font-size:20px;padding:4px 10px}
 #modal .rc{font-weight:900;font-size:14px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.08)}
 .cele{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;overflow:hidden;background:radial-gradient(circle at 50% 42%,rgba(70,40,5,.55),rgba(5,3,10,.9));animation:cin .4s ease-out;cursor:pointer}
 .cele.out{animation:cout .4s ease-in forwards}@keyframes cin{from{opacity:0}}@keyframes cout{to{opacity:0;transform:scale(1.08)}}
@@ -140,6 +147,7 @@ button.pri{background:var(--gold);border-color:var(--gold);color:#2a1800}button.
   <div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap"><button class="pri" id="bGo" style="min-height:50px;padding:0 30px;font-size:17px">시작하기</button><button id="bReset" style="display:none">처음부터</button></div>
 </div></div>
 
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
@@ -806,9 +814,10 @@ async function fillNames(){if(!T.user)return;const sp=[...document.querySelector
   let ps={};try{ps=await T.user.profiles(ids)||{}}catch(e){}sp.forEach(x=>{const id=x.dataset.uid;x.textContent=id===T.me?'나':((ps[id]&&ps[id].name)||'익명 수집가')})}
 function renderTrade(){const on=T.db&&T.me&&(T.state==='on'||T.state==='cache'||T.state==='slow');const ro=T.canWrite===false;
   const status={loading:'🟡 거래소에 연결하는 중…',slow:'🟡 연결이 느려요. 목록이 오래됐을 수 있어요',cache:'🟡 저장된 목록을 보여 주는 중…',on:'🟢 온라인 · 실시간',err:'🔴 거래소 연결이 끊겼어요',off:'⚪ 오프라인'}[T.state];
-  const tabs=[['buy','🛒 사기'],['mine',`📦 내 판매 (${T.mine.length})`],['sell','🏷️ 판매 등록'],['swap',`🔄 교환${S&&swapDue().length?' ('+swapDue().length+')':''}`]].map(([k,n])=>`<button data-t="tab" data-v="${k}" class="${T.tab===k?'on':''}">${n}</button>`).join('');
+  const tabs=[['buy','🛒 사기'],['mine',`📦 내 판매 (${T.mine.length})`],['sell','🏷️ 판매 등록'],['swap',`🔄 교환${S&&swapDue().length?' ('+swapDue().length+')':''}`],['p2p',`🤝 친구와 1:1${P.stage==='room'?' ●':''}`]].map(([k,n])=>`<button data-t="tab" data-v="${k}" class="${T.tab===k?'on':''}">${n}</button>`).join('');
   let body='';
-  if(!on)body=`<p class="sub" style="text-align:center;padding:40px 10px;line-height:1.7">${T.state==='loading'?'잠시만요…':'온라인 거래소는 <b>Claude 아티팩트 페이지</b>에서 <b>로그인한 상태</b>로 열었을 때만 쓸 수 있어요.<br>다른 사람과 거래하려면 같은 아티팩트 링크로 들어와야 해요.'}</p>`;
+  if(T.tab==='p2p')body=p2pBody(ro);
+  else if(!on)body=`<p class="sub" style="text-align:center;padding:40px 10px;line-height:1.7">${T.state==='loading'?'잠시만요…':'온라인 거래소는 <b>Claude 아티팩트 페이지</b>에서 <b>로그인한 상태</b>로 열었을 때만 쓸 수 있어요.<br>다른 사람과 거래하려면 같은 아티팩트 링크로 들어와야 해요.'}</p>`;
   else if(T.tab==='buy'){let list=T.open.filter(l=>l.seller!==T.me);if(T.rf!=='all'){const r=RK[T.rf];list=list.filter(l=>CARDS[l.card].ri===r)}
     const sk={new:(a,b)=>b.ts-a.ts,cheap:(a,b)=>a.price-b.price,rare:(a,b)=>CARDS[b.card].ri-CARDS[a.card].ri||b.price-a.price,deal:(a,b)=>a.price/price(CARDS[a.card])-b.price/price(CARDS[b.card])}[T.sort];list=[...list].sort(sk);
     const pages=Math.max(1,Math.ceil(list.length/TPER));T.page=clamp(T.page,0,pages-1);const pg=list.slice(T.page*TPER,T.page*TPER+TPER);
@@ -945,6 +954,85 @@ $('modal').addEventListener('click',e=>{const b=e.target.closest('button[data-t]
   if(a==='xg'||a==='xw'){const arr=a==='xg'?T.sg:T.sw,i=+v,k=arr.indexOf(i);if(k>=0)arr.splice(k,1);else if(arr.length<MAX_PICK)arr.push(i);else toast(`최대 ${MAX_PICK}장까지 고를 수 있어요`);sfx.flip();renderTrade()}
   if(a==='xpost')swapPost();if(a==='xcancel')swapCancel(v);if(a==='xaccept')swapAccept(v);if(a==='xsettle')swapSettle()});
 $('modal').addEventListener('change',e=>{if(e.target.dataset.sel==='wset'){T.wset=+e.target.value;T.wp=0;renderTrade()}});
+// ---- 친구와 1:1 교환 (방 코드 · PeerJS, 친구 대전과 같은 방식) ----
+const P2P_PREFIX='cardkkang-trade-',P2P_MAX=6,EMO=['👍','😮','🤝','🔥','😢','🙏'];
+const P={stage:'idle',peer:null,conn:null,role:null,code:'',theirName:'',my:{cards:[],money:0},their:{cards:[],money:0},myLock:false,theirLock:false,myConf:false,theirConf:false,pp:0,log:[]};
+function p2pCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let k=0;k<6;k++)c+=A[Math.floor(Math.random()*A.length)];return c}
+function p2pSend(m){try{if(P.conn&&P.conn.open)P.conn.send(m)}catch(e){}}
+function p2pClose(silent){try{P.conn&&P.conn.close()}catch(e){}try{P.peer&&P.peer.destroy()}catch(e){}
+  Object.assign(P,{stage:'idle',peer:null,conn:null,role:null,code:'',theirName:'',my:{cards:[],money:0},their:{cards:[],money:0},myLock:false,theirLock:false,myConf:false,theirConf:false,pp:0});if(!silent)p2pView()}
+function p2pView(){if(T.view&&T.tab==='p2p'&&$('modal').style.display==='flex')renderTrade();tradeRefresh()}
+function p2pNick(){const el=$('p2pName');if(el){const v=el.value.replace(/[<>&"'`]/g,'').trim().slice(0,10);S.nick=v||'플레이어';save()}return S.nick||'플레이어'}
+function p2pReady(){if(!window.Peer){toast('1:1 교환 기능을 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요 (인터넷 연결 필요)','bad');return false}return true}
+function p2pHost(retry=0){if(!p2pReady())return;p2pNick();p2pClose(true);const code=p2pCode();let peer;try{peer=new Peer(P2P_PREFIX+code)}catch(e){toast('연결 기능을 쓸 수 없는 환경이에요','bad');return}
+  Object.assign(P,{peer,role:'host',code,stage:'hosting'});p2pView();
+  peer.on('open',()=>{if(P.peer===peer){P.stage='waiting';p2pView()}});
+  peer.on('connection',conn=>{if(P.conn){conn.close();return}P.conn=conn;p2pSetup(conn)});
+  peer.on('error',e=>{if(P.peer!==peer)return;if(e.type==='unavailable-id'&&retry<3)return p2pHost(retry+1);toast('연결 오류: '+e.type,'bad');p2pClose()})}
+function p2pJoin(){if(!p2pReady())return;p2pNick();const el=$('p2pCode'),code=(el?el.value:'').trim().toUpperCase();
+  if(!/^[A-Z0-9]{6}$/.test(code))return toast('방 코드 6자리를 입력해 주세요','bad');p2pClose(true);let peer;try{peer=new Peer()}catch(e){toast('연결 기능을 쓸 수 없는 환경이에요','bad');return}
+  Object.assign(P,{peer,role:'guest',code,stage:'joining'});p2pView();
+  peer.on('open',()=>{if(P.peer!==peer)return;const conn=peer.connect(P2P_PREFIX+code,{reliable:true});P.conn=conn;p2pSetup(conn);
+    setTimeout(()=>{if(P.peer===peer&&P.stage==='joining'){toast('방을 찾을 수 없어요. 코드를 확인해 주세요','bad');p2pClose()}},12000)});
+  peer.on('error',e=>{if(P.peer!==peer)return;toast(e.type==='peer-unavailable'?'방을 찾을 수 없어요. 코드를 확인해 주세요':'연결 오류: '+e.type,'bad');p2pClose()})}
+function p2pSetup(conn){conn.on('open',()=>{if(P.conn!==conn)return;p2pSend({t:'hi',name:S.nick||'플레이어',v:1})});
+  conn.on('data',m=>{if(P.conn===conn)p2pOnMsg(m)});
+  conn.on('close',()=>{if(P.conn!==conn)return;if(P.stage==='room')toast('친구가 교환방을 나갔어요','bad');p2pClose()});
+  conn.on('error',()=>{if(P.conn===conn)p2pClose()})}
+const offerKey=o=>JSON.stringify([[...o.cards].sort((a,b)=>a-b),o.money]);
+const validOffer=o=>o&&Array.isArray(o.cards)&&o.cards.length<=P2P_MAX&&o.cards.every(i=>Number.isInteger(i)&&CARDS[i])&&new Set(o.cards).size===o.cards.length&&Number.isInteger(o.money)&&o.money>=0&&o.money<=1e9;
+const myOfferOk=()=>hasAll(P.my.cards)&&(S.inf||S.money>=P.my.money);
+function p2pUnlock(){P.myLock=P.theirLock=P.myConf=P.theirConf=false}
+function p2pOnMsg(m){if(!m||typeof m!=='object')return;
+  if(m.t==='hi'){P.theirName=String(m.name||'친구').replace(/[<>&"'`]/g,'').slice(0,10)||'친구';if(P.stage!=='room'){P.stage='room';sfx.rare(2);toast(`🤝 ${P.theirName}님과 연결됐어요!`,'good');}
+    if(!T.view||T.tab!=='p2p'){T.tab='p2p';if(st==='idle'||st==='done'){T.view=true;renderTrade()}}p2pView();return}
+  if(P.stage!=='room')return;
+  if(m.t==='offer'){const o={cards:m.cards,money:m.money};if(!validOffer(o))return;P.their=o;p2pUnlock();sfx.flip()}
+  else if(m.t==='lock'){P.theirLock=!!m.v;if(!m.v){P.myConf=P.theirConf=false}sfx.tick()}
+  else if(m.t==='confirm'){if(P.myLock&&P.theirLock&&m.give===offerKey(P.their)&&m.get===offerKey(P.my))P.theirConf=true;else{p2pUnlock();p2pSend({t:'lock',v:false})}}
+  else if(m.t==='emo'&&EMO[m.e]){const r=$('mbox').getBoundingClientRect();floatTxt(EMO[m.e],r.right-90,r.top+120,'plus big',1500);sfx.pop()}
+  if(P.myConf&&P.theirConf)p2pExecute();p2pView()}
+function p2pSetOffer(){P.my.cards=P.my.cards.filter(i=>(S.own[i]||0)>0);p2pUnlock();p2pSend({t:'offer',cards:P.my.cards,money:P.my.money});p2pView()}
+function p2pExecute(){const give=P.my,get=P.their;if(!myOfferOk()){toast('내 카드나 돈이 부족해서 교환이 취소됐어요','bad');p2pUnlock();p2pSend({t:'lock',v:false});return}
+  const m0=S.money;give.cards.forEach(i=>S.own[i]--);if(!S.inf)S.money-=give.money;S.money+=get.money;
+  const best=get.cards.reduce((a,i)=>Math.max(a,CARDS[i].ri),0);get.cards.forEach(i=>gain(CARDS[i]));save();hud();if(give.money||get.money)rollMoney(m0);
+  P.log.unshift({with:P.theirName,gave:give.cards.length,got:get.cards.length,ts:Date.now()});
+  if(get.cards.length)swapFx(get.cards,best);else{sfx.cash();toast('교환 완료!','good')}
+  P.my={cards:[],money:0};P.their={cards:[],money:0};p2pUnlock()}
+function p2pBody(ro){const nick=esc(S.nick||'');
+  if(P.stage==='idle')return`<div class="p2p"><p class="sub">친구 대전처럼 <b>방 코드</b>로 친구와 바로 연결해서, 카드와 돈을 실시간으로 주고받아요. 둘 다 <b>준비 완료 → 교환 확정</b>을 눌러야 교환돼요.</p>
+    <label class="lb">내 이름</label><input id="p2pName" class="pin" maxlength="10" placeholder="플레이어" value="${nick}">
+    <div class="p2pg"><div class="sw"><h3 class="xh">🏠 방 만들기</h3><p class="sub">코드를 만들어서 친구에게 알려 줘요</p><button class="hot" data-t="p2host">방 만들기</button></div>
+    <div class="sw"><h3 class="xh">🔑 방 들어가기</h3><input id="p2pCode" class="pin" maxlength="6" placeholder="친구의 방 코드 6자리" style="text-transform:uppercase"><button class="pri" data-t="p2join">들어가기</button></div></div></div>`;
+  if(P.stage==='hosting'||P.stage==='joining')return`<div class="p2p wait"><div class="rnd">🔍</div><p><b>${P.stage==='hosting'?'방을 만드는 중…':`${esc(P.code)} 방을 찾는 중…`}</b></p><button data-t="p2leave">취소</button></div>`;
+  if(P.stage==='waiting')return`<div class="p2p wait"><p class="sub">이 코드를 친구에게 알려 주세요</p><div class="pcode">${esc(P.code)}</div><button data-t="p2copy">📋 코드 복사</button><p class="sub">친구가 들어오면 바로 교환방이 열려요… ⏳</p><button data-t="p2leave">방 닫기</button></div>`;
+  // 교환방
+  const both=P.myLock&&P.theirLock,mine=P.my,th=P.their,own=Object.keys(S.own).filter(id=>(S.own[id]||0)>0&&CARDS[id]).map(Number).sort((a,b)=>CARDS[b].ri-CARDS[a].ri||a-b);
+  const PP=12,pages=Math.max(1,Math.ceil(own.length/PP));P.pp=clamp(P.pp,0,pages-1);
+  const side=(o,me)=>`<div class="minis">${o.cards.map(i=>me?`<button class="mini-b" data-t="p2rm" data-v="${i}" ${P.myLock?'disabled':''}>${mini(i)}</button>`:mini(i,S.dex[i]?'':'new')).join('')||'<span class="ph">아직 없음</span>'}</div>
+    <small>💰 ${won(o.money)} · 시세 ${won(sumP(o.cards))}</small>`;
+  return`<div class="p2p"><div class="room-h"><span>🤝 <b>${esc(P.theirName)}</b>님과 교환 중 · 방 ${esc(P.code)}</span><button data-t="p2leave">나가기</button></div>
+   <div class="trd"><div class="tside ${P.myLock?'lk':''}"><div class="tt">내가 줄 것 ${P.myLock?'<em>✔ 준비 완료</em>':''}${P.myConf?'<em>🔒 확정</em>':''}</div>${side(mine,true)}
+     <div class="mrow"><input id="p2pMoney" class="pin" type="number" min="0" step="100" value="${mine.money}" ${P.myLock?'disabled':''}><button data-t="p2money" ${P.myLock?'disabled':''}>돈 넣기</button></div></div>
+    <div class="arr">⇄</div>
+    <div class="tside ${P.theirLock?'lk':''}"><div class="tt">받을 것 ${P.theirLock?'<em>✔ 준비 완료</em>':''}${P.theirConf?'<em>🔒 확정</em>':''}</div>${side(th,false)}</div></div>
+   <div class="tbtn"><button data-t="p2lock" class="${P.myLock?'':'pri'}" ${P.myConf?'disabled':''}>${P.myLock?'준비 취소':'✔ 준비 완료'}</button>
+    <button class="hot" data-t="p2conf" ${both&&!P.myConf&&myOfferOk()&&(mine.cards.length||th.cards.length||mine.money||th.money)?'':'disabled'}>${P.myConf?'상대 확정 기다리는 중…':'🤝 교환 확정'}</button></div>
+   <div class="emo">${EMO.map((e,i)=>`<button data-t="p2emo" data-v="${i}">${e}</button>`).join('')}</div>
+   <h3 class="xh">내 카드에서 고르기 (최대 ${P2P_MAX}장)</h3>${own.length?tpagerP(own.length,pages):''}
+   <div class="pick">${own.slice(P.pp*PP,P.pp*PP+PP).map(i=>`<button data-t="p2add" data-v="${i}" class="pk2 ${mine.cards.includes(i)?'on':''}" ${P.myLock?'disabled':''}>${mini(i)}<span>×${S.own[i]}</span></button>`).join('')||'<p class="sub">가진 카드가 없어요</p>'}</div>
+   ${P.log.length?`<p class="sub" style="margin-top:12px">이번 교환 기록: ${P.log.slice(0,5).map(l=>`${esc(l.with)}님과 ${l.gave}장↔${l.got}장`).join(' · ')}</p>`:''}</div>`}
+const tpagerP=(total,pages)=>`<div class="pager"><button data-t="p2pg" data-v="-1" ${P.pp?'':'disabled'}>◀</button><span>${P.pp+1} / ${pages} 쪽 · ${total}종</span><button data-t="p2pg" data-v="1" ${P.pp<pages-1?'':'disabled'}>▶</button></div>`;
+$('modal').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||b.disabled||!T.view)return;const a=b.dataset.t,v=b.dataset.v;if(!a.startsWith('p2'))return;
+  if(a==='p2host')p2pHost();if(a==='p2join')p2pJoin();if(a==='p2leave')p2pClose();
+  if(a==='p2copy'){try{navigator.clipboard.writeText(P.code);toast('코드를 복사했어요','good')}catch(e){toast('코드: '+P.code)}}
+  if(a==='p2pg'){P.pp+=+v;renderTrade()}
+  if(a==='p2add'){const i=+v,k=P.my.cards.indexOf(i);if(k>=0)P.my.cards.splice(k,1);else if(P.my.cards.length<P2P_MAX)P.my.cards.push(i);else return toast(`최대 ${P2P_MAX}장까지예요`);sfx.flip();p2pSetOffer()}
+  if(a==='p2rm'){P.my.cards=P.my.cards.filter(x=>x!==+v);p2pSetOffer()}
+  if(a==='p2money'){const m=Math.max(0,Math.min(1e9,Math.floor(+($('p2pMoney').value)||0)));if(!S.inf&&m>S.money)return toast('가진 돈보다 많아요','bad');P.my.money=m;p2pSetOffer()}
+  if(a==='p2lock'){if(!P.myLock&&!myOfferOk())return toast('내 카드나 돈이 부족해요','bad');P.myLock=!P.myLock;if(!P.myLock){P.myConf=P.theirConf=false}p2pSend({t:'lock',v:P.myLock});sfx.tick();p2pView()}
+  if(a==='p2conf'){if(!(P.myLock&&P.theirLock)||!myOfferOk())return;P.myConf=true;p2pSend({t:'confirm',give:offerKey(P.my),get:offerKey(P.their)});if(P.theirConf)p2pExecute();p2pView()}
+  if(a==='p2emo'){p2pSend({t:'emo',e:+v});const r=b.getBoundingClientRect();floatTxt(EMO[+v],r.left+r.width/2,r.top,'plus',1000)}});
 // ===================== 도감 완성 축하 =====================
 const setReward=sx=>100000,DEX_REWARD=10000000;
 let celebChain=Promise.resolve();
