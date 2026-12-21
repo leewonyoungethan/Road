@@ -7,23 +7,23 @@
 <meta name="description" content="궤적 파츠를 조합해 잉크 탄막을 설계하는 액션 플랫포머" />
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #1d2540; color: #fff;
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #3a3148; color: #fff;
     font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
     -webkit-user-select: none; user-select: none; touch-action: none; }
   #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
   canvas { display: block; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.45); image-rendering: auto; }
 
   .overlay { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
-    gap: 14px; background: rgba(18, 24, 48, .72); text-align: center; padding: 20px; z-index: 5;
+    gap: 14px; background: radial-gradient(ellipse at center, rgba(42,36,64,.62), rgba(30,24,44,.86)); text-align: center; padding: 20px; z-index: 5;
     overflow-y: auto; justify-content: safe center; }
   .overlay.show { display: flex; }
-  .overlay h1 { font-size: clamp(40px, 8vw, 76px); font-weight: 900; letter-spacing: -0.02em;
-    color: #ffd23f; text-shadow: 0 5px 0 #c0751d, 0 10px 24px rgba(0,0,0,.4); }
+  .overlay h1 { font-size: clamp(44px, 9vw, 84px); font-weight: 900; letter-spacing: -0.02em; transform: rotate(-2deg);
+    color: #fffaf0; -webkit-text-stroke: 3px #2a2440; paint-order: stroke fill; text-shadow: 5px 6px 0 #4a52c8, 0 12px 30px rgba(0,0,0,.4); }
   .overlay h2 { font-size: clamp(28px, 5vw, 48px); font-weight: 900; color: #ffd23f; text-shadow: 0 4px 0 #c0751d; }
   .overlay p { font-size: clamp(14px, 2vw, 18px); line-height: 1.7; color: #e8ecff; max-width: 560px; }
   .overlay .small { font-size: 14px; color: #b8c1e6; }
   .btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 6px; }
-  .btn { padding: 14px 26px; border-radius: 14px; border: none; cursor: pointer;
+  .btn { padding: 14px 26px; border-radius: 12px; border: 3px solid #2a2440; cursor: pointer;
     font: 800 18px inherit; font-family: inherit; color: #3a2400; background: #ffd23f;
     box-shadow: 0 5px 0 #c0751d; transition: transform .08s; }
   .btn:hover { transform: translateY(-2px); }
@@ -44,20 +44,20 @@
   #tLeft { left: 20px; } #tRight { left: 112px; } #tJump { right: 24px; width: 92px; height: 92px; }
   #tFire { right: 130px; bottom: 40px; background: rgba(255,120,170,.3); }
   .cards { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
-  .card { width: 190px; min-height: 200px; padding: 18px 14px; border-radius: 16px; border: 3px solid #ffd23f; background: #26305c;
-    color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 10px; font-family: inherit; transition: transform .1s; }
-  .card:hover { transform: translateY(-4px); background: #303c72; }
-  .card .k { font-size: 12px; font-weight: 800; color: #ffd23f; letter-spacing: .05em; }
-  .card .big { font: 900 28px 'Times New Roman', serif; font-style: italic; color: #fff; }
-  .card .d { font-size: 13px; line-height: 1.55; color: #c9d1f5; }
-  .card.up { border-color: #6ec3ff; } .card.up .k { color: #6ec3ff; }
-  .formula { font: italic 900 clamp(20px, 3vw, 30px) 'Times New Roman', serif; color: #ffd23f; background: rgba(0,0,0,.3);
+  .card { width: 190px; min-height: 200px; padding: 18px 14px; border-radius: 10px; border: 3px solid #2a2440; background: #fffaf0;
+    color: #2a2440; box-shadow: 5px 6px 0 rgba(0,0,0,.35); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 10px; font-family: inherit; transition: transform .1s; }
+  .card:hover { transform: translateY(-4px) rotate(-1deg); background: #fff3d6; }
+  .card .k { font-size: 12px; font-weight: 800; color: #c0751d; letter-spacing: .05em; }
+  .card .big { font: 900 28px 'Times New Roman', serif; font-style: italic; color: #2a2440; }
+  .card .d { font-size: 13px; line-height: 1.55; color: #5a5270; }
+  .card.up { background: #eef6ff; } .card.up .k { color: #2f78b8; }
+  .formula { font: italic 900 clamp(20px, 3vw, 30px) 'Times New Roman', serif; color: #2a2440; background: #fffaf0; border: 3px solid #2a2440; box-shadow: 4px 5px 0 rgba(0,0,0,.3);
     padding: 8px 22px; border-radius: 12px; max-width: 92vw; overflow-wrap: anywhere; }
-  #preview { width: min(560px, 92vw, 90vh); height: auto; border-radius: 12px; background: #141a36; }
+  #preview { width: min(560px, 92vw, 90vh); height: auto; border-radius: 8px; border: 3px solid #2a2440; background: #fffaf0; }
   .row { display: flex; align-items: center; gap: 10px; max-width: 760px; }
   .row .lab { font-size: 13px; font-weight: 800; color: #b8c1e6; min-width: 64px; text-align: right; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; min-height: 44px; align-items: center; }
-  .chip { padding: 8px 14px; border-radius: 10px; border: none; cursor: pointer; font: italic 800 18px 'Times New Roman', serif;
+  .chip { padding: 8px 14px; border-radius: 8px; border: 2.5px solid #2a2440; cursor: pointer; font: italic 800 18px 'Times New Roman', serif;
     background: #ffd23f; color: #3a2400; box-shadow: 0 3px 0 #c0751d; }
   .chip.wrap { background: #ff9bc4; color: #4a0f28; box-shadow: 0 3px 0 #c64d83; }
   .chip.multi { background: #6ec3ff; color: #0d2a46; box-shadow: 0 3px 0 #2f78b8; }
