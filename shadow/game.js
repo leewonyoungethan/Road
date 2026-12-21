@@ -441,8 +441,13 @@ if (save.unlocked > 0) $('btnPlay').textContent = '이어하기';
 addEventListener('resize', resize);
 resize();
 loadLevel(0); mode = 'title'; $('title').classList.add('on'); $('hint').classList.add('hide');
-const lvParam = new URLSearchParams(location.hash.slice(1)).get('level');
-if (lvParam) loadLevel(Math.max(0, Math.min(LEVELS.length - 1, (parseInt(lvParam, 10) || 1) - 1)));
+const boot = (d = {}) => {
+  const m = /^#level-(\d+)$/.exec(location.hash);
+  const n = m ? parseInt(m[1], 10) - 1 : d.play ? d.li : -1;
+  if (n >= 0) loadLevel(Math.max(0, Math.min(LEVELS.length - 1, n)));
+};
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+window.claude?.hot?.snapshot?.(() => ({ li, play: mode === 'play' || mode === 'clear' }));
 
 let last = performance.now();
 function frame(now) {

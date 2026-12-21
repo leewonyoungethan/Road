@@ -10,7 +10,7 @@
 python3 -m http.server 8000
 ```
 
-`http://localhost:8000/shadow/` (특정 스테이지: `#level=4`)
+`http://localhost:8000/shadow/` (특정 스테이지: `#level-4`)
 
 ## 조작
 
