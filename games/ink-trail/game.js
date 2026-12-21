@@ -66,6 +66,7 @@ const sfx = {
   part: () => [784, 988, 1319, 1568].forEach((f, i) => tone(f, 0.12, 'triangle', 0.06, 0, i * 0.06)),
   boss: () => [110, 104, 98, 92].forEach((f, i) => tone(f, 0.35, 'sawtooth', 0.05, 0, i * 0.3)),
   bossShot: () => tone(200, 0.12, 'sawtooth', 0.025, 400),
+  bell: () => { tone(1320, 0.5, 'sine', 0.06); tone(1980, 0.3, 'sine', 0.03); },
   slam: () => tone(70, 0.35, 'sawtooth', 0.08, 40),
   clear: () => [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, 'square', 0.05, 0, i * 0.12)),
   over: () => [392, 330, 262, 196].forEach((f, i) => tone(f, 0.3, 'triangle', 0.08, 0, i * 0.2)),
@@ -74,15 +75,15 @@ const sfx = {
 // ---------- 스테이지 테마 ----------
 const STAGES = [
   { name: '종이배 항구', sky: ['#8fd8ff', '#e4f7ff'], hills: ['#9fc8e8', '#6fa6d6'], grass: '#4fb3d9', dirt: '#e9dcc0', sun: 'rgba(255,255,230,.85)',
-    deco: ['⛵', '~', '✦', '~'], boss: { name: '종이 고래', sym: '~', color: '#6ec3ff', dark: '#2f78b8' } },
+    deco: ['⛵', '~', '✦', '~'], boss: { pats: ['aim', 'hop', 'wave', 'spout', 'dive'], name: '종이 고래', sym: '~', color: '#6ec3ff', dark: '#2f78b8' } },
   { name: '잠든 시계탑', sky: ['#4b3f7a', '#f2a679'], hills: ['#7a5c8f', '#5a4170'], grass: '#c8955a', dirt: '#6b4a3a', sun: 'rgba(255,230,180,.7)',
-    deco: ['☾', '✦', '⚙', '✧'], boss: { name: '태엽 부엉이', sym: '⚙', color: '#d9a35b', dark: '#8a5f2a' } },
+    deco: ['☾', '✦', '⚙', '✧'], boss: { pats: ['ring', 'aim', 'spiral', 'chime', 'swoop'], name: '태엽 부엉이', sym: '⚙', color: '#d9a35b', dark: '#8a5f2a' } },
   { name: '거꾸로 숲', sky: ['#7fe0c4', '#f0ffe0'], hills: ['#4f9e6b', '#357d52'], grass: '#3fae5a', dirt: '#8a5a34', sun: 'rgba(255,255,220,.7)',
-    deco: ['♣', '✿', '♠', '❀'], boss: { name: '뿌리 거인', sym: '♣', color: '#5fbf6a', dark: '#2f7d3a' } },
+    deco: ['♣', '✿', '♠', '❀'], boss: { pats: ['hop', 'aim', 'roots', 'seeds', 'summon'], name: '뿌리 거인', sym: '♣', color: '#5fbf6a', dark: '#2f7d3a' } },
   { name: '별사탕 사막', sky: ['#ff9fc8', '#ffe6b0'], hills: ['#ffc58a', '#f0a070'], grass: '#ffb0d0', dirt: '#f3c98b', sun: 'rgba(255,250,220,.9)',
-    deco: ['✦', '★', '✧', '✶'], boss: { name: '모래시계 뱀', sym: '✦', color: '#ffb84d', dark: '#b8741d' } },
+    deco: ['✦', '★', '✧', '✶'], boss: { pats: ['ring', 'wave', 'dash', 'freeze', 'sandfall'], name: '모래시계 뱀', sym: '✦', color: '#ffb84d', dark: '#b8741d' } },
   { name: '마지막 페이지', sky: ['#efe9dc', '#d4ccbb'], hills: ['#c9c1b0', '#aaa192'], grass: '#2e2e3a', dirt: '#f6f1e6', sun: 'rgba(40,40,60,.12)',
-    deco: ['✎', '✕', '?', '…'], boss: { name: '지우개 왕', sym: '✕', color: '#ff6b9a', dark: '#a3205c' } },
+    deco: ['✎', '✕', '?', '…'], boss: { pats: ['aim', 'erase', 'spiral', 'roots', 'freeze', 'dive', 'chime', 'sandfall', 'swoop', 'seeds'], name: '지우개 왕', sym: '✕', color: '#ff6b9a', dark: '#a3205c' } },
 ];
 const stageOf = (lvl) => STAGES[(lvl - 1) % STAGES.length];
 const loopOf = (lvl) => Math.floor((lvl - 1) / STAGES.length);
@@ -272,7 +273,7 @@ function startLevel(lvl) {
   L = genLevel(lvl);
   P.x = L.spawn.x; P.y = L.spawn.y; P.vx = P.vy = 0; P.inv = 0; P.facing = 1; P.cd = 0;
   checkpoint = { ...L.spawn };
-  camX = 0; B = null;
+  camX = 0; B = null; warns.length = 0; hazards.length = 0;
   bullets.length = 0; ebullets.length = 0; particles.length = 0; popups.length = 0; bumps.clear();
   G.found = 0; G.kills = 0; G.time = 0; G.banner = 2.8;
   G.state = 'play';
@@ -648,7 +649,7 @@ function update(dt) {
     for (let r = 0; r < A.h; r++) setTile(A.c0 - 1, r, BRICK);
     spawnBoss();
   }
-  if (B) updateBoss(dt);
+  if (B) { updateBoss(dt); updateHazards(dt); }
 }
 
 function updateBullets(dt) {
@@ -672,7 +673,7 @@ function updateBullets(dt) {
         }
       }
     }
-    if (!dead && B && B.hp > 0 && !b.hits.has(B) && b.x > B.x && b.x < B.x + B.w && b.y > B.y && b.y < B.y + B.h) {
+    if (!dead && B && B.hp > 0 && B.sink < 0.4 && !b.hits.has(B) && b.x > B.x && b.x < B.x + B.w && b.y > B.y && b.y < B.y + B.h) {
       B.hp -= b.dmg; B.hit = 0.08; b.hits.add(B); sfx.hit();
       burst(b.x, b.y, '#ffffff', 4, 120);
       popups.push({ text: String(Math.round(b.dmg * 10) / 10), x: b.x, y: b.y - 10, t: 0.6, color: '#ffe566', size: 16 });
@@ -749,6 +750,15 @@ function updateEnemyBullets(dt) {
       b.x += b.vx * dt;
       b.y = b.wave.y0 + Math.sin(b.wave.d * b.wave.k) * b.wave.amp;
     } else {
+      if (b.freeze) {
+        b.age += dt;
+        const fz = b.freeze;
+        if (!b.held && b.age >= fz.stop) { b.held = true; b.vx = b.vy = 0; b.color = '#ffffff'; }
+        if (b.held && b.age >= fz.stop + fz.hold) {
+          const a = Math.atan2(P.y + P.h / 2 - b.y, P.x + P.w / 2 - b.x);
+          b.vx = Math.cos(a) * fz.sp; b.vy = Math.sin(a) * fz.sp; b.freeze = null; b.color = '#ffb84d';
+        }
+      }
       b.vy += (b.g || 0) * dt;
       b.x += b.vx * dt; b.y += b.vy * dt;
     }
@@ -760,77 +770,119 @@ function updateEnemyBullets(dt) {
         if (P.inv <= 0) { hurt(b.vx > 0 ? 1 : -1); dead = true; }
       }
     }
-    if (dead) ebullets.splice(i, 1);
+    if (dead) {
+      ebullets.splice(i, 1);
+      if (b.split && b.life > 0) {           // 씨앗 폭탄: 터지면서 작은 탄으로 갈라짐
+        burst(b.x, b.y, '#7ee08a', 8, 150);
+        for (let k = 0; k < b.split; k++) {
+          const a = -Math.PI * (0.1 + (0.8 * k) / (b.split - 1));
+          ebullets.push({ x: b.x, y: b.y - 6, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, g: 350, r: 6, life: 3, color: '#7ee08a', age: 0 });
+        }
+      }
+    }
   }
 }
 
 // ---------- 보스 ----------
+// 경고(텔레그래프) → 실제 공격. 경고는 빨갛게 깜빡이고, 시간이 지나면 onFire 가 실행돼요.
+const warns = [], hazards = [];
+function warn(r, dur, onFire, kind = 'rect') { warns.push({ ...r, t: dur, dur, onFire, kind }); }
+function hazard(r, dur, kind) { hazards.push({ ...r, t: dur, dur, kind }); }
+function updateHazards(dt) {
+  for (let i = warns.length - 1; i >= 0; i--) {
+    const w = warns[i]; w.t -= dt;
+    if (w.t <= 0) { warns.splice(i, 1); if (B && B.hp > 0 && w.onFire) w.onFire(); }
+  }
+  for (let i = hazards.length - 1; i >= 0; i--) {
+    const h = hazards[i]; h.t -= dt;
+    if (h.t <= 0) { hazards.splice(i, 1); continue; }
+    if (G.state === 'play' && P.x + 3 < h.x + h.w && P.x + P.w - 3 > h.x && P.y + 3 < h.y + h.h && P.y + P.h - 2 > h.y)
+      hurt(P.x + P.w / 2 < h.x + h.w / 2 ? -1 : 1);
+  }
+}
+
 function spawnBoss() {
   const A = L.arena, th = L.theme.boss;
   const hp = Math.round((40 + L.lvl * 18) * (1 + L.loop * 0.6));
-  B = { x: (A.c0 + 23) * T, y: 0, w: 84, h: 84, hp, max: hp, vx: 0, vy: 0, onGround: false,
-    state: 'intro', timer: 2.0, sub: 0, hops: 0, air: false, hit: 0, face: -1, ground: A.h * T, th, t: 0, dead: 0 };
-  B.y = -120;
+  B = { x: (A.c0 + 23) * T, y: -120, w: 84, h: 84, hp, max: hp, vx: 0, vy: 0, onGround: false,
+    state: 'intro', timer: 2.0, timer2: 0, sub: 0, hops: 0, air: false, hit: 0, face: -1, ground: A.h * T, th, t: 0, dead: 0,
+    spin: 0, sink: 0, fly: false, last: null, enraged: false, count: 0, shakeX: 0 };
+  warns.length = 0; hazards.length = 0;
   sfx.boss();
   shake = 0.4;
   popup('보스 등장!', P.x + 200, 160, '#ff8080', 30);
 }
-function bossPatterns() {
-  const all = ['aim', 'hop', 'ring', 'wave', 'rain', 'summon'];
-  const n = clamp(2 + L.lvl, 3, all.length);
-  return all.slice(0, n);
-}
 function bfire(x, y, ang, sp, opt = {}) {
-  ebullets.push({ x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, r: opt.r || 8, life: opt.life || 6, color: opt.color || B.th.color, g: opt.g || 0, wave: opt.wave || null, ghost: opt.ghost });
+  ebullets.push({ x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, r: opt.r || 8, life: opt.life || 6,
+    color: opt.color || B.th.color, g: opt.g || 0, wave: opt.wave || null, ghost: opt.ghost, split: opt.split, freeze: opt.freeze, age: 0 });
 }
+
 function updateBoss(dt) {
   B.t += dt;
   if (B.hp <= 0) {
     B.dead += dt;
+    B.sink = Math.max(0, B.sink - dt * 3);
     if (Math.random() < 0.5) burst(B.x + Math.random() * B.w, B.y + Math.random() * B.h, Math.random() < 0.5 ? B.th.color : '#ffd23f', 3, 200);
     return;
   }
   B.hit = Math.max(0, B.hit - dt);
   const A = L.arena;
+  const left = (A.c0 + 0.5) * T, right = (L.cols - 1) * T - B.w;
   const phase2 = B.hp < B.max / 2;
-  const cx = B.x + B.w / 2, cy = B.y + B.h / 2;
+  let cx = B.x + B.w / 2, cy = B.y + B.h / 2;
   const pcx = P.x + P.w / 2, pcy = P.y + P.h / 2;
-  B.face = pcx < cx ? -1 : 1;
+
+  // 분노 페이즈 진입
+  if (phase2 && !B.enraged) {
+    B.enraged = true; shake = 0.6; sfx.boss();
+    popup(`${B.th.name} 분노!`, cx, B.y - 40, '#ff5a5a', 30);
+    for (let i = 0; i < 16; i++) bfire(cx, cy, (i / 16) * Math.PI * 2, 190, { color: '#ff5a5a' });
+  }
+  if (B.state !== 'dash') B.face = pcx < cx ? -1 : 1;
 
   // 물리
-  B.vy = Math.min(B.vy + GRAV * 0.9 * dt, 1200);
+  if (!B.fly) B.vy = Math.min(B.vy + GRAV * 0.9 * dt, 1200);
   B.y += B.vy * dt;
   B.x += B.vx * dt;
-  B.x = clamp(B.x, (A.c0 + 0.5) * T, (L.cols - 1) * T - B.w);
+  if (B.x < left || B.x > right) { B.x = clamp(B.x, left, right); if (B.state === 'dash' && B.sub === 2) B.wallHit = true; }
+  if (B.fly && B.y < 16) { B.y = 16; if (B.vy < 0) B.vy = 0; }
   if (B.y + B.h >= B.ground) {
+    if (B.fly) { B.fly = false; B.air = true; }
     if (B.air) {
       B.air = false; shake = 0.35; sfx.slam();
-      const gy = B.ground - 10;
-      for (const d of [-1, 1]) bfire(cx + d * 40, gy, d > 0 ? 0 : Math.PI, 260 + L.lvl * 10, { r: 10, ghost: true });
-      burst(cx, B.ground, '#ffffff', 14, 200);
+      const gx = B.x + B.w / 2;
+      for (const d of [-1, 1]) bfire(gx + d * 40, B.ground - 10, d > 0 ? 0 : Math.PI, 260 + L.lvl * 10, { r: 10, ghost: true });
+      burst(gx, B.ground, '#ffffff', 14, 200);
       B.vx = 0;
     }
     B.y = B.ground - B.h; B.vy = 0; B.onGround = true;
   } else B.onGround = false;
+  cx = B.x + B.w / 2; cy = B.y + B.h / 2;
 
-  // 몸통 충돌
-  if (G.state === 'play' && P.x < B.x + B.w - 6 && P.x + P.w > B.x + 6 && P.y < B.y + B.h && P.y + P.h > B.y + 8) hurt(pcx < cx ? -1 : 1);
+  // 몸통 충돌 (땅속에 숨었을 땐 없음)
+  if (B.sink < 0.4 && G.state === 'play' && P.x < B.x + B.w - 6 && P.x + P.w > B.x + 6 && P.y < B.y + B.h && P.y + P.h > B.y + 8)
+    hurt(pcx < cx ? -1 : 1);
 
   const sp = 1 + L.loop * 0.2 + (phase2 ? 0.25 : 0);
+  B.shakeX = 0;
   B.timer -= dt;
   switch (B.state) {
     case 'intro':
       if (B.timer <= 0) { B.state = 'idle'; B.timer = 0.8; }
       break;
+
     case 'idle':
       if (B.onGround) B.vx = B.face * 45;
       if (B.timer <= 0) {
         B.vx = 0;
-        B.state = pick(bossPatterns());
-        B.sub = 0; B.timer = 0.3;
+        const list = B.th.pats.filter(p => p !== B.last);
+        B.state = B.last = pick(list);
+        B.sub = 0; B.timer = 0.3; B.count = 0;
         B.hops = phase2 ? 3 : 2;
       }
       break;
+
+    // ===== 공통 =====
     case 'hop':
       if (B.onGround && !B.air && B.timer <= 0) {
         if (B.hops-- <= 0) { endPattern(); break; }
@@ -860,43 +912,207 @@ function updateBoss(dt) {
       }
       break;
     case 'wave':
-      // 사인 곡선을 그리며 날아오는 탄 — y = A·sin(kx)
       if (B.timer <= 0) {
-        const dir = B.face;
         const amp = 50 + (B.sub % 3) * 20;
-        ebullets.push({ x: cx, y: cy, vx: dir * 200 * sp, vy: 0, r: 8, life: 6, color: '#9fe0ff',
+        ebullets.push({ x: cx, y: cy, vx: B.face * 200 * sp, vy: 0, r: 8, life: 6, color: '#9fe0ff', age: 0,
           wave: { y0: B.ground - 70 - (B.sub % 2) * 60, amp, k: 0.022, d: B.sub * 9 } });
         sfx.bossShot();
         B.sub++; B.timer = 0.16;
         if (B.sub >= (phase2 ? 14 : 10)) endPattern();
       }
       break;
-    case 'rain':
+
+    // ===== 종이 고래: 물기둥 · 잠수 =====
+    case 'spout':
       if (B.timer <= 0) {
-        const x = (A.c0 + 1 + Math.random() * 28) * T;
-        bfire(x, -10, Math.PI / 2, 60, { g: 380, color: '#ffd23f', r: 7 });
-        B.sub++; B.timer = phase2 ? 0.08 : 0.12;
-        if (B.sub >= (phase2 ? 24 : 16)) endPattern();
+        if (B.sub === 0) { sfx.bossShot(); burst(cx, B.y, '#bfe9ff', 10, 200); }
+        const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.5;
+        bfire(cx, B.y + 6, a, 380 + Math.random() * 220, { g: 650, color: '#9fe0ff', r: 7, life: 5 });
+        B.sub++; B.timer = phase2 ? 0.055 : 0.085;
+        if (B.sub >= (phase2 ? 30 : 20)) endPattern();
+      }
+      break;
+    case 'dive':
+      B.vx = 0;
+      if (B.sub === 0) {
+        B.sink = Math.min(1, B.sink + dt * 2.2);
+        if (Math.random() < 0.4) burst(cx + (Math.random() - 0.5) * B.w, B.ground, '#bfe9ff', 2, 120);
+        if (B.sink >= 1) {
+          B.sub = 1;
+          B.target = clamp(pcx - B.w / 2, left, right);
+          const d = phase2 ? 0.6 : 0.85;
+          warn({ x: B.target, y: B.ground - 16, w: B.w, h: 16 }, d, null);
+          B.timer = d;
+        }
+      } else if (B.sub === 1) {
+        B.x = B.target;
+        if (B.timer <= 0) {
+          B.sink = 0; B.vy = -900; B.air = true; B.onGround = false; B.sub = 2;
+          shake = 0.3; sfx.slam();
+          const n = phase2 ? 9 : 7;
+          for (let i = 0; i < n; i++) bfire(B.x + B.w / 2, B.ground - 30, -Math.PI / 2 + (i - (n - 1) / 2) * 0.28, 320, { g: 300, color: '#9fe0ff' });
+          burst(B.x + B.w / 2, B.ground, '#bfe9ff', 24, 300);
+        }
+      } else if (B.onGround && !B.air) {
+        if (phase2 && B.count++ < 1) B.sub = 0; else endPattern();
+      }
+      break;
+
+    // ===== 태엽 부엉이: 태엽 나선 · 종소리 광선 · 급강하 =====
+    case 'spiral':
+      if (B.sub === 0) { B.sub = 1; B.timer2 = phase2 ? 3.2 : 2.4; B.spin = Math.atan2(pcy - cy, pcx - cx); }
+      B.timer2 -= dt;
+      if (B.timer <= 0) {
+        const arms = phase2 ? 4 : 3;
+        for (let k = 0; k < arms; k++) bfire(cx, cy, B.spin + (k * 2 * Math.PI) / arms, 165 * sp, { color: '#ffe08a', r: 7, ghost: true });
+        B.spin += 0.21 * B.face; B.timer = 0.085;
+        if (B.count++ % 6 === 0) sfx.bossShot();
+      }
+      if (B.timer2 <= 0) endPattern();
+      break;
+    case 'chime':
+      // 가로 광선: 낮음(점프로 피함) · 중간(가만히 서서 피함) · 높음(발판에서 내려와 피함)
+      if (B.timer <= 0) {
+        if (B.sub >= (phase2 ? 6 : 4)) { endPattern(); break; }
+        const bands = [{ y: B.ground - 22, h: 16 }, { y: B.ground - 66, h: 16 }, { y: B.ground - 172, h: 20 }];
+        const k = B.sub === 0 ? 0 : pick([0, 1, 2].filter(i => i !== B.lastBand));
+        B.lastBand = k;
+        const r = { x: A.c0 * T, y: bands[k].y, w: (L.cols - A.c0) * T, h: bands[k].h };
+        warn(r, 0.75, () => { hazard(r, 0.35, 'beam'); sfx.bell(); }, 'band');
+        B.sub++; B.timer = phase2 ? 0.62 : 0.78;
+      }
+      break;
+    case 'swoop':
+      if (B.sub === 0) { B.fly = true; B.vy = -650; B.vx = 0; B.sub = 1; }
+      else if (B.sub === 1) { if (B.y <= 40) { B.vy = 0; B.sub = 2; B.timer = phase2 ? 0.5 : 0.75; } }
+      else if (B.sub === 2) {
+        B.vx = clamp((pcx - cx) * 2.5, -320, 320); B.vy = 0;
+        B.shakeX = (Math.random() - 0.5) * 4;
+        if (B.timer <= 0) {
+          const tx = pcx - cx, ty = B.ground - (B.y + B.h) + 10, d = Math.hypot(tx, ty) || 1;
+          B.vx = (tx / d) * 760 * sp; B.vy = (ty / d) * 760 * sp; B.sub = 3;
+          warn({ x: clamp(pcx - B.w / 2, left, right), y: B.ground - 12, w: B.w, h: 12 }, 0.3, null);
+        }
+      } else if (B.sub === 3 && B.onGround && !B.fly) {
+        if (phase2 && B.count++ < 1) B.sub = 0; else endPattern();
+      }
+      break;
+
+    // ===== 뿌리 거인: 뿌리 물결 · 씨앗 폭탄 · 부하 =====
+    case 'roots':
+      if (B.sub === 0) {
+        rootLine(cx + B.face * 70, B.face, 0.55);
+        if (phase2) rootLine(B.face > 0 ? (L.cols - 1) * T - 30 : (A.c0 + 1) * T + 30, -B.face, 1.4);
+        sfx.slam();
+        B.sub = 1; B.timer = phase2 ? 3.0 : 2.1;
+      } else if (B.timer <= 0) endPattern();
+      break;
+    case 'seeds':
+      if (B.timer <= 0) {
+        const n = phase2 ? 5 : 3;
+        for (let i = 0; i < n; i++) {
+          const tx = pcx + (i - (n - 1) / 2) * 95;
+          const vy0 = -640, g = 900, flight = 1.45;
+          ebullets.push({ x: cx, y: B.y + 10, vx: (tx - cx) / flight, vy: vy0, g, r: 10, life: 5, color: '#8a5a34', split: 6, age: 0 });
+        }
+        sfx.bossShot();
+        B.sub++; B.timer = 1.0;
+        if (B.sub >= (phase2 ? 3 : 2)) endPattern();
       }
       break;
     case 'summon':
       if (B.timer <= 0) {
         for (const d of [-1, 1]) {
           const e = { type: 'slime', x: cx + d * 70 - 13, y: B.ground - 22, w: 26, h: 22, hp: 2 + L.loop, vx: d * 80, phase: 0, alive: true, dead: 0, hit: 0 };
+          e.max = e.hp;
           e.x = clamp(e.x, (A.c0 + 1) * T, (L.cols - 2) * T);
           L.enemies.push(e);
         }
-        burst(cx, B.ground - 20, '#b78cff', 16, 200);
+        burst(cx, B.ground - 20, '#7ee08a', 16, 200);
         endPattern();
       }
       break;
+
+    // ===== 모래시계 뱀: 돌진 · 시간 정지 · 모래 폭포 =====
+    case 'dash':
+      if (B.sub === 0) {
+        B.dashDir = B.face; B.sub = 1; B.timer = phase2 ? 0.55 : 0.75;
+        const x0 = B.dashDir > 0 ? B.x : left, x1 = B.dashDir > 0 ? right + B.w : B.x + B.w;
+        warn({ x: x0, y: B.ground - B.h, w: x1 - x0, h: B.h }, B.timer, null, 'lane');
+      } else if (B.sub === 1) {
+        B.vx = 0; B.shakeX = (Math.random() - 0.5) * 8;
+        if (B.timer <= 0) { B.sub = 2; B.wallHit = false; }
+      } else if (B.sub === 2) {
+        B.vx = B.dashDir * 680 * sp;
+        if (Math.random() < 0.6) burst(cx - B.dashDir * 40, B.ground - 4, '#f3c98b', 2, 90);
+        if (B.wallHit) {
+          B.vx = 0; shake = 0.5; sfx.slam();
+          const n = phase2 ? 10 : 6;
+          for (let i = 0; i < n; i++) bfire((A.c0 + 1 + Math.random() * 28) * T, -10, Math.PI / 2, 60, { g: 420, color: '#ffd23f', r: 7 });
+          if (phase2 && B.count++ < 1) B.sub = 0; else endPattern();
+        }
+      }
+      break;
+    case 'freeze':
+      // 퍼졌다가 멈추고(시간 정지) → 플레이어를 향해 다시 날아오는 탄
+      if (B.timer <= 0) {
+        const n = phase2 ? 16 : 12, off = Math.random();
+        for (let i = 0; i < n; i++) {
+          const a = off + (i / n) * Math.PI * 2;
+          bfire(cx, cy, a, 270, { color: '#ffe08a', ghost: true, life: 8, freeze: { stop: 0.5 + (B.sub % 2) * 0.15, hold: 0.9, sp: 250 * sp } });
+        }
+        sfx.bossShot();
+        B.sub++; B.timer = 1.1;
+        if (B.sub >= (phase2 ? 3 : 2)) endPattern();
+      }
+      break;
+    case 'sandfall':
+      if (B.timer <= 0) {
+        if (B.sub >= (phase2 ? 3 : 2)) { endPattern(); break; }
+        const c0 = A.c0 + 1, n = 28, gw = phase2 ? 3 : 4;
+        const pc = Math.floor(pcx / T) - c0;
+        const g0 = clamp(pc + ri(-6, 6) - Math.floor(gw / 2), 0, n - gw);
+        for (let i = 0; i < n; i++) {
+          const x = (c0 + i) * T;
+          if (i >= g0 && i < g0 + gw) continue;
+          warn({ x: x + 2, y: 0, w: T - 4, h: 26 }, 0.9, () => bfire(x + T / 2, -8, Math.PI / 2, 240, { g: 120, color: '#f3c98b', r: 9 }), 'top');
+        }
+        warn({ x: (c0 + g0) * T, y: B.ground - 8, w: gw * T, h: 8 }, 1.4, null, 'safe');
+        B.sub++; B.timer = 1.7;
+      }
+      break;
+
+    // ===== 지우개 왕: 세로 지우기 =====
+    case 'erase':
+      if (B.timer <= 0) {
+        if (B.sub >= (phase2 ? 4 : 3)) { endPattern(); break; }
+        const xs = [pcx];
+        for (let i = 0; i < (phase2 ? 3 : 2); i++) xs.push((A.c0 + 2 + Math.random() * 26) * T);
+        for (const x of xs) {
+          const r = { x: x - 36, y: 0, w: 72, h: B.ground };
+          warn(r, 0.8, () => { hazard(r, 0.4, 'erase'); }, 'col');
+        }
+        sfx.bossShot();
+        B.sub++; B.timer = 1.1;
+      }
+      break;
   }
-  function endPattern() { B.state = 'idle'; B.timer = (phase2 ? 0.6 : 1.1) / (1 + L.loop * 0.2); }
+  function endPattern() { B.state = 'idle'; B.fly = false; B.sink = 0; B.timer = (phase2 ? 0.6 : 1.1) / (1 + L.loop * 0.2); }
+}
+// 뿌리가 땅에서 차례로 솟아오르는 물결
+function rootLine(x0, dir, delay0) {
+  const A = L.arena;
+  for (let k = 0; k < 14; k++) {
+    const x = x0 + dir * k * 58;
+    if (x < (A.c0 + 0.5) * T || x > (L.cols - 0.5) * T) break;
+    const r = { x: x - 20, y: B.ground - 70, w: 40, h: 70 };
+    warn({ x: x - 20, y: B.ground - 10, w: 40, h: 10 }, delay0 + k * 0.11, () => hazard(r, 0.35, 'root'));
+  }
 }
 function bossDie() {
-  B.hp = 0; B.dead = 0;
+  B.hp = 0; B.dead = 0; B.fly = false;
   sfx.boss(); shake = 0.8;
-  ebullets.length = 0;
+  ebullets.length = 0; warns.length = 0; hazards.length = 0;
   for (const e of L.enemies) if (e.alive) killEnemy(e, 0);
   G.score += 500;
   popup(`${B.th.name} 격파! +500`, B.x + B.w / 2, B.y - 20, '#ffe566', 30);
@@ -907,6 +1123,52 @@ function bossDie() {
     B.gone = true;
     levelClear();
   }, 1500);
+}
+
+function drawHazards() {
+  for (const w of warns) {
+    const x = w.x - camX;
+    if (x > VIEW_W || x + w.w < 0) continue;
+    const p = 1 - w.t / w.dur;
+    const blink = 0.5 + 0.5 * Math.sin(w.t * 28);
+    const safe = w.kind === 'safe';
+    ctx.fillStyle = safe ? `rgba(120,255,150,${0.25 + 0.2 * blink})` : `rgba(255,60,80,${0.1 + 0.25 * p * (0.6 + 0.4 * blink)})`;
+    ctx.fillRect(x, w.y, w.w, w.h);
+    if (!safe) {
+      ctx.strokeStyle = `rgba(255,60,80,${0.4 + 0.5 * blink})`; ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]); ctx.strokeRect(x + 1, w.y + 1, w.w - 2, w.h - 2); ctx.setLineDash([]);
+      if (w.kind === 'col' || w.kind === 'lane') {
+        ctx.fillStyle = `rgba(255,255,255,${0.5 + 0.5 * blink})`; ctx.font = '900 26px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('!', x + w.w / 2, w.kind === 'col' ? 120 : w.y + w.h / 2);
+      }
+    } else {
+      ctx.fillStyle = '#d8ffe0'; ctx.font = '900 13px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.fillText('안전!', x + w.w / 2, w.y - 2);
+    }
+  }
+  for (const h of hazards) {
+    const x = h.x - camX;
+    if (x > VIEW_W || x + h.w < 0) continue;
+    const grow = Math.min(1, (h.dur - h.t) / 0.07), fade = Math.min(1, h.t / 0.1);
+    ctx.globalAlpha = fade;
+    if (h.kind === 'root') {
+      const hh = h.h * grow;
+      ctx.fillStyle = '#5a3a1e';
+      ctx.beginPath(); ctx.moveTo(x, h.y + h.h); ctx.lineTo(x + h.w * 0.3, h.y + h.h - hh); ctx.lineTo(x + h.w * 0.55, h.y + h.h); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x + h.w * 0.35, h.y + h.h); ctx.lineTo(x + h.w * 0.7, h.y + h.h - hh * 0.8); ctx.lineTo(x + h.w, h.y + h.h); ctx.fill();
+      ctx.fillStyle = '#7ee08a';
+      ctx.beginPath(); ctx.ellipse(x + h.w * 0.3, h.y + h.h - hh, 6, 3, -0.6, 0, Math.PI * 2); ctx.fill();
+    } else if (h.kind === 'beam') {
+      const cy = h.y + h.h / 2, th = h.h * grow;
+      ctx.fillStyle = 'rgba(255,210,80,.45)'; ctx.fillRect(x, cy - th, h.w, th * 2);
+      ctx.fillStyle = '#fff6c8'; ctx.fillRect(x, cy - th / 2, h.w, th);
+    } else if (h.kind === 'erase') {
+      ctx.fillStyle = 'rgba(255,140,180,.85)'; ctx.fillRect(x, h.y, h.w, h.h * grow);
+      ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(x + 6, h.y, 8, h.h * grow); ctx.fillRect(x + h.w - 12, h.y, 4, h.h * grow);
+      ctx.fillStyle = '#5bc0ff'; ctx.fillRect(x, h.y + h.h * grow - 30, h.w, 30);
+    }
+    ctx.globalAlpha = 1;
+  }
 }
 
 function updateFx(dt) {
@@ -1108,11 +1370,21 @@ function eyes(d, y, r) {
 
 function drawBoss() {
   if (!B || B.gone) return;
-  const x = B.x - camX, y = B.y, th = B.th;
+  const x = B.x - camX + B.shakeX, y = B.y, th = B.th;
   ctx.save();
-  ctx.translate(x + B.w / 2, y + B.h);
+  if (B.sink > 0) {
+    ctx.beginPath(); ctx.rect(x - 60, -200, B.w + 120, B.ground + 200); ctx.clip();
+    ctx.fillStyle = 'rgba(255,255,255,.5)';
+    ctx.beginPath(); ctx.ellipse(x + B.w / 2, B.ground, B.w * 0.7 * (0.6 + 0.4 * Math.sin(B.t * 10)), 6, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.translate(x + B.w / 2, y + B.h + B.sink * (B.h + 10));
+  if (B.enraged && B.hp > 0) {
+    ctx.fillStyle = `rgba(255,60,80,${0.18 + 0.12 * Math.sin(B.t * 8)})`;
+    ctx.beginPath(); ctx.ellipse(0, -B.h / 2, B.w * 0.75, B.h * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+  }
   let sx = 1, sy = 1;
   if (B.hp <= 0) { sx = 1 + B.dead * 0.3; sy = Math.max(0.1, 1 - B.dead * 0.6); ctx.translate((Math.random() - 0.5) * 6, 0); }
+  else if (B.state === 'dash' && B.sub === 2) { sx = 1.18; sy = 0.86; }
   else if (!B.onGround) { sx = 0.9; sy = 1.1; }
   else { const s = Math.sin(B.t * 4) * 0.04; sx = 1 + s; sy = 1 - s; }
   ctx.scale(sx, sy);
@@ -1269,6 +1541,7 @@ function draw() {
       if (t) drawTile(t, c, r, c * T - camX, r * T);
     }
   }
+  drawHazards();
   drawCoins();
   drawEnemies();
   drawBoss();
