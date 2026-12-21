@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>ECHO — 파동으로 보는 어둠</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; color: #cfe9ff;
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Noto Sans KR', monospace;
+    -webkit-user-select: none; user-select: none; touch-action: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #hud { position: fixed; top: 16px; left: 18px; right: 18px; display: flex; justify-content: space-between;
+    font-size: 13px; letter-spacing: .12em; color: rgba(190,225,255,.55); pointer-events: none; }
+  #hud b { color: #e8f6ff; font-weight: 600; }
+  #charge { position: fixed; left: 50%; bottom: 28px; width: 220px; height: 3px; margin-left: -110px;
+    background: rgba(140,200,255,.12); pointer-events: none; opacity: 0; transition: opacity .2s; }
+  #charge.on { opacity: 1; }
+  #charge i { display: block; height: 100%; width: 0; background: #9fe0ff; box-shadow: 0 0 10px #9fe0ff; }
+  #charge.hot i { background: #ff8a7a; box-shadow: 0 0 12px #ff6a5a; }
+  .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 24px; background: rgba(0,0,0,.82); z-index: 5; transition: opacity .5s; }
+  .screen.hidden { opacity: 0; pointer-events: none; }
+  .screen h1 { font-size: clamp(40px, 9vw, 92px); font-weight: 200; letter-spacing: .35em; margin-right: -.35em; color: #e8f6ff;
+    text-shadow: 0 0 24px rgba(120,200,255,.6); }
+  .screen h2 { font-size: clamp(22px, 4vw, 34px); font-weight: 300; letter-spacing: .25em; color: #e8f6ff; }
+  .screen h2.bad { color: #ff8a7a; text-shadow: 0 0 20px rgba(255,90,70,.5); }
+  .screen p { margin-top: 14px; max-width: 520px; font-size: 14px; line-height: 1.8; color: rgba(190,225,255,.62); }
+  .keys { margin-top: 22px; display: grid; grid-template-columns: auto auto; gap: 6px 18px; font-size: 13px; text-align: left; color: rgba(190,225,255,.7); }
+  .keys kbd { color: #e8f6ff; border: 1px solid rgba(160,210,255,.3); border-radius: 4px; padding: 1px 7px; font: inherit; }
+  .btn { margin-top: 28px; padding: 12px 34px; border: 1px solid rgba(160,215,255,.5); background: transparent; color: #e8f6ff;
+    font: 500 14px inherit; font-family: inherit; letter-spacing: .3em; cursor: pointer; border-radius: 2px; transition: background .2s, box-shadow .2s; }
+  .btn:hover { background: rgba(140,200,255,.12); box-shadow: 0 0 18px rgba(120,200,255,.3); }
+  #touch { display: none; }
+  body.touch #touch { display: block; }
+  #pulseBtn, #stoneBtn { position: fixed; border-radius: 50%; border: 1px solid rgba(160,215,255,.4); color: rgba(220,240,255,.85);
+    display: flex; align-items: center; justify-content: center; font-size: 12px; letter-spacing: .1em; background: rgba(120,190,255,.06); }
+  #pulseBtn { right: 26px; bottom: 34px; width: 96px; height: 96px; }
+  #stoneBtn { right: 136px; bottom: 30px; width: 60px; height: 60px; }
+  #stick { position: fixed; width: 110px; height: 110px; border-radius: 50%; border: 1px solid rgba(160,215,255,.25); display: none; pointer-events: none; }
+  #stick i { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px; border-radius: 50%; background: rgba(160,215,255,.25); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><span>DEPTH <b id="lvl">1</b></span><span>STONES <b id="stones">3</b> &nbsp; PULSES <b id="pulses">0</b></span></div>
+<div id="charge"><i></i></div>
+
+<div id="touch">
+  <div id="stick"><i></i></div>
+  <div id="stoneBtn">STONE</div>
+  <div id="pulseBtn">PULSE</div>
+</div>
+
+<div class="screen" id="title">
+  <h1>ECHO</h1>
+  <p>빛이 없는 미로. 소리를 내야만 벽이 보인다.<br>세게 울릴수록 멀리 보이지만 — 그 소리를 듣는 것들이 있다.<br>초록빛 출구를 찾아 내려가라.</p>
+  <div class="keys">
+    <span><kbd>WASD</kbd> / 방향키</span><span>이동 (조용함)</span>
+    <span><kbd>Space</kbd> / 마우스 왼쪽 길게</span><span>파동 충전 → 놓으면 발사</span>
+    <span><kbd>Shift</kbd></span><span>달리기 (발소리가 난다)</span>
+    <span><kbd>F</kbd> / 마우스 오른쪽</span><span>돌 던지기 (조준한 곳에서 소리)</span>
+  </div>
+  <button class="btn" id="startBtn">ENTER</button>
+</div>
+
+<div class="screen hidden" id="dead">
+  <h2 class="bad">들켰다</h2>
+  <p id="deadMsg"></p>
+  <button class="btn" id="retryBtn">RETRY</button>
+</div>
+
+<div class="screen hidden" id="clear">
+  <h2>탈출</h2>
+  <p id="clearMsg"></p>
+  <button class="btn" id="nextBtn">DEEPER</button>
+</div>
+
+<script>
+'use strict';
+// ---------------------------------------------------------------- constants
+const TILE = 40;
+const RING_SPEED = 560;        // px/s the echo ring travels
+const FADE = 2.6;              // seconds a revealed wall stays lit
+const P_R = 10, E_R = 12;
+const WALK = 115, SPRINT = 185, CHARGE_WALK = 55;
+const MIN_PULSE = 110, MAX_PULSE = 760, CHARGE_TIME = 1.5;
+const STONE_PULSE = 240;
+
+const cvs = document.getElementById('c');
+const ctx = cvs.getContext('2d');
+let vw, vh, dpr;
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  vw = innerWidth; vh = innerHeight;
+  cvs.width = vw * dpr; cvs.height = vh * dpr;
+}
+addEventListener('resize', resize); resize();
+
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+// ---------------------------------------------------------------- audio
+let ac = null, master;
+function initAudio() {
+  if (ac) return;
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination);
+    const delay = ac.createDelay(1); delay.delayTime.value = 0.23;
+    const fb = ac.createGain(); fb.gain.value = 0.38;
+    const wet = ac.createGain(); wet.gain.value = 0.45;
+    delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(master);
+    master.echo = delay;
+  } catch (e) { ac = null; }
+}
+function tone(freq, dur, vol, type = 'sine', pan = 0, glide = 0, echo = false) {
+  if (!ac) return;
+  const t = ac.currentTime;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (glide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq * glide), t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  let out = g;
+  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); g.connect(p); out = p; }
+  o.connect(g); out.connect(master); if (echo) out.connect(master.echo);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+function noise(dur, vol, freq, pan = 0) {
+  if (!ac) return;
+  const t = ac.currentTime, n = Math.floor(ac.sampleRate * dur);
+  const buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = ac.createBufferSource(); s.buffer = buf;
+  const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.2;
+  const g = ac.createGain(); g.gain.value = vol;
+  s.connect(f); f.connect(g);
+  let out = g;
+  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); g.connect(p); out = p; }
+  out.connect(master); s.start(t);
+}
+const panOf = x => clamp((x - player.x) / 400, -1, 1);
+const volOf = (x, y, base, range) => base * clamp(1 - Math.hypot(x - player.x, y - player.y) / range, 0, 1);
+
+// ---------------------------------------------------------------- level
+let map, MW, MH, level = 1, exit, enemies = [], pulses = [], stones = [], ghosts = [], ripples = [];
+let mem, memCtx; // faint memory of seen walls
+const isWall = (tx, ty) => tx < 0 || ty < 0 || tx >= MW || ty >= MH || map[ty * MW + tx] === 1;
+const tileAt = (x, y) => [Math.floor(x / TILE), Math.floor(y / TILE)];
+const center = (tx, ty) => [(tx + 0.5) * TILE, (ty + 0.5) * TILE];
+
+function genLevel(n) {
+  const cw = Math.min(6 + n * 2, 24), ch = Math.min(4 + n * 2, 17);
+  MW = cw * 2 + 1; MH = ch * 2 + 1;
+  map = new Uint8Array(MW * MH).fill(1);
+  const seen = new Uint8Array(cw * ch);
+  const stack = [[0, 0]]; seen[0] = 1; map[1 * MW + 1] = 0;
+  while (stack.length) {
+    const [cx, cy] = stack[stack.length - 1];
+    const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => {
+      const nx = cx + dx, ny = cy + dy; return nx >= 0 && ny >= 0 && nx < cw && ny < ch && !seen[ny * cw + nx];
+    });
+    if (!nb.length) { stack.pop(); continue; }
+    const [dx, dy] = nb[Math.floor(Math.random() * nb.length)];
+    const nx = cx + dx, ny = cy + dy; seen[ny * cw + nx] = 1;
+    map[(cy * 2 + 1 + dy) * MW + cx * 2 + 1 + dx] = 0;
+    map[(ny * 2 + 1) * MW + nx * 2 + 1] = 0;
+    stack.push([nx, ny]);
+  }
+  // braid: open extra loops so enemies can circle around you
+  for (let y = 1; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) {
+    if (map[y * MW + x] !== 1 || (x + y) % 2 === 0) continue;
+    const h = !isWall(x - 1, y) && !isWall(x + 1, y), v = !isWall(x, y - 1) && !isWall(x, y + 1);
+    if ((h || v) && Math.random() < 0.1) map[y * MW + x] = 0;
+  }
+  // a few open halls — big pulses pay off here, and so do ambushes
+  for (let r = 0; r < 1 + Math.floor(n / 2); r++) {
+    const w = 2 + Math.floor(Math.random() * 2), h = 2 + Math.floor(Math.random() * 2);
+    const x0 = Math.floor(Math.random() * (cw - w)), y0 = Math.floor(Math.random() * (ch - h));
+    for (let y = y0 * 2 + 1; y <= (y0 + h - 1) * 2 + 1; y++) for (let x = x0 * 2 + 1; x <= (x0 + w - 1) * 2 + 1; x++) map[y * MW + x] = 0;
+  }
+  // exit = farthest cell from the start
+  const dist = bfs(1, 1);
+  let best = 0, ex = 1, ey = 1;
+  for (let y = 1; y < MH; y += 2) for (let x = 1; x < MW; x += 2) { const d = dist[y * MW + x]; if (d > best) { best = d; ex = x; ey = y; } }
+  exit = { tx: ex, ty: ey, x: (ex + 0.5) * TILE, y: (ey + 0.5) * TILE, seenT: -99, known: false, chime: 2 };
+
+  // enemies, far from the start
+  enemies = [];
+  const count = Math.min(1 + n, 9);
+  const cand = [];
+  for (let y = 1; y < MH; y += 2) for (let x = 1; x < MW; x += 2) if (dist[y * MW + x] > 10 && !(x === ex && y === ey)) cand.push([x, y]);
+  for (let i = 0; i < count && cand.length; i++) {
+    const k = Math.floor(Math.random() * cand.length), [tx, ty] = cand.splice(k, 1)[0];
+    const [x, y] = center(tx, ty);
+    enemies.push({ x, y, state: 'wander', path: [], target: null, wait: rand(0, 2), step: 0, seenT: -99, sx: 0, sy: 0, heardIds: new Set(),
+      speedMul: rand(0.92, 1.08) });
+  }
+  pulses = []; stones = []; ghosts = []; ripples = [];
+  mem = document.createElement('canvas'); mem.width = MW * TILE; mem.height = MH * TILE; memCtx = mem.getContext('2d');
+  memCtx.lineCap = 'round';
+}
+
+function bfs(sx, sy) {
+  const dist = new Int32Array(MW * MH).fill(-1), q = [sy * MW + sx]; dist[q[0]] = 0;
+  for (let i = 0; i < q.length; i++) {
+    const c = q[i], x = c % MW, y = (c / MW) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy; if (isWall(nx, ny)) continue;
+      const k = ny * MW + nx; if (dist[k] >= 0) continue; dist[k] = dist[c] + 1; q.push(k);
+    }
+  }
+  return dist;
+}
+function pathTo(ex, ey, tx, ty) {
+  if (isWall(tx, ty)) return [];
+  const dist = bfs(tx, ty), path = [];
+  let x = ex, y = ey;
+  if (dist[y * MW + x] < 0) return [];
+  while (!(x === tx && y === ty) && path.length < 400) {
+    let bx = x, by = y, bd = dist[y * MW + x];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy; if (isWall(nx, ny)) continue;
+      const d = dist[ny * MW + nx]; if (d >= 0 && d < bd) { bd = d; bx = nx; by = ny; }
+    }
+    if (bx === x && by === y) break;
+    x = bx; y = by; path.push(center(x, y));
+  }
+  return path;
+}
+
+// grid DDA raycast: returns hit distance (px) + which wall face it struck
+function ray(ox, oy, dx, dy, maxD) {
+  const px = ox / TILE, py = oy / TILE;
+  let mx = Math.floor(px), my = Math.floor(py);
+  const ddx = Math.abs(1 / dx), ddy = Math.abs(1 / dy);
+  const sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
+  let sdx = (dx < 0 ? px - mx : mx + 1 - px) * ddx, sdy = (dy < 0 ? py - my : my + 1 - py) * ddy;
+  const lim = maxD / TILE;
+  for (let i = 0; i < 200; i++) {
+    let d, side;
+    if (sdx < sdy) { d = sdx; sdx += ddx; mx += sx; side = 0; } else { d = sdy; sdy += ddy; my += sy; side = 1; }
+    if (d > lim) return null;
+    if (isWall(mx, my)) {
+      const line = side === 0 ? (sx > 0 ? mx : mx + 1) : (sy > 0 ? my : my + 1);
+      return { d: d * TILE, x: ox + dx * d * TILE, y: oy + dy * d * TILE, key: side * 100000 + line * 2 + (side ? (sy > 0 ? 0 : 1) : (sx > 0 ? 0 : 1)) };
+    }
+  }
+  return null;
+}
+function los(ax, ay, bx, by) {
+  const d = Math.hypot(bx - ax, by - ay); if (d < 1) return true;
+  const h = ray(ax, ay, (bx - ax) / d, (by - ay) / d, d);
+  return !h;
+}
+
+// ---------------------------------------------------------------- pulses
+let pulseId = 0;
+function emitPulse(x, y, radius, kind) {
+  const rays = Math.round(clamp(radius * 1.6, 360, 1300));
+  const pts = [];
+  for (let i = 0; i < rays; i++) {
+    const a = (i / rays) * Math.PI * 2;
+    const h = ray(x, y, Math.cos(a) || 1e-9, Math.sin(a) || 1e-9, radius);
+    pts.push(h);
+  }
+  // link neighbouring hits on the same wall plane into line segments
+  const segs = [];
+  for (let i = 0; i < rays; i++) {
+    const a = pts[i], b = pts[(i + 1) % rays];
+    if (a && b && a.key === b.key && Math.hypot(a.x - b.x, a.y - b.y) < TILE * 0.9) segs.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y, d: Math.min(a.d, b.d), mem: false });
+  }
+  const p = { id: ++pulseId, x, y, r: radius, t0: now, segs, kind, done: new Set() };
+  pulses.push(p);
+  return p;
+}
+
+// ---------------------------------------------------------------- player & input
+const player = { x: 0, y: 0, alive: true, charging: false, charge: 0, cool: 0, stepT: 0, stones: 3, pulses: 0, aimX: 1, aimY: 0, faceX: 1, faceY: 0 };
+const keys = {};
+let mouse = { x: 0, y: 0, down: false, has: false };
+let joy = null, touchPulse = false;
+let state = 'title', now = 0, cam = { x: 0, y: 0, s: 1 }, shake = 0, flash = 0;
+let heartT = 0;
+
+addEventListener('keydown', e => {
+  if (e.repeat) { if (e.code === 'Space') e.preventDefault(); return; }
+  keys[e.code] = true;
+  if (e.code === 'Space') { e.preventDefault(); startCharge(); }
+  if (e.code === 'KeyF') throwStone();
+  if (e.code === 'Enter') { if (state === 'title') start(); else if (state === 'dead') retry(); else if (state === 'clear') next(); }
+});
+addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space') releaseCharge(); });
+cvs.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.has = true; });
+cvs.addEventListener('mousedown', e => { initAudio(); if (e.button === 0) { mouse.down = true; startCharge(); } if (e.button === 2) throwStone(); });
+addEventListener('mouseup', e => { if (e.button === 0 && mouse.down) { mouse.down = false; releaseCharge(); } });
+cvs.addEventListener('contextmenu', e => e.preventDefault());
+
+// touch: left side = floating joystick, buttons on the right
+addEventListener('touchstart', () => document.body.classList.add('touch'), { once: true, passive: true });
+const stick = $('stick');
+cvs.addEventListener('touchstart', e => {
+  e.preventDefault(); initAudio();
+  for (const t of e.changedTouches) if (!joy && t.clientX < vw * 0.6) {
+    joy = { id: t.identifier, ox: t.clientX, oy: t.clientY, dx: 0, dy: 0 };
+    stick.style.display = 'block'; stick.style.left = (t.clientX - 55) + 'px'; stick.style.top = (t.clientY - 55) + 'px';
+  }
+}, { passive: false });
+cvs.addEventListener('touchmove', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) if (joy && t.identifier === joy.id) {
+    let dx = t.clientX - joy.ox, dy = t.clientY - joy.oy; const m = Math.hypot(dx, dy);
+    if (m > 50) { dx *= 50 / m; dy *= 50 / m; }
+    joy.dx = dx / 50; joy.dy = dy / 50;
+    stick.firstElementChild.style.transform = `translate(${dx}px,${dy}px)`;
+  }
+}, { passive: false });
+const endJoy = e => { for (const t of e.changedTouches) if (joy && t.identifier === joy.id) { joy = null; stick.style.display = 'none'; stick.firstElementChild.style.transform = ''; } };
+cvs.addEventListener('touchend', endJoy); cvs.addEventListener('touchcancel', endJoy);
+$('pulseBtn').addEventListener('touchstart', e => { e.preventDefault(); initAudio(); touchPulse = true; startCharge(); }, { passive: false });
+$('pulseBtn').addEventListener('touchend', e => { e.preventDefault(); touchPulse = false; releaseCharge(); }, { passive: false });
+$('stoneBtn').addEventListener('touchstart', e => { e.preventDefault(); initAudio(); throwStone(); }, { passive: false });
+
+function startCharge() {
+  initAudio();
+  if (state !== 'play' || !player.alive || player.charging) return;
+  player.charging = true; player.charge = 0;
+}
+function releaseCharge() {
+  if (!player.charging) return;
+  player.charging = false;
+  if (state !== 'play' || !player.alive) return;
+  if (player.cool > 0) return;
+  const c = player.charge;
+  const r = MIN_PULSE + (MAX_PULSE - MIN_PULSE) * c * c;
+  emitPulse(player.x, player.y, r, 'player');
+  player.pulses++; player.cool = 0.35; player.charge = 0;
+  shake = Math.max(shake, c * 6);
+  tone(1500 - c * 950, 0.5 + c * 0.9, 0.22 + c * 0.2, 'sine', 0, 0.55, true);
+  if (c > 0.5) tone(110, 0.7 * c, 0.25 * c, 'triangle', 0, 0.6);
+  updateHud();
+}
+function throwStone() {
+  initAudio();
+  if (state !== 'play' || !player.alive || player.stones <= 0) return;
+  player.stones--;
+  let dx = player.aimX, dy = player.aimY;
+  let maxD = 380;
+  if (mouse.has && !document.body.classList.contains('touch')) {
+    const wx = (mouse.x - vw / 2) / cam.s + cam.x, wy = (mouse.y - vh / 2) / cam.s + cam.y;
+    const d = Math.hypot(wx - player.x, wy - player.y);
+    if (d > 4) { dx = (wx - player.x) / d; dy = (wy - player.y) / d; maxD = clamp(d, 60, 420); }
+  }
+  stones.push({ x: player.x, y: player.y, dx, dy, left: maxD, v: 620 });
+  noise(0.08, 0.15, 1800);
+  updateHud();
+}
+
+// ---------------------------------------------------------------- flow
+function placePlayer() {
+  const [x, y] = center(1, 1); player.x = x; player.y = y;
+  player.alive = true; player.charging = false; player.charge = 0; player.cool = 0;
+  player.stones = 3; player.pulses = 0;
+  cam.x = x; cam.y = y;
+}
+let levelSeedMap = null;
+function start() {
+  initAudio(); level = 1; genLevel(level); levelSeedMap = snapshot(); placePlayer();
+  $('title').classList.add('hidden'); state = 'play'; updateHud();
+  setTimeout(() => state === 'play' && emitPulse(player.x, player.y, 260, 'player'), 350);
+}
+function snapshot() { return { map: map.slice(), MW, MH, exit: { ...exit }, enemies: enemies.map(e => ({ x: e.x, y: e.y, speedMul: e.speedMul })) }; }
+function restore(s) {
+  map = s.map.slice(); MW = s.MW; MH = s.MH; exit = { ...s.exit, seenT: -99, known: false, chime: 2 };
+  enemies = s.enemies.map(e => ({ x: e.x, y: e.y, speedMul: e.speedMul, state: 'wander', path: [], target: null, wait: rand(0, 2), step: 0, seenT: -99, sx: 0, sy: 0, heardIds: new Set() }));
+  pulses = []; stones = []; ghosts = []; ripples = [];
+  mem = document.createElement('canvas'); mem.width = MW * TILE; mem.height = MH * TILE; memCtx = mem.getContext('2d'); memCtx.lineCap = 'round';
+}
+function retry() {
+  restore(levelSeedMap); placePlayer(); $('dead').classList.add('hidden'); state = 'play'; updateHud();
+  setTimeout(() => state === 'play' && emitPulse(player.x, player.y, 260, 'player'), 350);
+}
+function next() {
+  level++; genLevel(level); levelSeedMap = snapshot(); placePlayer();
+  $('clear').classList.add('hidden'); state = 'play'; updateHud();
+  setTimeout(() => state === 'play' && emitPulse(player.x, player.y, 260, 'player'), 350);
+}
+$('startBtn').onclick = start; $('retryBtn').onclick = retry; $('nextBtn').onclick = next;
+
+function die(e) {
+  player.alive = false; state = 'dead'; flash = 1; shake = 14;
+  noise(0.9, 0.5, 220); tone(70, 1.2, 0.4, 'sawtooth', 0, 0.4);
+  const lines = ['어둠 속에서 무언가가 너의 소리를 기억했다.', '파동은 너를 비추지만, 너를 드러내기도 한다.', '너무 크게 외쳤다.', '숨죽인 발걸음이 더 멀리 간다.'];
+  $('deadMsg').textContent = lines[Math.floor(Math.random() * lines.length)];
+  setTimeout(() => $('dead').classList.remove('hidden'), 700);
+}
+function win() {
+  state = 'clear';
+  tone(523, 0.6, 0.2, 'sine', 0, 1, true); setTimeout(() => tone(784, 0.9, 0.2, 'sine', 0, 1, true), 140);
+  $('clearMsg').textContent = `깊이 ${level} 탈출 — 파동 ${player.pulses}회, 돌 ${3 - player.stones}개 사용.` +
+    (player.pulses <= 6 ? ' 거의 소리 없이 빠져나왔다.' : '');
+  setTimeout(() => $('clear').classList.remove('hidden'), 400);
+}
+function updateHud() { $('lvl').textContent = level; $('stones').textContent = player.stones; $('pulses').textContent = player.pulses; }
+
+// ---------------------------------------------------------------- update
+function movePlayer(dt) {
+  let mx = 0, my = 0;
+  if (keys.KeyW || keys.ArrowUp) my -= 1; if (keys.KeyS || keys.ArrowDown) my += 1;
+  if (keys.KeyA || keys.ArrowLeft) mx -= 1; if (keys.KeyD || keys.ArrowRight) mx += 1;
+  if (joy) { mx = joy.dx; my = joy.dy; }
+  const m = Math.hypot(mx, my);
+  const sprint = (keys.ShiftLeft || keys.ShiftRight || (joy && m > 0.95)) && !player.charging;
+  let sp = player.charging ? CHARGE_WALK : sprint ? SPRINT : WALK;
+  if (m > 0.05) {
+    const k = Math.min(1, m) / m; mx *= k; my *= k;
+    player.faceX = mx / Math.min(1, m); player.faceY = my / Math.min(1, m);
+    const fm = Math.hypot(player.faceX, player.faceY); player.aimX = player.faceX / fm; player.aimY = player.faceY / fm;
+    player.x += mx * sp * dt; collide(player, P_R);
+    player.y += my * sp * dt; collide(player, P_R);
+    if (sprint) {
+      player.stepT -= dt;
+      if (player.stepT <= 0) {
+        player.stepT = 0.3;
+        // footsteps: a tiny glimpse for you, a clear call for them
+        const p = emitPulse(player.x, player.y, 75, 'step'); p.loud = 190;
+        noise(0.05, 0.12, 500);
+      }
+    }
+  }
+}
+function collide(o, r) {
+  const [tx, ty] = tileAt(o.x, o.y);
+  for (let it = 0; it < 2; it++) for (let y = ty - 1; y <= ty + 1; y++) for (let x = tx - 1; x <= tx + 1; x++) {
+    if (!isWall(x, y)) continue;
+    const cx = clamp(o.x, x * TILE, (x + 1) * TILE), cy = clamp(o.y, y * TILE, (y + 1) * TILE);
+    const dx = o.x - cx, dy = o.y - cy, d = Math.hypot(dx, dy);
+    if (d < r && d > 0.0001) { o.x = cx + dx / d * r; o.y = cy + dy / d * r; }
+  }
+}
+
+function hear(e, x, y, loud, pid) {
+  if (e.heardIds.has(pid)) return;
+  e.heardIds.add(pid);
+  const [tx, ty] = tileAt(x, y), [ex, ey] = tileAt(e.x, e.y);
+  e.path = pathTo(ex, ey, tx, ty); e.target = [x, y];
+  const was = e.state;
+  e.state = 'hunt'; e.wait = 0;
+  e.speedBoost = clamp(loud / 500, 0.6, 1.25);
+  if (was !== 'hunt') noise(0.5, volOf(e.x, e.y, 0.35, 700), 160, panOf(e.x));
+}
+
+function updateEnemies(dt) {
+  for (const e of enemies) {
+    if (e.state === 'wander' && !e.path.length) {
+      e.wait -= dt;
+      if (e.wait <= 0) {
+        const [ex, ey] = tileAt(e.x, e.y);
+        let tx, ty, tries = 0;
+        do { tx = ex + Math.round(rand(-6, 6)); ty = ey + Math.round(rand(-6, 6)); } while (isWall(tx, ty) && ++tries < 30);
+        e.path = pathTo(ex, ey, tx, ty); e.wait = rand(1, 3.5);
+      }
+    }
+    if (e.state === 'search') {
+      e.wait -= dt;
+      if (e.wait <= 0) { e.state = 'wander'; e.wait = rand(0.5, 1.5); }
+    }
+    if (e.path.length) {
+      const [tx, ty] = e.path[0];
+      const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy);
+      const sp = (e.state === 'hunt' ? 112 * (e.speedBoost || 1) : 42) * e.speedMul;
+      if (d < sp * dt) { e.x = tx; e.y = ty; e.path.shift(); }
+      else { e.x += dx / d * sp * dt; e.y += dy / d * sp * dt; }
+      if (!e.path.length && e.state === 'hunt') { e.state = 'search'; e.wait = rand(2, 3.5); }
+      // hunting things are loud: their steps send faint red ripples
+      if (e.state === 'hunt') {
+        e.step -= dt;
+        if (e.step <= 0) {
+          e.step = 0.42;
+          ripples.push({ x: e.x, y: e.y, t0: now, r: 46, col: '255,90,80' });
+          noise(0.07, volOf(e.x, e.y, 0.2, 520), 260, panOf(e.x));
+        }
+      }
+    }
+    if (state === 'play' && player.alive && Math.hypot(e.x - player.x, e.y - player.y) < P_R + E_R) die(e);
+  }
+}
+
+function updatePulses() {
+  for (let i = pulses.length - 1; i >= 0; i--) {
+    const p = pulses[i];
+    const ring = (now - p.t0) * RING_SPEED;
+    const loud = p.loud || p.r;
+    // the sound reaches listeners as the ring spreads; walls muffle it
+    for (let k = 0; k < enemies.length; k++) {
+      const e = enemies[k];
+      if (p.done.has(k)) continue;
+      const d = Math.hypot(e.x - p.x, e.y - p.y);
+      const clear = los(p.x, p.y, e.x, e.y);
+      const eff = clear ? d : d * 1.45;
+      if (ring >= d) {
+        p.done.add(k);
+        if (clear && d <= p.r) { e.seenT = now; e.sx = e.x; e.sy = e.y; ghosts.push({ x: e.x, y: e.y, t0: now }); }
+        if (eff <= loud * 0.95) hear(e, p.x, p.y, loud, p.id);
+      }
+    }
+    if (!p.exitDone) {
+      const d = Math.hypot(exit.x - p.x, exit.y - p.y);
+      if (ring >= d) {
+        p.exitDone = true;
+        if (d <= p.r + TILE && los(p.x, p.y, exit.x, exit.y)) {
+          if (!exit.known) tone(988, 1.2, 0.12, 'sine', panOf(exit.x), 1, true);
+          exit.seenT = now; exit.known = true;
+        }
+      }
+    }
+    if (now - p.t0 > p.r / RING_SPEED + FADE + 0.2) pulses.splice(i, 1);
+  }
+}
+
+function updateStones(dt) {
+  for (let i = stones.length - 1; i >= 0; i--) {
+    const s = stones[i];
+    const step = Math.min(s.v * dt, s.left);
+    const h = ray(s.x, s.y, s.dx, s.dy, step + 4);
+    if (h) { s.x += s.dx * Math.max(0, h.d - 5); s.y += s.dy * Math.max(0, h.d - 5); s.left = 0; }
+    else { s.x += s.dx * step; s.y += s.dy * step; s.left -= step; }
+    if (s.left <= 0) {
+      stones.splice(i, 1);
+      emitPulse(s.x, s.y, STONE_PULSE, 'stone').loud = 380;
+      noise(0.18, volOf(s.x, s.y, 0.45, 900), 900, panOf(s.x));
+      tone(700, 0.4, volOf(s.x, s.y, 0.12, 900), 'triangle', panOf(s.x), 0.7, true);
+    }
+  }
+}
+
+function update(dt) {
+  if (state === 'play' && player.alive) {
+    if (player.charging) player.charge = Math.min(1, player.charge + dt / CHARGE_TIME);
+    player.cool = Math.max(0, player.cool - dt);
+    movePlayer(dt);
+    updateStones(dt);
+    updateEnemies(dt);
+    if (Math.hypot(player.x - exit.x, player.y - exit.y) < TILE * 0.5) win();
+    // the exit hums softly — only audible (and visible) up close
+    exit.chime -= dt;
+    if (exit.chime <= 0) {
+      exit.chime = 3.2;
+      const d = Math.hypot(player.x - exit.x, player.y - exit.y);
+      if (d < 420) { ripples.push({ x: exit.x, y: exit.y, t0: now, r: 70, col: '120,255,170' }); tone(660, 0.8, volOf(exit.x, exit.y, 0.1, 520), 'sine', panOf(exit.x)); }
+    }
+    // heartbeat speeds up when something is near
+    let near = 1e9; for (const e of enemies) near = Math.min(near, Math.hypot(e.x - player.x, e.y - player.y));
+    const danger = clamp(1 - near / 320, 0, 1);
+    heartT -= dt;
+    if (danger > 0 && heartT <= 0) {
+      heartT = 1.1 - danger * 0.75;
+      tone(55, 0.14, 0.25 * danger + 0.05, 'sine'); setTimeout(() => tone(50, 0.12, 0.18 * danger + 0.04, 'sine'), 140);
+    }
+    player.danger = danger;
+  } else if (state !== 'play') {
+    updateEnemies(dt);
+  }
+  updatePulses();
+  shake *= Math.pow(0.002, dt); flash *= Math.pow(0.05, dt);
+  // camera
+  cam.s = Math.min(vw, vh) / 620 * (vw < 700 ? 1.1 : 1);
+  cam.x += (player.x - cam.x) * Math.min(1, dt * 6); cam.y += (player.y - cam.y) * Math.min(1, dt * 6);
+  const ch = $('charge');
+  ch.firstElementChild.style.width = (player.charging ? player.charge * 100 : 0) + '%';
+  ch.classList.toggle('hot', player.charge > 0.7);
+  ch.classList.toggle('on', player.charging);
+}
+
+// ---------------------------------------------------------------- render
+function render() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, vw, vh);
+  if (!map) return;
+  const sx = (Math.random() - 0.5) * shake, sy = (Math.random() - 0.5) * shake;
+  ctx.setTransform(dpr * cam.s, 0, 0, dpr * cam.s, dpr * (vw / 2 - cam.x * cam.s + sx), dpr * (vh / 2 - cam.y * cam.s + sy));
+
+  // faint memory of everything you've already seen
+  ctx.globalAlpha = 0.16; ctx.drawImage(mem, 0, 0); ctx.globalAlpha = 1;
+
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+  for (const p of pulses) {
+    const age = now - p.t0, ring = age * RING_SPEED;
+    const col = p.kind === 'stone' ? '255,220,150' : '150,215,255';
+    // the ring itself
+    if (ring < p.r) {
+      const a = 0.22 * (1 - ring / p.r);
+      ctx.strokeStyle = `rgba(${col},${a})`; ctx.lineWidth = 1.5 / cam.s * 1.2;
+      ctx.beginPath(); ctx.arc(p.x, p.y, ring, 0, Math.PI * 2); ctx.stroke();
+    }
+    // walls lit by the echo
+    for (const s of p.segs) {
+      const t = age - s.d / RING_SPEED;
+      if (t < 0) continue;
+      if (!s.mem) { s.mem = true; memCtx.strokeStyle = `rgba(${col},0.9)`; memCtx.lineWidth = 2; memCtx.beginPath(); memCtx.moveTo(s.ax, s.ay); memCtx.lineTo(s.bx, s.by); memCtx.stroke(); }
+      const a = Math.exp(-t * 1.25) * (1 - 0.55 * s.d / p.r) + (t < 0.08 ? 0.6 : 0);
+      if (a < 0.02) continue;
+      ctx.strokeStyle = `rgba(${col},${a * 0.25})`; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(s.ax, s.ay); ctx.lineTo(s.bx, s.by); ctx.stroke();
+      ctx.strokeStyle = `rgba(${col},${Math.min(1, a)})`; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(s.ax, s.ay); ctx.lineTo(s.bx, s.by); ctx.stroke();
+    }
+  }
+  // the memory slowly fades too
+  memCtx.globalCompositeOperation = 'destination-out';
+  memCtx.fillStyle = 'rgba(0,0,0,0.004)'; memCtx.fillRect(0, 0, mem.width, mem.height);
+  memCtx.globalCompositeOperation = 'source-over';
+
+  // ripples (enemy footsteps, exit hum)
+  for (let i = ripples.length - 1; i >= 0; i--) {
+    const r = ripples[i], t = (now - r.t0) / 0.9;
+    if (t > 1) { ripples.splice(i, 1); continue; }
+    const d = Math.hypot(r.x - player.x, r.y - player.y);
+    const vis = clamp(1 - d / 420, 0, 1);
+    if (vis <= 0) continue;
+    ctx.strokeStyle = `rgba(${r.col},${(1 - t) * 0.55 * vis})`; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(r.x, r.y, 6 + r.r * t, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // exit
+  if (exit.known) {
+    const t = now - exit.seenT;
+    const a = Math.max(0.18, Math.exp(-t * 0.8)) * (0.85 + 0.15 * Math.sin(now * 3));
+    const s = TILE * 0.32;
+    ctx.strokeStyle = `rgba(120,255,170,${a})`; ctx.lineWidth = 2;
+    ctx.strokeRect(exit.x - s, exit.y - s, s * 2, s * 2);
+    ctx.strokeStyle = `rgba(120,255,170,${a * 0.3})`; ctx.lineWidth = 8;
+    ctx.strokeRect(exit.x - s, exit.y - s, s * 2, s * 2);
+    ctx.fillStyle = `rgba(120,255,170,${a * 0.5})`;
+    ctx.fillRect(exit.x - 3, exit.y - 3, 6, 6);
+  }
+
+  // enemy ghosts: where they WERE when the echo touched them
+  for (let i = ghosts.length - 1; i >= 0; i--) {
+    const g = ghosts[i], t = now - g.t0;
+    if (t > 2.4) { ghosts.splice(i, 1); continue; }
+    const a = Math.exp(-t * 1.4);
+    ctx.fillStyle = `rgba(255,70,60,${a * 0.9})`;
+    ctx.beginPath(); ctx.arc(g.x, g.y, E_R * 0.6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = `rgba(255,70,60,${a * 0.6})`; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(g.x, g.y, E_R + 4 + t * 10, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // stones in flight
+  for (const s of stones) { ctx.fillStyle = 'rgba(255,220,150,0.8)'; ctx.beginPath(); ctx.arc(s.x, s.y, 2.5, 0, Math.PI * 2); ctx.fill(); }
+
+  // death: reveal the one that got you
+  if (state === 'dead') for (const e of enemies) {
+    if (Math.hypot(e.x - player.x, e.y - player.y) < 200) {
+      ctx.fillStyle = 'rgba(255,60,50,0.9)'; ctx.beginPath(); ctx.arc(e.x, e.y, E_R, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // player
+  if (player.alive || state !== 'dead') {
+    const c = player.charge;
+    if (player.charging) {
+      const r = MIN_PULSE + (MAX_PULSE - MIN_PULSE) * c * c;
+      ctx.strokeStyle = `rgba(150,215,255,${0.05 + 0.1 * c})`; ctx.setLineDash([4, 8]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(player.x, player.y, r * 0.18 + 14, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    }
+    const glow = 0.5 + 0.5 * c;
+    ctx.fillStyle = `rgba(150,215,255,${0.12 * glow})`;
+    ctx.beginPath(); ctx.arc(player.x, player.y, P_R * 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e8f6ff';
+    ctx.beginPath(); ctx.arc(player.x, player.y, P_R * 0.55, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(200,235,255,0.5)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(player.x + player.aimX * 9, player.y + player.aimY * 9);
+    ctx.lineTo(player.x + player.aimX * 15, player.y + player.aimY * 15); ctx.stroke();
+  }
+
+  // screen-space: danger vignette & flash
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+  const dg = state === 'play' ? (player.danger || 0) : 0;
+  if (dg > 0) {
+    const pulse = 0.6 + 0.4 * Math.sin(now * (4 + dg * 8));
+    const g = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.3, vw / 2, vh / 2, Math.max(vw, vh) * 0.75);
+    g.addColorStop(0, 'rgba(120,0,0,0)'); g.addColorStop(1, `rgba(120,0,0,${dg * 0.45 * pulse})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
+  }
+  if (flash > 0.01) { ctx.fillStyle = `rgba(255,60,40,${flash * 0.5})`; ctx.fillRect(0, 0, vw, vh); }
+}
+
+// ---------------------------------------------------------------- loop
+let last = performance.now();
+function frame(t) {
+  const dt = Math.min(0.05, (t - last) / 1000); last = t; now += dt;
+  update(dt); render();
+  requestAnimationFrame(frame);
+}
+// a title-screen maze echoing in the background
+genLevel(2); { const [x, y] = center(1, 1); player.x = x; player.y = y; cam.x = x; cam.y = y; }
+setInterval(() => { if (state === 'title') { const [x, y] = center(1 + 2 * Math.floor(Math.random() * 6), 1 + 2 * Math.floor(Math.random() * 4)); player.x = x; player.y = y; emitPulse(x, y, 420, 'player'); } }, 1600);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
