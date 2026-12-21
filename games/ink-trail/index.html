@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>잉크 궤적</title>
+<meta name="description" content="궤적 파츠를 조합해 잉크 탄막을 설계하는 액션 플랫포머" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #1d2540; color: #fff;
+    font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none; touch-action: none; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.45); image-rendering: auto; }
+
+  .overlay { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; background: rgba(18, 24, 48, .72); text-align: center; padding: 20px; z-index: 5;
+    overflow-y: auto; justify-content: safe center; }
+  .overlay.show { display: flex; }
+  .overlay h1 { font-size: clamp(40px, 8vw, 76px); font-weight: 900; letter-spacing: -0.02em;
+    color: #ffd23f; text-shadow: 0 5px 0 #c0751d, 0 10px 24px rgba(0,0,0,.4); }
+  .overlay h2 { font-size: clamp(28px, 5vw, 48px); font-weight: 900; color: #ffd23f; text-shadow: 0 4px 0 #c0751d; }
+  .overlay p { font-size: clamp(14px, 2vw, 18px); line-height: 1.7; color: #e8ecff; max-width: 560px; }
+  .overlay .small { font-size: 14px; color: #b8c1e6; }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 6px; }
+  .btn { padding: 14px 26px; border-radius: 14px; border: none; cursor: pointer;
+    font: 800 18px inherit; font-family: inherit; color: #3a2400; background: #ffd23f;
+    box-shadow: 0 5px 0 #c0751d; transition: transform .08s; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #c0751d; }
+  .btn.blue { background: #6ec3ff; color: #0d2a46; box-shadow: 0 5px 0 #2f78b8; }
+  .btn.green { background: #7ee08a; color: #0f3a17; box-shadow: 0 5px 0 #2f9a45; }
+  .btn.pink { background: #ff9bc4; color: #4a0f28; box-shadow: 0 5px 0 #c64d83; }
+  .btn .sub { display: block; font-size: 12px; font-weight: 600; opacity: .75; margin-top: 2px; }
+  .stats { font-size: 18px; line-height: 1.9; color: #fff; }
+  .stats b { color: #ffd23f; }
+
+  #touch { position: fixed; inset: auto 0 0 0; height: 0; z-index: 4; display: none; }
+  body.touch #touch { display: block; }
+  .tbtn { position: fixed; bottom: 22px; width: 76px; height: 76px; border-radius: 50%;
+    background: rgba(255,255,255,.22); border: 2px solid rgba(255,255,255,.45); color: #fff;
+    font: 900 30px system-ui; display: flex; align-items: center; justify-content: center; touch-action: none; }
+  .tbtn.on { background: rgba(255,255,255,.45); }
+  #tLeft { left: 20px; } #tRight { left: 112px; } #tJump { right: 24px; width: 92px; height: 92px; }
+  #tFire { right: 130px; bottom: 40px; background: rgba(255,120,170,.3); }
+  .cards { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+  .card { width: 190px; min-height: 200px; padding: 18px 14px; border-radius: 16px; border: 3px solid #ffd23f; background: #26305c;
+    color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 10px; font-family: inherit; transition: transform .1s; }
+  .card:hover { transform: translateY(-4px); background: #303c72; }
+  .card .k { font-size: 12px; font-weight: 800; color: #ffd23f; letter-spacing: .05em; }
+  .card .big { font: 900 28px 'Times New Roman', serif; font-style: italic; color: #fff; }
+  .card .d { font-size: 13px; line-height: 1.55; color: #c9d1f5; }
+  .card.up { border-color: #6ec3ff; } .card.up .k { color: #6ec3ff; }
+  .formula { font: italic 900 clamp(20px, 3vw, 30px) 'Times New Roman', serif; color: #ffd23f; background: rgba(0,0,0,.3);
+    padding: 8px 22px; border-radius: 12px; max-width: 92vw; overflow-wrap: anywhere; }
+  #preview { width: min(560px, 92vw, 90vh); height: auto; border-radius: 12px; background: #141a36; }
+  .row { display: flex; align-items: center; gap: 10px; max-width: 760px; }
+  .row .lab { font-size: 13px; font-weight: 800; color: #b8c1e6; min-width: 64px; text-align: right; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; min-height: 44px; align-items: center; }
+  .chip { padding: 8px 14px; border-radius: 10px; border: none; cursor: pointer; font: italic 800 18px 'Times New Roman', serif;
+    background: #ffd23f; color: #3a2400; box-shadow: 0 3px 0 #c0751d; }
+  .chip.wrap { background: #ff9bc4; color: #4a0f28; box-shadow: 0 3px 0 #c64d83; }
+  .chip.multi { background: #6ec3ff; color: #0d2a46; box-shadow: 0 3px 0 #2f78b8; }
+  .chip.eq { outline: 3px solid #fff; }
+  .chips .none { font-size: 13px; color: #8f99c4; }
+  #tPause { position: fixed; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 12px;
+    background: rgba(0,0,0,.3); border: 2px solid rgba(255,255,255,.4); color: #fff; font: 900 18px system-ui; z-index: 4; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="game"></canvas></div>
+
+<div id="title" class="overlay show">
+  <h1>잉크 궤적</h1>
+  <p>세계가 그려진 스케치북이 <b>지우개 왕</b>에게 지워지고 있어요.<br>
+  잉크 요정 <b>잉키</b>는 붓으로 그린 <b>궤적</b>대로 잉크를 쏠 수 있어요.<br>
+  <b>★ 상자</b>에서 궤적 파츠를 모아 조합하면, 물결·포물선·부채꼴… 나만의 탄막이 완성돼요!</p>
+  <div class="btns"><button class="btn" id="startBtn">모험 시작 ▶</button></div>
+  <p class="small">← → 이동 · Space / ↑ 점프 · X (또는 J) 발사 · F 궤적 공방 · P 일시정지<br>
+  페이지마다 끝에서 보스가 기다려요. 쓰러뜨리면 보상을 하나 골라 더 강해져요.</p>
+  <p class="small" id="best"></p>
+</div>
+
+<div id="clear" class="overlay">
+  <h2 id="clearTitle">스테이지 클리어!</h2>
+  <div class="stats" id="clearStats"></div>
+  <div class="btns"><button class="btn" id="nextBtn">보상 고르기 ▶</button></div>
+  <p class="small">Enter 키로도 넘어갈 수 있어요</p>
+</div>
+
+<div id="over" class="overlay">
+  <h2>게임 오버</h2>
+  <div class="stats" id="overStats"></div>
+  <div class="btns">
+    <button class="btn" id="retryBtn">처음부터 다시</button>
+    <button class="btn blue" id="homeBtn">처음으로</button>
+  </div>
+</div>
+
+<div id="pause" class="overlay">
+  <h2>일시정지</h2>
+  <div class="btns">
+    <button class="btn" id="resumeBtn">계속하기</button>
+    <button class="btn pink" id="forgeBtn">궤적 공방</button>
+    <button class="btn blue" id="quitBtn">처음으로</button>
+  </div>
+</div>
+
+<div id="reward" class="overlay">
+  <h2>보상을 하나 고르세요</h2>
+  <div class="cards" id="cards"></div>
+</div>
+
+<div id="forge" class="overlay">
+  <h2>궤적 공방</h2>
+  <div class="formula" id="formula">y = 0</div>
+  <canvas id="preview" width="560" height="220"></canvas>
+  <div class="row"><span class="lab" id="slotLab">장착</span><div class="chips" id="equipped"></div></div>
+  <div class="row"><span class="lab">보유</span><div class="chips" id="inventory"></div></div>
+  <p class="small">파츠를 누르면 장착 / 해제돼요. 장착한 <b>순서대로</b> 식이 만들어져요.<br>
+  <b>항</b>(x, sin x …)은 지금까지의 식에 <b>더하고</b>, <b>□ 파츠</b>(2·□, sin(□) …)는 지금까지의 식 <b>전체를 감싸요</b>(합성).<br>
+  그림의 가로는 잉크가 날아간 거리, 세로는 높이예요.</p>
+  <div class="btns"><button class="btn" id="forgeDone">완료</button></div>
+</div>
+
+<div id="touch">
+  <div class="tbtn" id="tLeft">◀</div>
+  <div class="tbtn" id="tRight">▶</div>
+  <div class="tbtn" id="tJump">▲</div>
+  <div class="tbtn" id="tFire">✦</div>
+</div>
+<button id="tPause" style="display:none">II</button>
+
+<script src="game.js"></script>
+</body>
+</html>
