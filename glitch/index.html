@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>GLITCH COLLECTOR</title>
+<meta name="claude:search" content="A reverse-logic puzzle platformer where every stage is impossible to clear normally. The player collects glitches such as noclip, gravity flip, score overflow and enemy freeze, and uses them like skills to break the rules. Neon pixel style with screen-glitch effects and fake developer console logs.">
 <meta name="description" content="정상적으로는 절대 깰 수 없는 스테이지를 버그로 통과하는 역발상 퍼즐 플랫포머" />
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -227,7 +228,8 @@ function noise(dur = 0.25, vol = 0.08) {
 
 // ---------- 상태 ----------
 let mode = 'title';            // title | play | clear | ending
-let saved = Math.min(+localStorage.getItem('glitch_level') || 0, LEVELS.length - 1);
+const store = { get() { try { return +localStorage.getItem('glitch_level') || 0; } catch (e) { return 0; } }, set(v) { try { store.set(v); } catch (e) {} } };
+let saved = Math.min(store.get(), LEVELS.length - 1);
 let L, li, grid, player, enemies, coins, orb, exit, score, owned, charges, freezeT, glitchT, shake, deadT, introT, clearT, time;
 let msgs = [], logs = [], particles = [];
 
@@ -253,7 +255,7 @@ function loadLevel(i) {
   for (const b of ['clip', 'flip', 'freeze']) charges[b] = L.charges[b] !== undefined ? L.charges[b] : Infinity;
   freezeT = 0; glitchT = 0; shake = 0; deadT = 0; introT = 2.2; time = 0;
   msgs = []; particles = [];
-  if (i > saved) { saved = i; localStorage.setItem('glitch_level', i); }
+  if (i > saved) { saved = i; store.set(i); }
   log('[LOAD] ' + L.name + ' ... OK');
   if (L.note) log(L.note, '#6a7f99');
 }
@@ -352,15 +354,15 @@ function update(dt) {
   glitchT = Math.max(0, glitchT - dt); shake = Math.max(0, shake - dt);
 
   if (mode === 'title') {
-    if (pressed.reset) { saved = 0; localStorage.setItem('glitch_level', 0); beep(200, 0.1); }
+    if (pressed.reset) { saved = 0; store.set(0); beep(200, 0.1); }
     if (pressed.start || pressed.jump) { mode = 'play'; loadLevel(saved); glitchT = 0.5; noise(0.3); }
     return;
   }
-  if (mode === 'ending') { if (pressed.start || pressed.menu) { mode = 'title'; saved = 0; localStorage.setItem('glitch_level', 0); } return; }
+  if (mode === 'ending') { if (pressed.start || pressed.menu) { mode = 'title'; saved = 0; store.set(0); } return; }
   if (pressed.menu) { mode = 'title'; return; }
   if (mode === 'clear') {
     clearT -= dt;
-    if (clearT <= 0) { if (li + 1 >= LEVELS.length) { mode = 'ending'; localStorage.setItem('glitch_level', 0); glitchT = 1; } else { mode = 'play'; loadLevel(li + 1); glitchT = 0.4; } }
+    if (clearT <= 0) { if (li + 1 >= LEVELS.length) { mode = 'ending'; store.set(0); glitchT = 1; } else { mode = 'play'; loadLevel(li + 1); glitchT = 0.4; } }
     return;
   }
 
