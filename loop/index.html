@@ -2,7 +2,13 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#160d20">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>10초 전의 나</title>
 <meta name="claude:search" content="A time-loop co-op puzzle game you play alone: every 10 seconds time rewinds and the moves you just made replay as a ghost echo of yourself. Echoes hold pressure plates to keep doors open, lure guards' gaze, and let the newest you steal the gem and reach the exit. Top-down canvas game with six levels, a purple night palette, glowing numbered echoes and red vision cones.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10,7 +16,18 @@
 <style>
 :root{color-scheme:dark;--bg:#160d20;--panel:#231533;--line:#3a2652;--ink:#f4ecff;--mute:#b9a6d3;--time:#5ff3e6;--gold:#ffcc4d;--red:#ff4d6d}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;overscroll-behavior:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
+#top{display:flex;gap:8px;margin-left:auto}
+#top button{min-height:40px;padding:6px 12px;font-size:14px}
+#top button[aria-pressed=false]{opacity:.55;text-decoration:line-through}
+#title{position:fixed;inset:0;z-index:20;display:none;place-items:center;text-align:center;padding:24px;background:radial-gradient(circle at 50% 38%,#3a1f57 0,#160d20 62%)}
+#title.on{display:grid}
+#title h2{font:400 clamp(44px,11vw,92px)/1 "Black Han Sans",sans-serif;margin:8px 0;color:var(--time);text-shadow:0 0 40px #5ff3e677}
+#title p{color:var(--mute);margin:0 auto 22px;max-width:34ch}
+#title .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#title .main{font-size:18px;padding:12px 30px;min-height:52px}
+#title img{width:min(46vw,220px);height:auto;filter:drop-shadow(0 10px 30px #0008)}
+#title small{display:block;margin-top:18px;color:var(--mute);font-size:13px}
 header{max-width:1240px;margin:0 auto;padding:22px 16px 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
 h1{font:400 clamp(32px,6vw,52px)/1.05 "Black Han Sans",sans-serif;margin:0;color:var(--time);text-shadow:0 0 24px #5ff3e655}
 header p{margin:0;color:var(--mute);max-width:60ch}
@@ -27,15 +44,17 @@ main{max-width:1240px;margin:0 auto;padding:10px 16px 40px;display:grid;grid-tem
 .chip b{font-weight:700}
 #wrap{position:relative;touch-action:none}
 canvas{display:block;width:100%;border-radius:10px;background:#21152f}
-#ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-button{font:500 15px "Noto Sans KR",sans-serif;color:var(--ink);background:#33204a;border:1px solid #4d336b;border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer}
+#ctl{margin-top:10px}#btns{display:flex;flex-wrap:wrap;gap:8px}
+button{touch-action:manipulation;font:500 15px "Noto Sans KR",sans-serif;color:var(--ink);background:#33204a;border:1px solid #4d336b;border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer}
 button:hover{background:#40295c}
 button:focus-visible{outline:3px solid var(--time);outline-offset:2px}
 button.main{background:var(--time);color:#160d20;border-color:var(--time);font-weight:700}
 button kbd{font:12px monospace;opacity:.7;margin-left:6px}
-#stick{position:absolute;left:14px;bottom:14px;width:120px;height:120px;border-radius:50%;background:#ffffff14;border:2px solid #ffffff30;display:none;touch-action:none}
+#stick{position:relative;width:124px;height:124px;border-radius:50%;background:#ffffff14;border:2px solid #ffffff30;display:none;touch-action:none;flex:none}
 #stick i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:#5ff3e6aa}
-@media(pointer:coarse){#stick{display:block}}
+@media(pointer:coarse){#stick{display:block}button kbd{display:none}#ctl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}#btns{display:grid;grid-template-columns:1fr 1fr}}
+@media(max-width:700px){header{padding:10px 10px 0}header>p{display:none}main{padding:8px 8px 24px;gap:14px}#game{padding:8px}#lvname{font-size:18px}#clock{font-size:22px}#count{font-size:13px}}
+#levels button:disabled{opacity:.4;cursor:default}
 #over{position:absolute;inset:0;display:none;place-items:center;background:#160d20cc;border-radius:14px;text-align:center;padding:20px}
 #over.on{display:grid}
 #over h2{font:400 clamp(30px,5vw,46px)/1.1 "Black Han Sans",sans-serif;margin:0 0 6px;color:var(--gold)}
@@ -59,7 +78,23 @@ ul{margin:0;padding-left:18px;color:var(--mute);font-size:14px}
 <header>
   <h1>10초 전의 나</h1>
   <p>혼자 하지만 팀플레이. 10초마다 시간이 되감기고, 방금의 내가 분신으로 남아 똑같이 움직입니다.</p>
+  <div id="top">
+    <button id="bSfx" aria-pressed="true">효과음</button>
+    <button id="bBgm" aria-pressed="true">음악</button>
+    <button id="bMenu">메뉴</button>
+  </div>
 </header>
+<div id="title" class="on">
+  <div>
+    <img src="icon.svg" alt="" width="220" height="220">
+    <h2>10초 전의 나</h2>
+    <p>10초마다 시간이 되감깁니다. 방금의 나와 함께 금고를 터세요.</p>
+    <div class="row">
+      <button id="bPlay" class="main">시작하기</button>
+    </div>
+    <small>소리가 납니다 · 오른쪽 위에서 끌 수 있어요</small>
+  </div>
+</div>
 <main>
   <div id="game">
     <div id="hud">
@@ -71,13 +106,15 @@ ul{margin:0;padding-left:18px;color:var(--mute);font-size:14px}
     </div>
     <div id="wrap">
       <canvas id="cv"></canvas>
-      <div id="stick"><i></i></div>
     </div>
     <div id="ctl">
-      <button id="bRew" class="main">지금 되감기<kbd>Enter</kbd></button>
-      <button id="bUndo">마지막 분신 지우기<kbd>Z</kbd></button>
-      <button id="bRetry">이번 루프 다시<kbd>R</kbd></button>
-      <button id="bReset">처음부터<kbd>X</kbd></button>
+      <div id="stick"><i></i></div>
+      <div id="btns">
+        <button id="bRew" class="main">지금 되감기<kbd>Enter</kbd></button>
+        <button id="bUndo">분신 지우기<kbd>Z</kbd></button>
+        <button id="bRetry">루프 다시<kbd>R</kbd></button>
+        <button id="bReset">처음부터<kbd>X</kbd></button>
+      </div>
     </div>
     <div id="over">
       <div>
@@ -117,6 +154,7 @@ ul{margin:0;padding-left:18px;color:var(--mute);font-size:14px}
         <dt>Enter</dt><dd>지금 되감기</dd>
         <dt>Z</dt><dd>마지막 분신 지우기</dd>
         <dt>R / X</dt><dd>이번 루프 다시 / 처음부터</dd>
+        <dt>M</dt><dd>음악 켜기/끄기</dd>
       </dl>
     </section>
   </aside>
@@ -124,7 +162,7 @@ ul{margin:0;padding-left:18px;color:var(--mute);font-size:14px}
 <script>
 {
 const LEVELS=[
- {name:"발판",par:2,hint:"발판 위에 누군가 서 있는 동안만 문이 열립니다. 첫 번째 나는 발판에서 기다리고, 되감긴 뒤 두 번째 나로 보석을 가져와 출구로 가세요.",
+ {name:"발판",par:2,coach:[{t:"1번 나: 노란 발판 위로 가서 그대로 기다리세요",at:[3,5]},{t:"2번 나: 1번이 문을 열어 둡니다. 보석을 들고 출구로!",at:[13,4]},{t:"막혔나요? 분신 지우기(Z)로 마지막 나를 지울 수 있어요"}],hint:"발판 위에 누군가 서 있는 동안만 문이 열립니다. 첫 번째 나는 발판에서 기다리고, 되감긴 뒤 두 번째 나로 보석을 가져와 출구로 가세요.",
   map:["####################",
        "#......#...........#",
        "#......#...........#",
@@ -138,7 +176,7 @@ const LEVELS=[
        "#......#...........#",
        "#......#...........#",
        "####################"],guards:[]},
- {name:"릴레이",par:3,hint:"문이 두 겹입니다. 두 번째 발판은 첫 번째 문 안쪽에 있어요. 발판을 지키는 나 둘, 보석을 가져올 나 하나.",
+ {name:"릴레이",par:3,coach:[{t:"먼저 노란 발판을 지킬 나를 남기세요",at:[3,3]},{t:"이번 나는 열린 문 안쪽의 파란 발판으로",at:[14,2]},{t:"두 문이 다 열렸어요. 보석을 챙겨 출구로"}],hint:"문이 두 겹입니다. 두 번째 발판은 첫 번째 문 안쪽에 있어요. 발판을 지키는 나 둘, 보석을 가져올 나 하나.",
   map:["####################",
        "#S.......#.........#",
        "#........A....b....#",
@@ -152,7 +190,7 @@ const LEVELS=[
        "#.E................#",
        "#..................#",
        "####################"],guards:[]},
- {name:"시선 돌리기",par:2,hint:"붉은 시선에 걸린 분신은 붙잡히고, 경비는 그 분신만 뚫어지게 봅니다. 미끼가 먼저 걸려 주면 그 틈에 보석을 챙기세요.",
+ {name:"시선 돌리기",par:2,coach:[{t:"붉은 시야 안으로 걸어 들어가 미끼가 되어 보세요",at:[13,10]},{t:"경비가 미끼만 보는 동안 보석을 챙기세요",at:[12,3]}],hint:"붉은 시선에 걸린 분신은 붙잡히고, 경비는 그 분신만 뚫어지게 봅니다. 미끼가 먼저 걸려 주면 그 틈에 보석을 챙기세요.",
   map:["####################",
        "#S.....#...........#",
        "#......#...........#",
@@ -216,8 +254,12 @@ const $=id=>document.getElementById(id);
 const cv=$("cv"), cx=cv.getContext("2d");
 
 let lv=0, L, echoes=[], run, mode="play", rec=[], recPath=[], rewind=null, caughtT=0, toast="", toastT=0;
-let best={};
+let best={},set={sfx:true,bgm:true};
 try{best=JSON.parse(localStorage.getItem("loop10best")||"{}")}catch(e){}
+try{Object.assign(set,JSON.parse(localStorage.getItem("loop10set")||"{}"))}catch(e){}
+const coarse=matchMedia("(pointer:coarse)").matches;
+const unlocked=i=>i===0||!!best[i-1];
+function buzz(p){try{navigator.vibrate?.(p)}catch(e){}}
 
 function parse(def){
   const g=def.map.map(r=>r.split("")), h=g.length, w=g[0].length;
@@ -280,11 +322,12 @@ function los(ax,ay,bx,by){
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function catchSelf(s){
   s.caught=true;sfx(140,.35,"square",.06);
-  if(s.live){mode="caught";caughtT=55}
+  if(s.live){mode="caught";caughtT=55;buzz([60,40,60])}
 }
 function step(){
   const t=run.tick, S=run.selves;
   computeDoors();
+  if(t>=420&&t%60===0)sfx(t>=540?1760:1320,.05,"square",.025);
   const lb=liveBits();
   for(const s of S){
     if(s.caught)continue;
@@ -324,7 +367,7 @@ function endLoop(){
   sfx(900,.6,"sawtooth",.03,120);snap();
 }
 function win(){
-  mode="win";sfx(660,.2,"triangle");setTimeout(()=>sfx(990,.35,"triangle"),160);
+  mode="win";buzz(120);sfx(660,.2,"triangle");setTimeout(()=>sfx(990,.35,"triangle"),160);
   const n=echoes.length+1,par=L.def.par,st=n<=par?3:n<=par+1?2:1;
   if(!best[lv]||n<best[lv]){best[lv]=n;try{localStorage.setItem("loop10best",JSON.stringify(best))}catch(e){}}
   $("stars").textContent="★".repeat(st)+"☆".repeat(3-st);
@@ -345,11 +388,13 @@ function liveBits(){
 }
 const MOVEK=["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","KeyW","KeyA","KeyS","KeyD","Space"];
 addEventListener("keydown",e=>{
+  if($("title").classList.contains("on")){if(e.code==="Enter"||e.code==="Space"){e.preventDefault();$("bPlay").click()}return}
   if(MOVEK.includes(e.code)){e.preventDefault();keys.add(e.code);begin()}
   else if(e.code==="Enter"){e.preventDefault();act("rew")}
   else if(e.code==="KeyZ"||e.code==="Backspace"){e.preventDefault();act("undo")}
   else if(e.code==="KeyR")act("retry");
   else if(e.code==="KeyX")act("reset");
+  else if(e.code==="KeyM")toggle("bgm");
 });
 addEventListener("keyup",e=>keys.delete(e.code));
 addEventListener("blur",()=>keys.clear());
@@ -378,9 +423,41 @@ st.addEventListener("pointerup",sEnd);st.addEventListener("pointercancel",sEnd);
 
 /* ---------- audio ---------- */
 let actx=null;
-function ac(){if(!actx){try{actx=new AudioContext()}catch(e){}}else if(actx.state==="suspended")actx.resume().catch(()=>{})}
+function ac(){if(!actx){try{actx=new AudioContext();initMusic()}catch(e){}}else if(actx.state==="suspended")actx.resume().catch(()=>{})}
+/* music: slow A-minor loop, pad + bass + arpeggio, scheduled ahead */
+let mbus=null;const M={next:0,step:0};
+const PROG=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],mf=m=>440*2**((m-69)/12);
+function initMusic(){
+  const lp=actx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1600;
+  mbus=actx.createGain();mbus.gain.value=set.bgm?1:0;mbus.connect(lp).connect(actx.destination);
+  M.next=actx.currentTime+.1;setInterval(musicTick,100);
+}
+function note(f,t,d,type,v){const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+Math.min(.6,d/3));g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g).connect(mbus);o.start(t);o.stop(t+d+.05)}
+function musicTick(){
+  if(!actx||actx.state!=="running"){if(actx)M.next=actx.currentTime+.1;return}
+  if(M.next<actx.currentTime)M.next=actx.currentTime+.05;
+  while(M.next<actx.currentTime+.35){
+    const s=M.step,ch=PROG[Math.floor(s/16)%4],t=M.next;
+    if(set.bgm){
+      if(s%16===0)ch.forEach(n=>note(mf(n),t,4.2,"triangle",.018));
+      if(s%8===0)note(mf(ch[0]-12),t,1.8,"sine",.05);
+      if(s%2===0)note(mf(ch[(s/2)%3]+12+(s%16>=8?12:0)),t,.5,"sine",.022);
+    }
+    M.next+=.25;M.step++;
+  }
+  mbus.gain.setTargetAtTime(set.bgm?(mode==="rewind"?.35:1):0,actx.currentTime,.15);
+}
+function toggle(k){
+  set[k]=!set[k];try{localStorage.setItem("loop10set",JSON.stringify(set))}catch(e){}
+  $(k==="sfx"?"bSfx":"bBgm").setAttribute("aria-pressed",set[k]);ac();
+  say(k==="sfx"?(set.sfx?"효과음 켜짐":"효과음 꺼짐"):(set.bgm?"음악 켜짐":"음악 꺼짐"));
+}
+$("bSfx").onclick=()=>toggle("sfx");$("bBgm").onclick=()=>toggle("bgm");
+$("bSfx").setAttribute("aria-pressed",set.sfx);$("bBgm").setAttribute("aria-pressed",set.bgm);
 function sfx(f,d,type="sine",vol=.05,f2){
-  if(!actx)return;const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();
+  if(!actx||!set.sfx)return;const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d+.02);
 }
@@ -477,7 +554,13 @@ function draw(now){
   // overlays
   cx.textAlign="center";
   if(mode==="play"&&!run.started){
-    banner(echoes.length?`방향키로 시작 · 분신 ${echoes.length}명이 함께 움직입니다`:"방향키로 시작 · 10초가 지나면 되감깁니다");
+    const how=coarse?"조이스틱으로 시작":"방향키로 시작";
+    banner(echoes.length?`${how} · 분신 ${echoes.length}명이 함께 움직입니다`:`${how} · 10초가 지나면 되감깁니다`);
+  }
+  const co=L.def.coach?.[Math.min(echoes.length,L.def.coach.length-1)];
+  if(co&&mode==="play"&&toastT<=0){
+    if(co.at&&(!run.started||run.tick<240)){const p=.5+.5*Math.sin(t*5);circle(co.at[0]+.5,co.at[1]+.5,.55+.15*p);cx.strokeStyle=`rgba(255,204,77,${.5+.5*p})`;cx.lineWidth=3;cx.stroke()}
+    banner(co.t,"#ffcc4d",H-ts*.9);
   }
   if(mode==="caught")banner("발각! 이 나는 미끼 분신으로 남습니다","#ff4d6d");
   if(mode==="rewind"){
@@ -527,18 +610,34 @@ function frame(now){
 
 function renderLevels(){
   $("levels").innerHTML=LEVELS.map((d,i)=>{const b=best[i],s=b?(b<=d.par?3:b<=d.par+1?2:1):0;
-    return `<button data-i="${i}" class="${i===lv?"cur":""}">${i+1}. ${d.name}<small>${s?"★".repeat(s)+"☆".repeat(3-s):""}</small></button>`}).join("");
+    const u=unlocked(i);
+    return `<button data-i="${i}" class="${i===lv?"cur":""}" ${u?"":"disabled"}>${i+1}. ${d.name}<small>${s?"★".repeat(s)+"☆".repeat(3-s):u?"":"잠김"}</small></button>`}).join("");
 }
-$("levels").addEventListener("click",e=>{const b=e.target.closest("button");if(b)load(+b.dataset.i)});
+$("levels").addEventListener("click",e=>{const b=e.target.closest("button");if(b&&!b.disabled){load(+b.dataset.i);$("game").scrollIntoView({behavior:"smooth",block:"start"})}});
 function load(i,saved){
-  lv=Math.max(0,Math.min(LEVELS.length-1,i));L=parse(LEVELS[lv]);
+  lv=Math.max(0,Math.min(LEVELS.length-1,i));if(!unlocked(lv))lv=firstOpen();L=parse(LEVELS[lv]);
   echoes=saved||[];
   $("lvname").textContent=`${lv+1}. ${L.def.name}`;$("hint").textContent=L.def.hint;
   $("over").classList.remove("on");
   renderLevels();resize();newRun();snap();
 }
 function snap(){window.claude?.hot?.snapshot?.(()=>({lv,echoes:echoes.map(e=>({inputs:Array.from(e.inputs),path:Array.from(e.path)}))}))}
-function start(d){load(d?.lv|0,Array.isArray(d?.echoes)?d.echoes:[]);requestAnimationFrame(frame)}
+function firstOpen(){let i=0;while(i<LEVELS.length-1&&best[i])i++;return i}
+function showTitle(){
+  const n=Object.keys(best).length;
+  $("bPlay").textContent=n?`이어하기 · ${firstOpen()+1}단계`:"시작하기";
+  $("title").classList.add("on");$("bPlay").focus();
+}
+$("bPlay").onclick=()=>{ac();$("title").classList.remove("on");if(lv!==firstOpen()&&!echoes.length)load(firstOpen())};
+$("bMenu").onclick=()=>{keys.clear();if(mode==="play"&&run.started)newRun();showTitle()};
+function start(d){
+  const has=Array.isArray(d?.echoes)&&d.echoes.length;
+  load(has&&unlocked(d.lv|0)?d.lv|0:firstOpen(),has?d.echoes:[]);
+  if(has)$("title").classList.remove("on");else showTitle();
+  requestAnimationFrame(frame);
+}
+addEventListener("visibilitychange",()=>{if(document.hidden){keys.clear();actx?.suspend?.().catch(()=>{})}else if(actx)actx.resume().catch(()=>{})});
+if("serviceWorker" in navigator&&location.protocol==="https:"&&self===top)navigator.serviceWorker.register("sw.js").catch(()=>{});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 window.__loop={get run(){return run},get mode(){return mode},echoes:()=>echoes,load,step,act,keys,endLoop};
 }
