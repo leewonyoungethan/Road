@@ -31,7 +31,8 @@
 // ============================================================
 //  GLITCH COLLECTOR — 버그를 모아 불가능한 스테이지를 깨는 게임
 // ============================================================
-const T = 32, COLS = 30, ROWS = 17, W = COLS * T, H = ROWS * T;
+const T = 32, ROWS = 17, W = 30 * T, H = ROWS * T;
+let COLS = 30, WW = W;
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 const buf = document.createElement('canvas'); buf.width = W; buf.height = H;
@@ -108,7 +109,7 @@ const LEVELS = [
   {
     name: 'overflow.sys', gives: 'overflow', score: 700, charges: { clip: 0, flip: 0 },
     note: '// 사양: 점수는 999를 넘을 수 없음. 게이트는 점수 000일 때만 열림 (= 절대 안 열림 ㅋ)',
-    hints: [[2, 8, '게이트는 점수가 000일 때만 열린다.'], [2, 9, '그런데 점수는 700에서 시작하고 줄일 방법이 없다.'], [2, 6, '코인을 너무 많이 먹었다면 R로 재시작']],
+    hints: [[2, 8, '게이트는 점수가 000일 때만 열린다.'], [2, 9, '체크포인트 패치로 점수가 700이 됐다. 줄일 방법은 없다.'], [2, 6, '코인을 너무 많이 먹었다면 R → 체크포인트']],
     map: [
       '##############################',
       '#.....................D......#',
@@ -179,6 +180,23 @@ const LEVELS = [
   },
 ];
 
+// ---------- 다섯 구역을 하나의 긴 스테이지로 ----------
+const SEC_W = 28;
+const SECTIONS = LEVELS.map((lv, i) => ({ ...lv, col0: 1 + i * SEC_W }));
+const WORLD = Array.from({ length: ROWS }, (_, r) => {
+  let row = '#';
+  SECTIONS.forEach((sec, i) => {
+    let part = sec.map[r].slice(1, 29);
+    if (i > 0) part = part.replace('P', '.');
+    if (i < SECTIONS.length - 1) part = part.replace('E', '.');
+    row += part;
+  });
+  return row + '#';
+});
+COLS = WORLD[0].length; WW = COLS * T;
+const HINTS = SECTIONS.flatMap(sec => (sec.hints || []).map(([x, y, t]) => [sec.col0 + x - 1, y, t]));
+const secOf = tx => Math.max(0, Math.min(SECTIONS.length - 1, Math.floor((tx - 1) / SEC_W)));
+
 // ---------- 입력 ----------
 const keys = {};
 const pressed = {};
@@ -229,35 +247,64 @@ function noise(dur = 0.25, vol = 0.08) {
 // ---------- 상태 ----------
 let mode = 'title';            // title | play | clear | ending
 const store = { get() { try { return +localStorage.getItem('glitch_level') || 0; } catch (e) { return 0; } }, set(v) { try { localStorage.setItem('glitch_level', v); } catch (e) {} } };
-let saved = Math.min(store.get(), LEVELS.length - 1);
-let L, li, grid, player, enemies, coins, orb, exit, score, owned, charges, freezeT, glitchT, shake, deadT, introT, clearT, time;
+let saved = Math.min(store.get(), SECTIONS.length - 1);
+let si, sec, grid, player, enemies, coins, orbs, exit, score, owned, charges, freezeT, glitchT, shake, deadT, introT, clearT, time = 0, cam = 0, cp;
 let msgs = [], logs = [], particles = [];
 
-function ownedAt(i) { const s = new Set(); for (let k = 0; k < i; k++) if (LEVELS[k].gives) s.add(LEVELS[k].gives); return s; }
+function ownedAt(i) { const s = new Set(); for (let k = 0; k < i; k++) if (SECTIONS[k].gives) s.add(SECTIONS[k].gives); return s; }
+function newPlayer(x, y) { return { x, y, w: 20, h: 28, vx: 0, vy: 0, face: 1, gdir: 1, ground: false, coyote: 0, jbuf: 0, flipAnim: 0 }; }
+function spawnPos(i) { return { x: (SECTIONS[i].col0 + 1) * T + 6, y: 14 * T + T - 28 }; }
 
-function loadLevel(i) {
-  li = i; L = LEVELS[i];
-  grid = L.map.map(r => r.split(''));
-  enemies = []; coins = []; orb = null; exit = null;
-  let ps = { x: 2, y: 14 };
+function startGame(i) {
+  grid = WORLD.map(r => r.split(''));
+  enemies = []; coins = []; orbs = []; exit = null;
+  let ps = spawnPos(0);
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
     const c = grid[y][x];
-    if (c === 'P') { ps = { x, y }; grid[y][x] = '.'; }
+    if (c === 'P') { ps = { x: x * T + 6, y: y * T + T - 28 }; grid[y][x] = '.'; }
     else if (c === 'E') { exit = { x: x * T + 4, y: y * T - T + 4, w: T - 8, h: 2 * T - 8 }; grid[y][x] = '.'; }
-    else if (c === 'G') { orb = { x: x * T + 6, y: y * T + 6, w: 20, h: 20, taken: false }; grid[y][x] = '.'; }
+    else if (c === 'G') { orbs.push({ x: x * T + 6, y: y * T + 6, w: 20, h: 20, taken: false, gives: SECTIONS[secOf(x)].gives, s: secOf(x) }); grid[y][x] = '.'; }
     else if (c === 'o') { coins.push({ x: x * T + 8, y: y * T + 8, w: 16, h: 16, taken: false }); grid[y][x] = '.'; }
     else if (c === 'w') { enemies.push({ type: 'w', x: x * T + 3, y: y * T + T - 24, w: 26, h: 24, vx: 70 }); grid[y][x] = '.'; }
     else if (c === 'f') { enemies.push({ type: 'f', x: x * T + 2, y: y * T + 2, x0: x * T + 2, y0: y * T + 2, w: 28, h: 28, ph: 0 }); grid[y][x] = '.'; }
   }
-  player = { x: ps.x * T + 6, y: ps.y * T + T - 28, w: 20, h: 28, vx: 0, vy: 0, face: 1, gdir: 1, ground: false, coyote: 0, jbuf: 0, flipAnim: 0 };
-  score = L.score; owned = ownedAt(i);
+  for (const e of enemies) e.init = { x: e.x, y: e.y, vx: e.vx, ph: e.ph };
+  // 중간 체크포인트부터 시작하면 앞 구역의 아이템은 이미 먹은 걸로
+  for (const c of coins) if (secOf(Math.floor(c.x / T)) < i) c.taken = true;
+  for (const o of orbs) if (o.s < i) o.taken = true;
+  player = newPlayer(i === 0 ? ps.x : spawnPos(i).x, i === 0 ? ps.y : spawnPos(i).y);
+  score = 0; owned = ownedAt(i);
+  freezeT = 0; glitchT = 0.4; shake = 0; deadT = 0; time = 0;
+  msgs = []; particles = []; logs = [];
+  si = -1; enterSection(i);
+  cam = Math.max(0, Math.min(WW - W, player.x + 10 - W / 2));
+}
+
+function enterSection(i) {
+  si = i; sec = SECTIONS[i];
   charges = {};
-  for (const b of ['clip', 'flip', 'freeze']) charges[b] = L.charges[b] !== undefined ? L.charges[b] : Infinity;
-  freezeT = 0; glitchT = 0; shake = 0; deadT = 0; introT = 2.2; time = 0;
-  msgs = []; particles = [];
-  if (i > saved) { saved = i; store.set(i); }
-  log('[LOAD] ' + L.name + ' ... OK');
-  if (L.note) log(L.note, '#6a7f99');
+  for (const b of ['clip', 'flip', 'freeze']) charges[b] = sec.charges[b] !== undefined ? sec.charges[b] : Infinity;
+  if (sec.score !== undefined && (i > 0 || score === 0)) score = sec.score;
+  if (player.gdir < 0) { player.gdir = 1; player.vy *= 0.3; player.flipAnim = 0.25; log('[PATCH] physics.gravity 복구됨', '#f66'); }
+  freezeT = 0; introT = 2.4;
+  if (i > 0) { glitchT = Math.max(glitchT, 0.35); noise(0.25, 0.05); beep(440, 0.1); setTimeout(() => beep(660, 0.12), 90); }
+  if (i > saved) saved = i;
+  store.set(i);
+  log('[CHECKPOINT ' + (i + 1) + '] ' + sec.name + ' 패치 적용 ... OK');
+  if (sec.note) log(sec.note, '#6a7f99');
+  const sp = spawnPos(i);
+  cp = { si: i, x: i === 0 ? player.x : sp.x, y: i === 0 ? player.y : sp.y, score, owned: [...owned], coins: coins.map(c => c.taken), orbs: orbs.map(o => o.taken) };
+}
+
+function respawn() {
+  score = cp.score; owned = new Set(cp.owned);
+  coins.forEach((c, k) => c.taken = cp.coins[k]); orbs.forEach((o, k) => o.taken = cp.orbs[k]);
+  for (const e of enemies) Object.assign(e, e.init);
+  player = newPlayer(cp.x, cp.y);
+  charges = {};
+  for (const b of ['clip', 'flip', 'freeze']) charges[b] = sec.charges[b] !== undefined ? sec.charges[b] : Infinity;
+  freezeT = 0; deadT = 0; particles = []; glitchT = 0.3;
+  cam = Math.max(0, Math.min(WW - W, player.x + 10 - W / 2));
 }
 
 function log(text, color = '#8fa') { logs.push({ text, color, t: 6 }); if (logs.length > 5) logs.shift(); }
@@ -292,8 +339,8 @@ function move(o, dx, dy, withEnemies = true) {
 // ---------- 버그 발동 ----------
 function useBug(b) {
   if (!owned.has(b)) { log('[ERR] 알 수 없는 명령: ' + BUGS[b].en, '#f66'); beep(110, 0.12); return; }
-  if (charges[b] <= 0 && L.charges[b] !== 0) { say('남은 횟수 없음 — R로 재시작', '#f88'); beep(100, 0.15); return; }
-  if (charges[b] <= 0) { say('PATCHED — 이 스테이지에서는 수정된 버그', '#f66'); log('[PATCH] ' + BUGS[b].en + ' 은(는) 이 빌드에서 차단됨', '#f66'); beep(90, 0.2, 'sawtooth'); shake = 0.15; return; }
+  if (charges[b] <= 0 && sec.charges[b] !== 0) { say('남은 횟수 없음 — R: 체크포인트로', '#f88'); beep(100, 0.15); return; }
+  if (charges[b] <= 0) { say('PATCHED — 이 구역에서는 수정된 버그', '#f66'); log('[PATCH] ' + BUGS[b].en + ' 은(는) 이 빌드에서 차단됨', '#f66'); beep(90, 0.2, 'sawtooth'); shake = 0.15; return; }
   let ok = false;
   if (b === 'clip') ok = doClip();
   else if (b === 'flip') { player.gdir *= -1; player.vy *= 0.3; player.flipAnim = 0.25; ok = true; log('[WARN] physics.gravity = ' + (player.gdir > 0 ? '+9.8' : '-9.8'), BUGS.flip.color); beep(300, 0.25, 'triangle', 0.08, player.gdir > 0 ? -200 : 400); }
@@ -308,7 +355,7 @@ function doClip() {
   let cand = null;
   for (let s = 4; s <= 4 * T; s += 2) {
     const nx = p.x + dx * s, ny = p.y + dy * s;
-    if (nx < 0 || ny < 0 || nx + p.w > W || ny + p.h > H) break;
+    if (nx < 0 || ny < 0 || nx + p.w > WW || ny + p.h > H) break;
     if (eachTile(nx, ny, p.w, p.h, c => c === 'X' || (c === 'D' && score !== 0))) break; // 방화벽·게이트는 못 뚫음
     if (!hitsSolid(nx, ny, p.w, p.h)) cand = { x: nx, y: ny };
   }
@@ -355,20 +402,20 @@ function update(dt) {
 
   if (mode === 'title') {
     if (pressed.reset) { saved = 0; store.set(0); beep(200, 0.1); }
-    if (pressed.start || pressed.jump) { mode = 'play'; loadLevel(saved); glitchT = 0.5; noise(0.3); }
+    if (pressed.start || pressed.jump) { mode = 'play'; startGame(saved); glitchT = 0.5; noise(0.3); }
     return;
   }
   if (mode === 'ending') { if (pressed.start || pressed.menu) { mode = 'title'; saved = 0; store.set(0); } return; }
   if (pressed.menu) { mode = 'title'; return; }
   if (mode === 'clear') {
     clearT -= dt;
-    if (clearT <= 0) { if (li + 1 >= LEVELS.length) { mode = 'ending'; store.set(0); glitchT = 1; } else { mode = 'play'; loadLevel(li + 1); glitchT = 0.4; } }
+    if (clearT <= 0) { mode = 'ending'; store.set(0); saved = 0; glitchT = 1; }
     return;
   }
 
   introT = Math.max(0, introT - dt);
-  if (deadT > 0) { deadT -= dt; if (deadT <= 0) loadLevel(li); return; }
-  if (pressed.restart) { loadLevel(li); glitchT = 0.2; return; }
+  if (deadT > 0) { deadT -= dt; if (deadT <= 0) respawn(); return; }
+  if (pressed.restart) { respawn(); return; }
 
   // 버그
   if (pressed.s1) useBug('clip');
@@ -383,10 +430,11 @@ function update(dt) {
         const nx = e.x + e.vx * dt;
         const front = e.vx > 0 ? nx + e.w : nx;
         const floorAhead = solidChar(tileAt(Math.floor(front / T), Math.floor((e.y + e.h + 2) / T)));
-        if (hitsSolid(nx, e.y, e.w, e.h, false) || !floorAhead) e.vx *= -1; else e.x = nx;
+        const spikeAhead = tileAt(Math.floor(front / T), Math.floor((e.y + e.h / 2) / T)) === '^';
+        if (hitsSolid(nx, e.y, e.w, e.h, false) || !floorAhead || spikeAhead) e.vx *= -1; else e.x = nx;
       } else {
         e.ph += dt * (Math.PI * 2 / 2.4);
-        e.y = e.y0 + (1 - Math.cos(e.ph)) / 2 * (L.flyRange || 3) * T;
+        e.y = e.y0 + (1 - Math.cos(e.ph)) / 2 * 3 * T;
       }
     }
   }
@@ -421,9 +469,16 @@ function update(dt) {
   if (deadT > 0) return;
 
   // 아이템
-  if (orb && !orb.taken && overlap(p, orb)) {
-    orb.taken = true; owned.add(L.gives);
-    const b = BUGS[L.gives];
+  // 체크포인트 (화면 전체 높이의 선을 넘으면 발동)
+  const ns = secOf(Math.floor((p.x + p.w / 2) / T));
+  if (ns > si) enterSection(ns);
+  // 카메라
+  const camT = Math.max(0, Math.min(WW - W, p.x + p.w / 2 - W / 2 + p.face * 60));
+  cam += (camT - cam) * Math.min(1, dt * 5);
+
+  for (const orb of orbs) if (!orb.taken && overlap(p, orb)) {
+    orb.taken = true; owned.add(orb.gives);
+    const b = BUGS[orb.gives];
     say('새 버그 획득: ' + b.name + ' (' + b.en + ')', b.color, 3.2);
     say(b.desc, '#cfe', 4.2);
     log('[CRITICAL] 미확인 동작 감지: ' + b.en, b.color);
@@ -432,7 +487,7 @@ function update(dt) {
   }
   for (const c of coins) if (!c.taken && overlap(p, c)) { c.taken = true; addScore(100); beep(988, 0.06, 'square', 0.04); setTimeout(() => beep(1319, 0.09, 'square', 0.04), 60); burst(c.x + 8, c.y + 8, '#ffd23c', 8); }
   if (exit && overlap(p, exit)) {
-    mode = 'clear'; clearT = 1.8; glitchT = 0.5;
+    mode = 'clear'; clearT = 2.4; glitchT = 0.5;
     log('[OK] stage cleared — 이건 버그가 아니라 기능입니다', '#8f8');
     [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.12, 'square', 0.05), i * 90));
   }
@@ -458,7 +513,7 @@ function glowText(text, x, y, font, color, align = 'left', blur = 6) {
 
 // ----- 배경 (데이터 평원 + 서버 랙 + 코드 비) -----
 const HY = H * 0.58;
-const bgLayer = mk(W, H);
+const bgLayer = mk(W, H), skyFar = mk(W, H), skyNear = mk(W, H);
 (function () {
   const b = bgLayer.getContext('2d');
   const gr = b.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#03040b'); gr.addColorStop(0.55, '#0a0c26'); gr.addColorStop(1, '#170a2e');
@@ -467,44 +522,52 @@ const bgLayer = mk(W, H);
     const rg = b.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); b.fillStyle = rg; b.fillRect(0, 0, W, H);
   }
   for (let i = 0; i < 120; i++) { b.fillStyle = 'rgba(200,230,255,' + (0.1 + hash(i, 99) * 0.5) + ')'; b.fillRect(hash(i, 1) * W, hash(i, 2) * HY * 0.7, 1, 1); }
-  for (let layer = 0; layer < 2; layer++) {
-    for (let i = 0; i < 30; i++) {
-      const x = i * 36 + hash(i, 3 + layer) * 30 - 15, h = (layer ? 50 : 90) + hash(i, 4 + layer) * (layer ? 90 : 170), w = 20 + hash(i, 5 + layer) * 22;
-      b.fillStyle = layer ? '#0c0f2a' : '#090b20'; b.fillRect(x, HY - h, w, h);
-      b.fillStyle = layer ? 'rgba(255,43,214,0.25)' : 'rgba(60,240,255,0.18)'; b.fillRect(x, HY - h, w, 1);
-      for (let yy = HY - h + 6; yy < HY - 4; yy += 6) { b.fillStyle = 'rgba(60,240,255,' + (layer ? 0.05 : 0.035) + ')'; b.fillRect(x + 3, yy, w - 6, 2); }
-    }
-  }
   const fg = b.createLinearGradient(0, HY, 0, H); fg.addColorStop(0, '#120a2c'); fg.addColorStop(1, '#05040e'); b.fillStyle = fg; b.fillRect(0, HY, W, H - HY);
-  b.strokeStyle = 'rgba(255,43,214,0.22)'; b.lineWidth = 1;
-  for (let i = -24; i <= 24; i++) { b.beginPath(); b.moveTo(W / 2 + i * 14, HY); b.lineTo(W / 2 + i * 140, H); b.stroke(); }
   b.shadowColor = C.mag; b.shadowBlur = 12; b.fillStyle = 'rgba(255,120,230,0.8)'; b.fillRect(0, HY - 1, W, 2); b.shadowBlur = 0;
+  // 가로로 이어지는(타일링) 서버 랙 스카이라인 두 겹
+  [[skyFar, 0], [skyNear, 1]].forEach(([cv2, layer]) => {
+    const k = cv2.getContext('2d');
+    for (let i = 0; i < 27; i++) {
+      const x = i * (W / 27) + hash(i, 3 + layer) * 14, h = (layer ? 50 : 100) + hash(i, 4 + layer) * (layer ? 100 : 170), w = 20 + hash(i, 5 + layer) * 22;
+      for (const ox of [0, -W]) {
+        k.fillStyle = layer ? '#0c0f2a' : '#090b20'; k.fillRect(x + ox, HY - h, w, h);
+        k.fillStyle = layer ? 'rgba(255,43,214,0.28)' : 'rgba(60,240,255,0.2)'; k.fillRect(x + ox, HY - h, w, 1);
+        for (let yy = HY - h + 6; yy < HY - 4; yy += 6) { k.fillStyle = 'rgba(60,240,255,' + (layer ? 0.05 : 0.035) + ')'; k.fillRect(x + ox + 3, yy, w - 6, 2); }
+        for (let n = 0; n < 3; n++) { k.fillStyle = hash(i, n + 30 + layer) < 0.6 ? 'rgba(60,240,255,0.7)' : 'rgba(255,43,214,0.7)'; k.fillRect(x + ox + 4 + hash(i, n + 40) * (w - 8), HY - h + 6 + hash(i, n + 50) * (h - 12), 2, 2); }
+      }
+    }
+  });
 })();
-const rackLights = Array.from({ length: 80 }, (_, i) => ({ x: hash(i, 7) * W, y: HY - 8 - hash(i, 8) * 200, c: hash(i, 9) < 0.6 ? C.cyan : C.mag, s: 0.6 + hash(i, 10) * 3 }));
 const rain = Array.from({ length: 32 }, (_, i) => ({ x: i * 30 + 12, y: hash(i, 11) * H, v: 18 + hash(i, 12) * 45, ch: Array.from({ length: 12 }, (_, k) => '01ABCDEF#$%&'[Math.floor(hash(i, k + 20) * 12)]) }));
-function drawBG() {
+const wrapDraw = (img, off) => { const o = ((off % W) + W) % W; g.drawImage(img, -o, 0); g.drawImage(img, W - o, 0); };
+function drawBG(scroll = cam) {
   g.drawImage(bgLayer, 0, 0);
-  // 움직이는 지평선 그리드
-  g.strokeStyle = 'rgba(255,43,214,0.18)'; g.lineWidth = 1;
+  wrapDraw(skyFar, scroll * 0.12);
+  g.globalAlpha = 0.5 + 0.5 * Math.sin(time * 2); wrapDraw(skyFar, scroll * 0.12); g.globalAlpha = 1;
+  wrapDraw(skyNear, scroll * 0.25);
+  // 원근 바닥 그리드 (카메라 따라 흐름)
+  g.strokeStyle = 'rgba(255,43,214,0.2)'; g.lineWidth = 1;
+  const sh = (scroll * 0.9) % 140;
+  for (let i = -26; i <= 26; i++) { const bx = W / 2 + i * 140 - sh; g.beginPath(); g.moveTo(W / 2 + (bx - W / 2) * 0.1, HY); g.lineTo(bx, H); g.stroke(); }
   const sc = (time * 0.35) % 1;
   for (let k = 0; k < 10; k++) { const t = (k + sc) / 10, y = HY + t * t * (H - HY); g.globalAlpha = t; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
   g.globalAlpha = 1;
-  for (const l of rackLights) { g.globalAlpha = 0.2 + 0.6 * (0.5 + 0.5 * Math.sin(time * l.s + l.x)); g.fillStyle = l.c; g.fillRect(l.x, l.y, 2, 2); }
-  g.globalAlpha = 1;
   g.font = '11px monospace'; g.textAlign = 'center';
+  const ro = scroll * 0.5;
   for (const r of rain) {
-    const y0 = (r.y + time * r.v) % (H + 160) - 160;
-    for (let k = 0; k < r.ch.length; k++) { g.fillStyle = k === r.ch.length - 1 ? 'rgba(210,255,255,0.28)' : 'rgba(60,240,255,' + (0.01 + k * 0.007) + ')'; g.fillText(r.ch[k], r.x, y0 + k * 13); }
+    const y0 = (r.y + time * r.v) % (H + 160) - 160, x = (((r.x - ro) % W) + W) % W;
+    for (let k = 0; k < r.ch.length; k++) { g.fillStyle = k === r.ch.length - 1 ? 'rgba(210,255,255,0.28)' : 'rgba(60,240,255,' + (0.01 + k * 0.007) + ')'; g.fillText(r.ch[k], x, y0 + k * 13); }
   }
   const f = Math.floor(time * 4);
   for (let i = 0; i < 7; i++) { const s = hash(i, f); g.fillStyle = (i % 2 ? 'rgba(255,43,214,' : 'rgba(60,240,255,') + (s * 0.07) + ')'; g.fillRect(hash(i + 40, f) * W, s * H, 40 + s * 180, 2); }
 }
 
 // ----- 타일 레이어 (스테이지마다 1번만 그림) -----
-const tileLayer = mk(W, H); let tileFor = null;
+let tileLayer = null, tileFor = null;
 function buildTiles() {
   tileFor = grid;
-  const b = tileLayer.getContext('2d'); b.clearRect(0, 0, W, H);
+  if (!tileLayer || tileLayer.width !== WW) tileLayer = mk(WW, H);
+  const b = tileLayer.getContext('2d'); b.clearRect(0, 0, WW, H);
   const solid = (x, y) => { const c = tileAt(x, y); return c === '#' || c === 'X'; };
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
     const c = grid[y][x], px = x * T, py = y * T;
@@ -555,7 +618,8 @@ function buildTiles() {
 }
 
 function drawGates() {
-  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+  const x0 = Math.max(0, Math.floor(cam / T) - 1), x1 = Math.min(COLS - 1, Math.ceil((cam + W) / T));
+  for (let y = 0; y < ROWS; y++) for (let x = x0; x <= x1; x++) {
     if (grid[y][x] !== 'D') continue;
     const px = x * T, py = y * T;
     if (score !== 0) {
@@ -573,7 +637,7 @@ function drawGates() {
 }
 
 function drawHints() {
-  for (const [x, y, t] of L.hints || []) glowText('// ' + t, x * T, y * T + 20, '13px monospace', 'rgba(170,200,255,0.7)', 'left', 4);
+  for (const [x, y, t] of HINTS) if (x * T > cam - 400 && x * T < cam + W) glowText('// ' + t, x * T, y * T + 20, '13px monospace', 'rgba(170,200,255,0.7)', 'left', 4);
 }
 
 const trail = [];
@@ -625,8 +689,8 @@ function drawEntities() {
     g.strokeStyle = 'rgba(120,70,0,0.6)'; g.lineWidth = 1; g.beginPath(); g.ellipse(cx, cy, 5 * sx + 0.5, 5, 0, 0, 7); g.stroke();
   }
   // 버그 조각
-  if (orb && !orb.taken) {
-    const b = BUGS[L.gives], cx = orb.x + 10, cy = orb.y + 10 + Math.sin(time * 3) * 3;
+  for (const orb of orbs) if (!orb.taken) {
+    const b = BUGS[orb.gives], cx = orb.x + 10, cy = orb.y + 10 + Math.sin(time * 3) * 3;
     const rg = g.createRadialGradient(cx, cy, 0, cx, cy, 44); rg.addColorStop(0, 'rgba(255,255,255,0.35)'); rg.addColorStop(0.3, b.color + '55'); rg.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = rg; g.fillRect(cx - 44, cy - 44, 88, 88);
     g.save(); g.translate(cx, cy); g.shadowColor = b.color; g.shadowBlur = 14; g.lineWidth = 2;
@@ -701,9 +765,16 @@ function drawHUD() {
   g.fillStyle = tb; g.fillRect(0, 0, W, 32);
   const tl = g.createLinearGradient(0, 0, W, 0); tl.addColorStop(0, C.mag); tl.addColorStop(0.5, C.cyan); tl.addColorStop(1, C.mag);
   g.shadowColor = C.cyan; g.shadowBlur = 8; g.fillStyle = tl; g.fillRect(0, 31, W, 1.5); g.shadowBlur = 0;
-  neon('STAGE ' + (li + 1) + '/' + LEVELS.length, 12, 22, 'bold 15px monospace', '#fff', 1.5, 'left', 8);
-  glowText(L.name, 128, 22, 'bold 14px monospace', C.cyan, 'left', 8);
-  glowText('R 재시작 · ESC 타이틀', 330, 21, '11px monospace', 'rgba(140,150,200,0.7)', 'left', 0);
+  neon('CP ' + (si + 1) + '/' + SECTIONS.length, 12, 22, 'bold 15px monospace', '#fff', 1.5, 'left', 8);
+  glowText(sec.name, 92, 22, 'bold 14px monospace', C.cyan, 'left', 8);
+  // 진행도 바
+  const bx = 300, bw = 190, pr = Math.max(0, Math.min(1, player.x / (WW - T * 2)));
+  g.fillStyle = 'rgba(60,240,255,0.15)'; g.fillRect(bx, 15, bw, 3);
+  g.shadowColor = C.cyan; g.shadowBlur = 8; g.fillStyle = C.cyan; g.fillRect(bx, 15, bw * pr, 3); g.shadowBlur = 0;
+  SECTIONS.forEach((q, k) => { g.fillStyle = k <= si ? C.mag : '#3a4270'; g.fillRect(bx + bw * (q.col0 * T / (WW - T * 2)) - 1, 11, 2, 11); });
+  g.fillStyle = C.grn; g.fillRect(bx + bw - 2, 11, 3, 11);
+  g.fillStyle = '#fff'; g.fillRect(bx + bw * pr - 2, 12, 4, 9);
+  glowText('R 체크포인트 · ESC 타이틀', 500, 21, '11px monospace', 'rgba(140,150,200,0.7)', 'left', 0);
   const s = String(score).padStart(3, '0');
   const scol = score === 999 ? C.red : score === 0 && grid.some(r => r.includes('D')) ? C.mag : C.yel;
   neon('SCORE ' + s + (score === 999 && !owned.has('overflow') ? ' MAX' : ''), W - 12, 23, 'bold 19px monospace', scol, 2, 'right', 12);
@@ -716,7 +787,7 @@ function drawHUD() {
   for (const b of BUG_ORDER) {
     const B = BUGS[b], has = owned.has(b);
     const ch = b === 'overflow' ? null : charges[b];
-    const patched = has && L.charges[b] === 0, spent = has && !patched && ch === 0;
+    const patched = has && sec.charges[b] === 0, spent = has && !patched && ch === 0;
     const col = !has ? '#2a3050' : patched ? '#a33' : spent ? '#667' : B.color;
     const pg = g.createLinearGradient(0, y, 0, y + sh); pg.addColorStop(0, 'rgba(18,22,52,0.92)'); pg.addColorStop(1, 'rgba(6,8,22,0.92)');
     g.fillStyle = pg; rr(x, y, sw, sh, 8); g.fill();
@@ -759,10 +830,10 @@ function drawHUD() {
     g.globalAlpha = Math.min(1, introT * 1.5);
     const bg = g.createLinearGradient(0, H / 2 - 80, 0, H / 2 + 70); bg.addColorStop(0, 'rgba(3,4,12,0)'); bg.addColorStop(0.25, 'rgba(3,4,12,0.92)'); bg.addColorStop(0.75, 'rgba(3,4,12,0.92)'); bg.addColorStop(1, 'rgba(3,4,12,0)');
     g.fillStyle = bg; g.fillRect(0, H / 2 - 80, W, 150);
-    glowText('STAGE ' + (li + 1), W / 2, H / 2 - 36, 'bold 14px monospace', C.cyan, 'center', 8);
-    neon(L.name, W / 2, H / 2 + 6, 'bold 42px monospace', '#fff', 3, 'center', 16);
+    glowText(si === 0 ? 'START' : 'CHECKPOINT ' + (si + 1) + ' — 패치 적용됨', W / 2, H / 2 - 36, 'bold 14px monospace', C.cyan, 'center', 8);
+    neon(sec.name, W / 2, H / 2 + 6, 'bold 42px monospace', '#fff', 3, 'center', 16);
     glowText('정상 클리어 가능성: 0.00%', W / 2, H / 2 + 34, 'bold 15px monospace', C.red, 'center', 10);
-    glowText(L.note || '', W / 2, H / 2 + 56, '12px monospace', 'rgba(140,160,210,0.8)', 'center', 0);
+    glowText(sec.note || '', W / 2, H / 2 + 56, '12px monospace', 'rgba(140,160,210,0.8)', 'center', 0);
     g.globalAlpha = 1;
   }
   if (mode === 'clear') {
@@ -774,7 +845,7 @@ function drawHUD() {
 }
 
 function drawTitle() {
-  drawBG();
+  drawBG(time * 40);
   g.fillStyle = 'rgba(3,4,12,0.45)'; g.fillRect(0, 0, W, H);
   neon('GLITCH COLLECTOR', W / 2, 168, 'bold 66px monospace', '#fff', 3, 'center', 22);
   glowText('정상적인 방법으로는 절대 깰 수 없는 게임', W / 2, 214, '18px monospace', '#dff6ff', 'center', 8);
@@ -784,13 +855,13 @@ function drawTitle() {
     ['2 · K', '중력 반전'], ['3 · L', '적 멈추기'], ['R  /  ESC', '재시작 / 타이틀'],
   ];
   lines.forEach(([k, v], i) => { glowText(k, W / 2 - 14, 300 + i * 24, '14px monospace', C.cyan, 'right', 8); glowText(v, W / 2 + 14, 300 + i * 24, '14px monospace', '#b8c4e8', 'left', 0); });
-  if (Math.floor(time * 2) % 2 === 0) neon(saved > 0 ? 'ENTER — STAGE ' + (saved + 1) + ' 부터 계속' : 'ENTER / 클릭 — 시작', W / 2, 472, 'bold 19px monospace', C.yel, 1.5, 'center', 12);
+  if (Math.floor(time * 2) % 2 === 0) neon(saved > 0 ? 'ENTER — 체크포인트 ' + (saved + 1) + ' 부터 계속' : 'ENTER / 클릭 — 시작', W / 2, 472, 'bold 19px monospace', C.yel, 1.5, 'center', 12);
   if (saved > 0) glowText('0 키: 처음부터', W / 2, 496, '12px monospace', '#5a6290', 'center', 0);
   glowText('build 0.9.3-unstable', W - 10, H - 10, '11px monospace', '#4a5078', 'right', 0);
 }
 
 function drawEnding() {
-  drawBG();
+  drawBG(time * 40);
   g.fillStyle = 'rgba(3,4,12,0.5)'; g.fillRect(0, 0, W, H);
   neon('ALL BUGS COLLECTED', W / 2, 168, 'bold 48px monospace', C.grn, 3, 'center', 20);
   glowText('당신은 출시 빌드를 완전히 망가뜨렸습니다.', W / 2, 218, '16px monospace', '#dff6ff', 'center', 6);
@@ -813,7 +884,13 @@ function tint(c, col) { c.globalCompositeOperation = 'source-over'; c.drawImage(
 function render() {
   if (mode === 'title') drawTitle();
   else if (mode === 'ending') drawEnding();
-  else { if (tileFor !== grid) buildTiles(); drawBG(); g.drawImage(tileLayer, 0, 0); drawHints(); drawEntities(); drawHUD(); }
+  else {
+    if (tileFor !== grid) buildTiles();
+    const cx = Math.round(cam);
+    drawBG(); g.drawImage(tileLayer, cx, 0, W, H, 0, 0, W, H);
+    g.save(); g.translate(-cx, 0); drawHints(); drawEntities(); g.restore();
+    drawHUD();
+  }
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const sx = shake > 0 ? (Math.random() - 0.5) * 12 * shake / 0.4 : 0, sy = shake > 0 ? (Math.random() - 0.5) * 12 * shake / 0.4 : 0;
@@ -851,7 +928,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // 테스트용 훅
-window.__game = { keys, pressed, step: n => { for (let i = 0; i < n; i++) { update(STEP); for (const k in pressed) pressed[k] = false; } }, get state() { return { mode, li, score, player, charges, owned: [...owned], freezeT, deadT, enemies }; }, loadLevel: i => { mode = 'play'; loadLevel(i); } };
+window.__game = { keys, pressed, step: n => { for (let i = 0; i < n; i++) { update(STEP); for (const k in pressed) pressed[k] = false; } }, get state() { return { mode, si, cam, score, logs, player, charges, owned: [...owned], freezeT, deadT, enemies }; }, startGame: i => { mode = 'play'; startGame(i); } };
 </script>
 </body>
 </html>
