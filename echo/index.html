@@ -19,6 +19,12 @@
   #charge.on { opacity: 1; }
   #charge i { display: block; height: 100%; width: 0; background: #9fe0ff; box-shadow: 0 0 10px #9fe0ff; }
   #charge.hot i { background: #ff8a7a; box-shadow: 0 0 12px #ff6a5a; }
+  #hint { position: fixed; left: 50%; bottom: 52px; transform: translateX(-50%); width: min(92vw, 560px); text-align: center;
+    font-size: 14px; line-height: 1.7; color: rgba(210,236,255,.85); pointer-events: none; opacity: 0; transition: opacity .6s; }
+  #hint.on { opacity: 1; }
+  #hint em { font-style: normal; color: #9fe0ff; }
+  #hint .g { color: #8affb6; } #hint .r { color: #ff8a7a; }
+  body.touch #hint { bottom: auto; top: 46px; }
   .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
     text-align: center; padding: 24px; background: rgba(0,0,0,.82); z-index: 5; transition: opacity .5s; }
   .screen.hidden { opacity: 0; pointer-events: none; }
@@ -46,6 +52,7 @@
 <canvas id="c"></canvas>
 <div id="hud"><span>DEPTH <b id="lvl">1</b></span><span>STONES <b id="stones">3</b> &nbsp; PULSES <b id="pulses">0</b></span></div>
 <div id="charge"><i></i></div>
+<div id="hint"></div>
 
 <div id="touch">
   <div id="stick"><i></i></div>
@@ -146,6 +153,7 @@ const panOf = x => clamp((x - player.x) / 400, -1, 1);
 const volOf = (x, y, base, range) => base * clamp(1 - Math.hypot(x - player.x, y - player.y) / range, 0, 1);
 
 // ---------------------------------------------------------------- level
+let beacons = [];
 let map, MW, MH, level = 1, exit, enemies = [], pulses = [], stones = [], ghosts = [], ripples = [];
 let mem, memCtx; // faint memory of seen walls
 const isWall = (tx, ty) => tx < 0 || ty < 0 || tx >= MW || ty >= MH || map[ty * MW + tx] === 1;
@@ -186,24 +194,35 @@ function genLevel(n) {
   const dist = bfs(1, 1);
   let best = 0, ex = 1, ey = 1;
   for (let y = 1; y < MH; y += 2) for (let x = 1; x < MW; x += 2) { const d = dist[y * MW + x]; if (d > best) { best = d; ex = x; ey = y; } }
-  exit = { tx: ex, ty: ey, x: (ex + 0.5) * TILE, y: (ey + 0.5) * TILE, seenT: -99, known: false, chime: 2 };
+  exit = { tx: ex, ty: ey, x: (ex + 0.5) * TILE, y: (ey + 0.5) * TILE, seenT: -99, known: false, chime: 2, reso: 4 };
 
   // enemies, far from the start
   enemies = [];
-  const count = Math.min(1 + n, 9);
+  diff = difficulty(n);
+  const count = diff.count;
   const cand = [];
-  for (let y = 1; y < MH; y += 2) for (let x = 1; x < MW; x += 2) if (dist[y * MW + x] > 10 && !(x === ex && y === ey)) cand.push([x, y]);
+  for (let y = 1; y < MH; y += 2) for (let x = 1; x < MW; x += 2) if (dist[y * MW + x] > best * diff.far && !(x === ex && y === ey)) cand.push([x, y]);
+  // tutorial: also keep it far in a straight line, so its heartbeat isn't the first thing you hear
+  if (n === 1) { const far = cand.filter(([x, y]) => Math.hypot(x - 1, y - 1) > 12); if (far.length) cand.splice(0, cand.length, ...far); }
   for (let i = 0; i < count && cand.length; i++) {
     const k = Math.floor(Math.random() * cand.length), [tx, ty] = cand.splice(k, 1)[0];
     const [x, y] = center(tx, ty);
     enemies.push({ x, y, state: 'wander', path: [], target: null, wait: rand(0, 2), step: 0, seenT: -99, sx: 0, sy: 0, heardIds: new Set(),
       speedMul: rand(0.92, 1.08) });
   }
-  pulses = []; stones = []; ghosts = []; ripples = [];
+  pulses = []; stones = []; ghosts = []; ripples = []; beacons = [];
   mem = document.createElement('canvas'); mem.width = MW * TILE; mem.height = MH * TILE; memCtx = mem.getContext('2d');
   memCtx.lineCap = 'round';
 }
 
+// depth 1 is a tutorial: one slow, hard-of-hearing enemy far away. Things sharpen from there.
+let diff;
+function difficulty(n) {
+  if (n === 1) return { count: 1, hunt: 60, hear: 0.5, far: 0.55 };
+  if (n === 2) return { count: 2, hunt: 85, hear: 0.75, far: 0.4 };
+  if (n === 3) return { count: 3, hunt: 100, hear: 0.88, far: 0.3 };
+  return { count: Math.min(n, 9), hunt: 112, hear: 0.95, far: 0.25 };
+}
 function bfs(sx, sy) {
   const dist = new Int32Array(MW * MH).fill(-1), q = [sy * MW + sx]; dist[q[0]] = 0;
   for (let i = 0; i < q.length; i++) {
@@ -368,41 +387,74 @@ function placePlayer() {
 }
 let levelSeedMap = null;
 function start() {
-  initAudio(); level = 1; genLevel(level); levelSeedMap = snapshot(); placePlayer();
+  initAudio(); level = 1; resetTut(); genLevel(level); levelSeedMap = snapshot(); placePlayer();
   $('title').classList.add('hidden'); state = 'play'; updateHud();
   setTimeout(() => state === 'play' && emitPulse(player.x, player.y, 260, 'player'), 350);
 }
 function snapshot() { return { map: map.slice(), MW, MH, exit: { ...exit }, enemies: enemies.map(e => ({ x: e.x, y: e.y, speedMul: e.speedMul })) }; }
 function restore(s) {
-  map = s.map.slice(); MW = s.MW; MH = s.MH; exit = { ...s.exit, seenT: -99, known: false, chime: 2 };
+  diff = difficulty(level);
+  map = s.map.slice(); MW = s.MW; MH = s.MH; exit = { ...s.exit, seenT: -99, known: false, chime: 2, reso: 4 };
   enemies = s.enemies.map(e => ({ x: e.x, y: e.y, speedMul: e.speedMul, state: 'wander', path: [], target: null, wait: rand(0, 2), step: 0, seenT: -99, sx: 0, sy: 0, heardIds: new Set() }));
-  pulses = []; stones = []; ghosts = []; ripples = [];
+  pulses = []; stones = []; ghosts = []; ripples = []; beacons = [];
   mem = document.createElement('canvas'); mem.width = MW * TILE; mem.height = MH * TILE; memCtx = mem.getContext('2d'); memCtx.lineCap = 'round';
 }
 function retry() {
+  if (level > 1) tut.t = 99;
   restore(levelSeedMap); placePlayer(); $('dead').classList.add('hidden'); state = 'play'; updateHud();
   setTimeout(() => state === 'play' && emitPulse(player.x, player.y, 260, 'player'), 350);
 }
 function next() {
-  level++; genLevel(level); levelSeedMap = snapshot(); placePlayer();
+  level++; resetTut(); genLevel(level); levelSeedMap = snapshot(); placePlayer();
   $('clear').classList.add('hidden'); state = 'play'; updateHud();
   setTimeout(() => state === 'play' && emitPulse(player.x, player.y, 260, 'player'), 350);
 }
 $('startBtn').onclick = start; $('retryBtn').onclick = retry; $('nextBtn').onclick = next;
 
 function die(e) {
-  player.alive = false; state = 'dead'; flash = 1; shake = 14;
+  player.alive = false; state = 'dead'; $('hint').classList.remove('on'); flash = 1; shake = 14;
   noise(0.9, 0.5, 220); tone(70, 1.2, 0.4, 'sawtooth', 0, 0.4);
   const lines = ['어둠 속에서 무언가가 너의 소리를 기억했다.', '파동은 너를 비추지만, 너를 드러내기도 한다.', '너무 크게 외쳤다.', '숨죽인 발걸음이 더 멀리 간다.'];
   $('deadMsg').textContent = lines[Math.floor(Math.random() * lines.length)];
   setTimeout(() => $('dead').classList.remove('hidden'), 700);
 }
 function win() {
-  state = 'clear';
+  state = 'clear'; $('hint').classList.remove('on');
   tone(523, 0.6, 0.2, 'sine', 0, 1, true); setTimeout(() => tone(784, 0.9, 0.2, 'sine', 0, 1, true), 140);
   $('clearMsg').textContent = `깊이 ${level} 탈출 — 파동 ${player.pulses}회, 돌 ${3 - player.stones}개 사용.` +
     (player.pulses <= 6 ? ' 거의 소리 없이 빠져나왔다.' : '');
   setTimeout(() => $('clear').classList.remove('hidden'), 400);
+}
+// step-by-step hints on depth 1, one reminder on depth 2
+let tut = { step: 0, t: 0, used: 0 };
+function resetTut() { tut = { step: 0, t: 0, used: 0 }; }
+function tutorial(dt) {
+  const el = $('hint'); let msg = '';
+  tut.t += dt;
+  const touch = document.body.classList.contains('touch');
+  if (level === 1) {
+    if (tut.step === 0) {
+      msg = touch ? '<em>PULSE</em>를 길게 눌렀다 떼면 파동이 퍼진다. 오래 누를수록 멀리 보인다.'
+                  : '<em>Space</em>(또는 마우스 왼쪽)를 길게 눌렀다 떼면 파동이 퍼진다. 오래 누를수록 멀리 보인다.';
+      if (player.pulses >= 2) { tut.step = 1; tut.t = 0; }
+    } else if (tut.step === 1) {
+      msg = '<span class="r">빨간 점</span>은 파동이 닿았을 때 적이 있던 자리. 적은 눈이 없다 — 소리가 난 곳으로 온다.';
+      if (tut.t > 6) { tut.step = 2; tut.t = 0; tut.used = player.stones; }
+    } else if (tut.step === 2) {
+      msg = (touch ? '<em>STONE</em>' : '<em>F</em>(또는 마우스 오른쪽)') + '로 돌을 던지면 떨어진 곳에서 소리가 난다. 적을 엉뚱한 곳으로 유인해 보자.';
+      if (player.stones < tut.used || tut.t > 12) { tut.step = 3; tut.t = 0; }
+    } else if (tut.step === 3) {
+      msg = '발밑에 가끔 퍼지는 <span class="g">초록 공명</span>이 출구 방향을 가리킨다. 파동으로 <span class="g">초록 사각형</span>을 찾아라.';
+      if (exit.known) { tut.step = 4; tut.t = 0; }
+    } else if (tut.step === 4) {
+      msg = '출구를 찾았다. 조용히 걸어가자 — 걷기는 소리가 나지 않는다.';
+      if (tut.t > 6) tut.step = 5;
+    }
+  } else if (level === 2 && tut.t < 7) {
+    msg = (touch ? '스틱을 끝까지 밀면' : '<em>Shift</em>를 누르면') + ' 달린다. 빠르고 발밑이 살짝 보이지만, 그 발소리를 듣는 것이 있다.';
+  }
+  if (msg && el.dataset.msg !== msg) { el.innerHTML = msg; el.dataset.msg = msg; }
+  el.classList.toggle('on', !!msg && state === 'play');
 }
 function updateHud() { $('lvl').textContent = level; $('stones').textContent = player.stones; $('pulses').textContent = player.pulses; }
 
@@ -471,7 +523,7 @@ function updateEnemies(dt) {
     if (e.path.length) {
       const [tx, ty] = e.path[0];
       const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy);
-      const sp = (e.state === 'hunt' ? 112 * (e.speedBoost || 1) : 42) * e.speedMul;
+      const sp = (e.state === 'hunt' ? diff.hunt * (e.speedBoost || 1) : 42) * e.speedMul;
       if (d < sp * dt) { e.x = tx; e.y = ty; e.path.shift(); }
       else { e.x += dx / d * sp * dt; e.y += dy / d * sp * dt; }
       if (!e.path.length && e.state === 'hunt') { e.state = 'search'; e.wait = rand(2, 3.5); }
@@ -504,7 +556,7 @@ function updatePulses() {
       if (ring >= d) {
         p.done.add(k);
         if (clear && d <= p.r) { e.seenT = now; e.sx = e.x; e.sy = e.y; ghosts.push({ x: e.x, y: e.y, t0: now }); }
-        if (eff <= loud * 0.95) hear(e, p.x, p.y, loud, p.id);
+        if (eff <= loud * diff.hear) hear(e, p.x, p.y, loud, p.id);
       }
     }
     if (!p.exitDone) {
@@ -542,6 +594,7 @@ function update(dt) {
     if (player.charging) player.charge = Math.min(1, player.charge + dt / CHARGE_TIME);
     player.cool = Math.max(0, player.cool - dt);
     movePlayer(dt);
+    tutorial(dt);
     updateStones(dt);
     updateEnemies(dt);
     if (Math.hypot(player.x - exit.x, player.y - exit.y) < TILE * 0.5) win();
@@ -551,6 +604,17 @@ function update(dt) {
       exit.chime = 3.2;
       const d = Math.hypot(player.x - exit.x, player.y - exit.y);
       if (d < 420) { ripples.push({ x: exit.x, y: exit.y, t0: now, r: 70, col: '120,255,170' }); tone(660, 0.8, volOf(exit.x, exit.y, 0.1, 520), 'sine', panOf(exit.x)); }
+    }
+    // every few seconds the exit resonates: a faint green arc at your feet points its way,
+    // and a soft tone pans toward it. Direction only — never the walls, never the route.
+    exit.reso -= dt;
+    if (exit.reso <= 0) {
+      exit.reso = level === 1 ? 5 : 7.5;
+      const dx = exit.x - player.x, dy = exit.y - player.y, d = Math.hypot(dx, dy);
+      const close = clamp(1 - d / 1600, 0, 1);
+      beacons.push({ t0: now, ang: Math.atan2(dy, dx), a: 0.35 + 0.45 * close });
+      tone(392, 1.6, 0.03 + 0.07 * close, 'sine', clamp(dx / 300, -1, 1), 1, true);
+      tone(588, 1.2, 0.02 + 0.04 * close, 'sine', clamp(dx / 300, -1, 1), 1);
     }
     // heartbeat speeds up when something is near
     let near = 1e9; for (const e of enemies) near = Math.min(near, Math.hypot(e.x - player.x, e.y - player.y));
@@ -638,6 +702,17 @@ function render() {
     ctx.strokeRect(exit.x - s, exit.y - s, s * 2, s * 2);
     ctx.fillStyle = `rgba(120,255,170,${a * 0.5})`;
     ctx.fillRect(exit.x - 3, exit.y - 3, 6, 6);
+  }
+
+  // exit resonance: a green arc around you, opening toward the exit
+  for (let i = beacons.length - 1; i >= 0; i--) {
+    const b = beacons[i], t = (now - b.t0) / 1.8;
+    if (t > 1) { beacons.splice(i, 1); continue; }
+    const r = 26 + 70 * t, a = b.a * Math.sin(Math.PI * Math.min(1, t * 1.6)) * (1 - t);
+    ctx.strokeStyle = `rgba(120,255,170,${a})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(player.x, player.y, r, b.ang - 0.38, b.ang + 0.38); ctx.stroke();
+    ctx.strokeStyle = `rgba(120,255,170,${a * 0.25})`; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.arc(player.x, player.y, r, b.ang - 0.3, b.ang + 0.3); ctx.stroke();
   }
 
   // enemy ghosts: where they WERE when the echo touched them
