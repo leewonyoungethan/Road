@@ -10,7 +10,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>10초 전의 나</title>
-<meta name="claude:search" content="A time-loop co-op puzzle game you play alone: every 10 seconds time rewinds and the moves you just made replay as a ghost echo of yourself. Echoes hold pressure plates to keep doors open, lure guards' gaze, and let the newest you steal the gem and reach the exit. Top-down canvas game with six levels, a purple night palette, glowing numbered echoes and red vision cones.">
+<meta name="claude:search" content="A time-loop co-op puzzle game you play alone: every 10 seconds time rewinds and the moves you just made replay as a ghost echo of yourself. Echoes hold pressure plates to keep doors open, lure guards' gaze, and let the newest you steal the gem and reach the exit. Top-down canvas game with sixteen levels adding keys, body-blockable lasers and patrolling guards, a purple night palette, glowing numbered echoes and red vision cones.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -144,6 +144,10 @@ ul{margin:0;padding-left:18px;color:var(--mute);font-size:14px}
         <li>지금의 내가 걸리면 그대로 미끼 분신으로 남습니다.</li>
         <li>보석을 든 누군가가 출구에 닿으면 성공.</li>
         <li>문이 닫혀 길이 막히면 분신은 기록과 달라집니다 (! 표시).</li>
+        <li>열쇠를 든 채 하늘색 자물쇠 문에 닿으면 그 루프 내내 열려 있어요. 한 명당 열쇠 하나.</li>
+        <li>레이저에 닿으면 멈추지만, 그 몸이 빛을 막아 줍니다. 점이 찍힌 레이저는 같은 색 발판으로 꺼져요.</li>
+        <li>순찰 경비는 점선 경로를 따라 걸으며 걷는 방향을 봅니다.</li>
+        <li>붙잡히면 들고 있던 보석과 열쇠를 그 자리에 떨어뜨립니다.</li>
       </ul>
     </section>
     <section>
@@ -245,7 +249,147 @@ const LEVELS=[
        "#..............a...#",
        "#......#...........#",
        "#.E....#...........#",
-       "####################"],guards:[{dir:180,range:10,half:28,sway:10,period:6}]}
+       "####################"],guards:[{dir:180,range:10,half:28,sway:10,period:6}]},
+ {name:"열쇠",par:2,coach:[{t:"열쇠를 든 채 하늘색 자물쇠 문에 닿으면, 그 문은 이번 루프 내내 열려 있어요",at:[1,1]},{t:"1번이 왼쪽 문을 열어 줍니다. 오른쪽 열쇠로 보석 방을 여세요",at:[18,1]}],hint:"열쇠로 연 문은 닫히지 않습니다. 한 명이 들 수 있는 열쇠는 하나뿐이니, 두 개의 문은 두 명의 내가 나눠서 여세요.",
+  map:["####################",
+       "#k.......S........k#",
+       "#..................#",
+       "#..................#",
+       "#..................#",
+       "#####K######K#######",
+       "#.......#..........#",
+       "#.......#..........#",
+       "#..E....#.....G....#",
+       "#.......#..........#",
+       "#.......#..........#",
+       "#.......#..........#",
+       "####################"],guards:[]},
+ {name:"열쇠와 발판",par:3,hint:"왼쪽 방 열쇠는 노란 문 너머에 있어요. 발판을 지킬 나, 오른쪽 열쇠로 출구 쪽 문을 열 나, 그리고 보석을 가져갈 나.",
+  map:["####################",
+       "#.k....#.....#.....#",
+       "#......A..S.......a#",
+       "#......#.....#.....#",
+       "#......#.....#..k..#",
+       "########.....#######",
+       "#......#.....#.....#",
+       "#..G...K.....K..E..#",
+       "#......#.....#.....#",
+       "#......#.....#.....#",
+       "#......#.....#.....#",
+       "#......#.....#.....#",
+       "####################"],guards:[]},
+ {name:"레이저",par:2,coach:[{t:"1번 나: 레이저에 몸을 던져 빛을 막으세요",at:[4,6]},{t:"빛이 1번에서 끊겼어요. 그 너머로 건너가세요"}],hint:"레이저에 닿은 나는 그 자리에 멈추지만, 몸으로 빛을 막아 줍니다. 막힌 지점 너머는 안전해요.",
+  map:["####################",
+       "#S.......#.........#",
+       "#........#....G....#",
+       "#........#.........#",
+       "#........###.#######",
+       "#..........#.#.....#",
+       ">..................#",
+       "#..................#",
+       "#..................#",
+       "#..................#",
+       "#.E................#",
+       "#..................#",
+       "####################"],guards:[]},
+ {name:"스위치",par:3,hint:"점이 찍힌 레이저는 같은 색 발판이 눌려 있는 동안 꺼집니다. 다른 하나는 몸으로 막아야 해요.",
+  map:["####################",
+       "#S.......#....G....#",
+       "#........#.........#",
+       "#.....a..#.........#",
+       "#........#####.#####",
+       ">..................#",
+       "#..................#",
+       "#..................<",
+       "#..................#",
+       "#####.##############",
+       "#.......E..........#",
+       "#..................#",
+       "####################"],guards:[],lasers:[{},{off:"a"}]},
+ {name:"빛과 시선",par:3,hint:"레이저를 막을 나와 경비의 시선을 끌 나가 따로 필요합니다.",
+  map:["####################",
+       "#S......#..........#",
+       "#.......#....G.....#",
+       "#.......#..........#",
+       "#.......####.#######",
+       "#..................#",
+       "#................g.#",
+       "#..................#",
+       "#######.##v#########",
+       "#..................#",
+       "#..................#",
+       "#...............E..#",
+       "####################"],guards:[{dir:200,range:8,half:30,sway:8,period:5}],lasers:[{}]},
+ {name:"순찰",par:2,coach:[{t:"경비가 길을 따라 움직입니다. 등 뒤로 지나가거나, 미끼를 보내세요"}],hint:"순찰하는 경비는 걷는 방향을 봅니다. 등 뒤를 노리거나, 미끼에게 시선을 묶어 두세요.",
+  map:["####################",
+       "#S....#.......#....#",
+       "#.....#...G...#....#",
+       "#.....####.####....#",
+       "#..................#",
+       "#.g................#",
+       "#..................#",
+       "#..................#",
+       "#..................#",
+       "#..................#",
+       "#..............E...#",
+       "#..................#",
+       "####################"],guards:[{path:[[2,5],[17,5],[17,8],[2,8]],speed:3,range:6,half:35}]},
+ {name:"두 경비",par:3,hint:"서로 반대쪽을 보는 두 경비. 시선 하나에 미끼 하나. 미끼가 붙잡힌 자리 쪽으로 시선이 고정되니, 지나갈 길과 겹치지 않게 미끼를 세우세요.",
+  map:["####################",
+       "#S.......#.........#",
+       "#........#.........#",
+       "#........#.....G...#",
+       "#.#############.####",
+       "#......g...........#",
+       "#............g.....#",
+       "#..................#",
+       "#..................#",
+       "#########.##########",
+       "#........E.........#",
+       "#..................#",
+       "####################"],guards:[{dir:180,range:5.5,half:30,sway:6,period:5},{dir:0,range:5.5,half:30,sway:6,period:6}]},
+ {name:"순찰과 열쇠",par:2,hint:"열쇠는 순찰 경비가 도는 복도 너머에 있어요. 자물쇠 문은 복도 아래.",
+  map:["####################",
+       "#S.......#....k....#",
+       "#........#.........#",
+       "#........#.........#",
+       "#........###.#######",
+       "#.g................#",
+       "#..................#",
+       "#..................#",
+       "#..................#",
+       "#######K############",
+       "#.....G............#",
+       "#........E.........#",
+       "####################"],guards:[{path:[[2,5],[17,5],[17,8],[2,8]],speed:3,range:6,half:35}]},
+ {name:"모두 함께",par:4,hint:"발판, 열쇠, 레이저, 경비. 네 명의 나에게 일을 하나씩 나눠 주세요.",
+  map:["####################",
+       "#S......#....#.....#",
+       "#.......A....#..G..#",
+       "#.......#....#.....#",
+       "#..a....#.k..K.....#",
+       "#.......#....#.....#",
+       "####.###########.###",
+       "#.................g#",
+       ">..................#",
+       "#..................#",
+       "#..................#",
+       "#.E................#",
+       "####################"],guards:[{dir:180,range:10,half:25,sway:5,period:5}],lasers:[{}]},
+ {name:"마지막 금고",par:5,hint:"발판 하나, 열쇠 둘, 순찰 경비 하나. 다섯 명의 내가 10초 안에 모든 걸 맞춰야 합니다.",
+  map:["####################",
+       "#k.....#..G...#k...#",
+       "#......#......#....#",
+       "#......###K####....#",
+       "#..................#",
+       "#................g.#",
+       "#..................#",
+       "###B###########K####",
+       "#.....#.....#......#",
+       "#..S........#...E..#",
+       "#....b#.....#......#",
+       "#.....#.....#......#",
+       "####################"],guards:[{path:[[17,5],[2,5]],speed:3,range:6,half:35}]}
 ];
 const COL=["#ff8a5c","#c77dff","#b8f25a","#5cc8ff","#ff5cae","#ffe14d","#7dffb0","#ffffff"];
 const LIVE="#5ff3e6", KEYC={a:"#ffd166",b:"#5cc8ff",c:"#ff7ad9"};
@@ -263,8 +407,8 @@ function buzz(p){try{navigator.vibrate?.(p)}catch(e){}}
 
 function parse(def){
   const g=def.map.map(r=>r.split("")), h=g.length, w=g[0].length;
-  const o={w,h,g,plates:[],doors:[],guards:[],def};
-  let gi=0;
+  const o={w,h,g,plates:[],doors:[],guards:[],keys:[],kdoors:[],lasers:[],def};
+  let gi=0,li=0;const LD={">":[1,0],"<":[-1,0],"^":[0,-1],"v":[0,1]};
   for(let r=0;r<h;r++)for(let c=0;c<w;c++){
     const ch=g[r][c];
     if(ch==="S"){o.spawn={x:c+.5,y:r+.5};g[r][c]="."}
@@ -272,7 +416,15 @@ function parse(def){
     else if(ch==="G"){o.gem={x:c+.5,y:r+.5};g[r][c]="."}
     else if(/[a-c]/.test(ch)){o.plates.push({c,r,k:ch});g[r][c]="."}
     else if(/[A-C]/.test(ch)){o.doors.push({c,r,k:ch.toLowerCase()})}
-    else if(ch==="g"){const p=def.guards[gi++];o.guards.push({...p,x:c+.5,y:r+.5});g[r][c]="."}
+    else if(ch==="g"){const p=def.guards[gi++];o.guards.push({sway:0,period:4,...p,x:c+.5,y:r+.5});g[r][c]="."}
+    else if(ch==="k"){o.keys.push({x:c+.5,y:r+.5});g[r][c]="."}
+    else if(ch==="K"){o.kdoors.push({c,r})}
+    else if(LD[ch]){o.lasers.push({c,r,dx:LD[ch][0],dy:LD[ch][1],...(def.lasers?.[li++]||{})})}
+  }
+  for(const g of o.guards)if(g.path){
+    g.pts=g.path.map(([c,r])=>[c+.5,r+.5]);g.segs=[];g.len=0;
+    for(let i=1;i<g.pts.length;i++){const d=Math.hypot(g.pts[i][0]-g.pts[i-1][0],g.pts[i][1]-g.pts[i-1][1]);g.segs.push(d);g.len+=d}
+    [g.x,g.y]=g.pts[0];
   }
   return o;
 }
@@ -282,9 +434,11 @@ function newRun(){
   const selves=echoes.map((e,i)=>({x:L.spawn.x,y:L.spawn.y,fx:1,fy:0,i,live:false,caught:false,desync:false}));
   selves.push({x:L.spawn.x,y:L.spawn.y,fx:1,fy:0,i:echoes.length,live:true,caught:false});
   run={tick:0,started:false,selves,gem:{x:L.gem.x,y:L.gem.y,h:-1},open:{},pressed:new Set(),
-    guards:L.guards.map(g=>({...g,face:g.dir*Math.PI/180,lock:-1})),hist:[]};
+    guards:L.guards.map(g=>({...g,face:(g.dir||0)*Math.PI/180,lock:-1})),hist:[],
+    keys:L.keys.map(k=>({x:k.x,y:k.y,h:-1,used:false})),kopen:new Set(),beams:[]};
+  run.guards.forEach(g=>{patrol(g,0);g.face=g.dir*Math.PI/180});
   rec=[];recPath=[];mode="play";rewind=null;
-  computeDoors();
+  computeDoors();lasers();
 }
 function computeDoors(){
   const pr=new Set();
@@ -296,12 +450,15 @@ function computeDoors(){
   run.pressed=pr;run.open=open;
 }
 const doorAt=(c,r)=>L.doors.find(d=>d.c===c&&d.r===r);
-function wallLOS(c,r){const ch=L.g[r]?.[c];if(ch===undefined||ch==="#")return true;const d=/[A-C]/.test(ch)&&doorAt(c,r);return d?!run.open[d.k]:false}
+const isWall=ch=>ch===undefined||ch==="#"||ch===">"||ch==="<"||ch==="^"||ch==="v";
+function wallLOS(c,r){const ch=L.g[r]?.[c];if(isWall(ch))return true;
+  if(ch==="K")return !run.kopen.has(L.kdoors.findIndex(d=>d.c===c&&d.r===r));
+  const d=/[A-C]/.test(ch)&&doorAt(c,r);return d?!run.open[d.k]:false}
 function over(x,y,c,r){const dx=Math.max(c,Math.min(x,c+1))-x,dy=Math.max(r,Math.min(y,r+1))-y;return dx*dx+dy*dy<R*R-1e-6}
 function hits(nx,ny,s){
   for(let r=Math.floor(ny-R);r<=Math.floor(ny+R);r++)for(let c=Math.floor(nx-R);c<=Math.floor(nx+R);c++){
     if(!wallLOS(c,r)||!over(nx,ny,c,r))continue;
-    if(L.g[r][c]!=="#"&&over(s.x,s.y,c,r))continue; // already inside a closing door: let it walk out
+    if(!isWall(L.g[r][c])&&over(s.x,s.y,c,r))continue; // already inside a closing door: let it walk out
     return true;
   }
   return false;
@@ -320,9 +477,36 @@ function los(ax,ay,bx,by){
   return true;
 }
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-function catchSelf(s){
-  s.caught=true;sfx(140,.35,"square",.06);
+function catchSelf(s,how){
+  s.caught=true;s.how=how||"guard";sfx(how==="laser"?220:140,.35,"square",.06);
+  const i=run.selves.indexOf(s);
+  if(run.gem.h===i)run.gem.h=-1;
+  for(const k of run.keys)if(k.h===i){k.h=-1;k.x=s.x;k.y=s.y+.35}
   if(s.live){mode="caught";caughtT=55;buzz([60,40,60])}
+}
+function patrol(g,t){
+  if(!g.pts||g.lock>=0)return;
+  let d=(g.speed*t/60)%(2*g.len),back=d>g.len;if(back)d=2*g.len-d;
+  let i=0;while(i<g.segs.length-1&&d>g.segs[i]){d-=g.segs[i];i++}
+  const a=g.pts[i],b=g.pts[i+1],u=Math.min(1,d/g.segs[i]);
+  g.x=a[0]+(b[0]-a[0])*u;g.y=a[1]+(b[1]-a[1])*u;
+  g.dir=Math.atan2((b[1]-a[1])*(back?-1:1),(b[0]-a[0])*(back?-1:1))*180/Math.PI;
+}
+function lasers(){
+  const S=run.selves;run.beams=[];
+  for(const l of L.lasers){
+    if(l.off&&run.open[l.off]){run.beams.push(null);continue}
+    let c=l.c+l.dx,r=l.r+l.dy;while(!wallLOS(c,r)){c+=l.dx;r+=l.dy}
+    const x0=l.c+.5+l.dx*.5,y0=l.r+.5+l.dy*.5;let x1=c+.5-l.dx*.5,y1=r+.5-l.dy*.5;
+    let hit=null,hd=1e9;
+    S.forEach(s=>{
+      const along=(s.x-x0)*l.dx+(s.y-y0)*l.dy,side=Math.abs((s.x-x0)*l.dy-(s.y-y0)*l.dx);
+      const len=Math.abs(x1-x0)+Math.abs(y1-y0);
+      if(side<R*.85&&along>-R&&along<len+R&&along<hd){hd=along;hit=s}
+    });
+    if(hit){x1=x0+l.dx*Math.max(0,hd-R*.7);y1=y0+l.dy*Math.max(0,hd-R*.7);if(!hit.caught)catchSelf(hit,"laser")}
+    run.beams.push([x0,y0,x1,y1]);
+  }
 }
 function step(){
   const t=run.tick, S=run.selves;
@@ -339,7 +523,17 @@ function step(){
   const gm=run.gem;
   if(gm.h<0){for(const s of S)if(!s.caught&&Math.hypot(s.x-gm.x,s.y-gm.y)<.6){gm.h=S.indexOf(s);sfx(880,.15,"sine");sfx(1320,.2,"sine");break}}
   if(gm.h>=0){gm.x=S[gm.h].x;gm.y=S[gm.h].y}
+  for(const k of run.keys){
+    if(k.used)continue;
+    if(k.h<0){for(const s of S)if(!s.caught&&!run.keys.some(o=>o.h===S.indexOf(s))&&Math.hypot(s.x-k.x,s.y-k.y)<.6){k.h=S.indexOf(s);sfx(1040,.12,"triangle");break}}
+    if(k.h>=0){const s=S[k.h];k.x=s.x;k.y=s.y;
+      L.kdoors.forEach((d,i)=>{if(k.used||run.kopen.has(i))return;
+        const dx=Math.max(d.c,Math.min(s.x,d.c+1))-s.x,dy=Math.max(d.r,Math.min(s.y,d.r+1))-s.y;
+        if(Math.hypot(dx,dy)<R+.12){run.kopen.add(i);k.used=true;k.h=-1;sfx(400,.25,"triangle",.05,800)}})}
+  }
+  lasers();
   for(const g of run.guards){
+    patrol(g,t);
     if(g.lock>=0){const s=S[g.lock];g.face=Math.atan2(s.y-g.y,s.x-g.x)}
     else g.face=g.dir*Math.PI/180+(g.sway*Math.PI/180)*Math.sin(t/(g.period*60)*Math.PI*2);
     const lim=(g.lock>=0?BEAM:g.half*Math.PI/180),seen=[];
@@ -354,7 +548,8 @@ function step(){
     if(g.lock>=0)seen.forEach(([,i])=>catchSelf(S[i]));
     else{seen.sort((a,b)=>a[0]-b[0]);g.lock=seen[0][1];catchSelf(S[g.lock])}
   }
-  const f=new Float32Array(S.length*2+2);S.forEach((s,i)=>{f[2*i]=s.x;f[2*i+1]=s.y});f[S.length*2]=gm.x;f[S.length*2+1]=gm.y;
+  const n=S.length*2,f=new Float32Array(n+2+run.keys.length*2);S.forEach((s,i)=>{f[2*i]=s.x;f[2*i+1]=s.y});f[n]=gm.x;f[n+1]=gm.y;
+  run.keys.forEach((k,i)=>{f[n+2+2*i]=k.used?-9:k.x;f[n+3+2*i]=k.y});
   run.hist.push(f);
   run.tick++;
   if(gm.h>=0&&Math.floor(gm.x)===L.exit.c&&Math.floor(gm.y)===L.exit.r){win();return}
@@ -501,11 +696,31 @@ function draw(now){
   for(const p of L.plates)for(const d of L.doors)if(d.k===p.k){cx.strokeStyle=KEYC[p.k]+"55";cx.beginPath();cx.moveTo((p.c+.5)*ts,(p.r+.5)*ts);cx.lineTo((d.c+.5)*ts,(d.r+.5)*ts);cx.stroke()}
   cx.setLineDash([]);
   // walls
-  for(let r=0;r<L.h;r++)for(let c=0;c<L.w;c++)if(L.g[r][c]==="#"){
+  for(let r=0;r<L.h;r++)for(let c=0;c<L.w;c++)if(isWall(L.g[r][c])){
     cx.fillStyle="#6b4a8a";cx.fillRect(c*ts,r*ts,ts+.5,ts+.5);
-    if(L.g[r+1]?.[c]!=="#"){cx.fillStyle="#4a3163";cx.fillRect(c*ts,(r+.78)*ts,ts+.5,ts*.22)}
-    if(L.g[r-1]?.[c]!=="#"){cx.fillStyle="#9b76c0";cx.fillRect(c*ts,r*ts,ts+.5,ts*.12)}
+    if(!isWall(L.g[r+1]?.[c])){cx.fillStyle="#4a3163";cx.fillRect(c*ts,(r+.78)*ts,ts+.5,ts*.22)}
+    if(!isWall(L.g[r-1]?.[c])){cx.fillStyle="#9b76c0";cx.fillRect(c*ts,r*ts,ts+.5,ts*.12)}
   }
+  // patrol routes
+  cx.setLineDash([6,6]);cx.lineWidth=2;cx.strokeStyle="rgba(255,77,109,.28)";
+  for(const g of L.guards)if(g.pts){cx.beginPath();g.pts.forEach(([x,y],i)=>i?cx.lineTo(x*ts,y*ts):cx.moveTo(x*ts,y*ts));cx.stroke()}
+  cx.setLineDash([]);
+  // key doors
+  L.kdoors.forEach((d,i)=>{
+    if(run.kopen.has(i)){cx.strokeStyle="#9ef0ff66";cx.setLineDash([3,3]);cx.lineWidth=2;cx.strokeRect((d.c+.08)*ts,(d.r+.08)*ts,ts*.84,ts*.84);cx.setLineDash([]);return}
+    cx.fillStyle="#123040";cx.fillRect(d.c*ts,d.r*ts,ts+.5,ts+.5);cx.strokeStyle="#9ef0ff";cx.lineWidth=ts*.07;cx.strokeRect((d.c+.1)*ts,(d.r+.1)*ts,ts*.8,ts*.8);
+    circle(d.c+.5,d.r+.42,.12);cx.fillStyle="#9ef0ff";cx.fill();cx.fillRect((d.c+.45)*ts,(d.r+.45)*ts,ts*.1,ts*.25);
+  });
+  // lasers
+  L.lasers.forEach((l,i)=>{
+    const b=run.beams[i];
+    circle(l.c+.5+l.dx*.35,l.r+.5+l.dy*.35,.2);cx.fillStyle=b?"#ff5a36":"#5a3a3a";cx.fill();
+    if(l.off){circle(l.c+.5,l.r+.5,.09);cx.fillStyle=KEYC[l.off];cx.fill()}
+    if(!b)return;
+    cx.save();cx.shadowColor="#ff5a36";cx.shadowBlur=ts*.5;cx.strokeStyle=`rgba(255,110,70,${.75+.25*Math.sin(t*30+i)})`;cx.lineWidth=ts*.12;
+    cx.beginPath();cx.moveTo(b[0]*ts,b[1]*ts);cx.lineTo(b[2]*ts,b[3]*ts);cx.stroke();
+    cx.strokeStyle="#ffe0d0";cx.lineWidth=ts*.04;cx.stroke();cx.restore();
+  });
   // plates
   L.plates.forEach((p,i)=>{
     const on=run.pressed.has(i),col=KEYC[p.k];
@@ -543,6 +758,12 @@ function draw(now){
   // gem on floor
   const held=run.gem.h>=0&&mode!=="rewind";
   if(!held)gem(gp[0],gp[1]+.05*Math.sin(t*3),t);
+  run.keys.forEach((k,i)=>{
+    let x=k.x,y=k.y,used=k.used;
+    if(mode==="rewind"&&run.hist.length){const f=run.hist[Math.max(0,Math.floor(rewind.i))],n=S.length*2+2+2*i;x=f[n];y=f[n+1];used=x<-1}
+    if(used)return;
+    keyIcon(x,y+(k.h>=0&&mode!=="rewind"?-.95:.05*Math.sin(t*3+1)));
+  });
   // selves
   S.forEach((s,i)=>{
     const [x,y]=pos[i];
@@ -575,6 +796,11 @@ function banner(s,col="#f4ecff",y=ts*1.55){
   cx.fillStyle="#160d20dd";cx.beginPath();cx.roundRect(W/2-w/2,y-ts*.55,w,ts*.85,ts*.4);cx.fill();
   cx.fillStyle=col;cx.textAlign="center";cx.fillText(s,W/2,y);
 }
+function keyIcon(x,y){
+  cx.save();cx.translate(x*ts,y*ts);cx.shadowColor="#9ef0ff";cx.shadowBlur=ts*.5;cx.strokeStyle="#9ef0ff";cx.fillStyle="#9ef0ff";cx.lineWidth=ts*.08;
+  cx.beginPath();cx.arc(-ts*.12,0,ts*.12,0,Math.PI*2);cx.stroke();
+  cx.fillRect(0,-ts*.035,ts*.28,ts*.07);cx.fillRect(ts*.18,0,ts*.06,ts*.12);cx.restore();
+}
 function gem(x,y,t){
   cx.save();cx.translate(x*ts,y*ts);cx.shadowColor="#ffcc4d";cx.shadowBlur=ts*.6;
   const s=ts*.26,sq=Math.cos(t*2.2);
@@ -589,7 +815,8 @@ function hud(){
   const S=run.selves,gs=new Set(run.guards.map(g=>g.lock));
   $("chips").innerHTML=echoes.map((e,i)=>{
     const s=S[i];let st="이동";
-    if(s.caught)st=gs.has(i)?"시선 끄는 중":"붙잡힘";
+    if(s.caught)st=s.how==="laser"?"레이저 막는 중":gs.has(i)?"시선 끄는 중":"붙잡힘";
+    else if(run.keys.some(k=>k.h===i))st="열쇠 운반";
     else if(run.gem.h===i)st="보석 운반";
     else if(L.plates.some(p=>Math.floor(s.x)===p.c&&Math.floor(s.y)===p.r))st="발판";
     else if(run.tick>=e.inputs.length&&run.started)st="대기";
@@ -639,7 +866,7 @@ function start(d){
 addEventListener("visibilitychange",()=>{if(document.hidden){keys.clear();actx?.suspend?.().catch(()=>{})}else if(actx)actx.resume().catch(()=>{})});
 if("serviceWorker" in navigator&&location.protocol==="https:"&&self===top)navigator.serviceWorker.register("sw.js").catch(()=>{});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-window.__loop={get run(){return run},get mode(){return mode},echoes:()=>echoes,load,step,act,keys,endLoop};
+window.__loop={L:()=>L,get run(){return run},get mode(){return mode},echoes:()=>echoes,load,step,act,keys,endLoop};
 }
 </script>
 </body>
