@@ -11,14 +11,19 @@ function resize() {
   dpr = Math.min(2, window.devicePixelRatio || 1);
   cw = innerWidth; ch = innerHeight;
   for (const c of [cv, sh, tex]) { c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr); }
-  if (document.body.classList.contains('touch')) { // keep the corners free for the touch pad
-    scale = Math.min((cw - 2 * 150) / W, (ch - 70) / H, cw / (W + 20));
-    ox = (cw - W * scale) / 2; oy = 58;
+  if (document.body.classList.contains('touch')) { // thumbs float over the wall, so use the whole screen
+    const sa = safeArea(), top = sa.t + 50, side = Math.max(sa.l, sa.r, 10);
+    scale = Math.min((cw - 2 * side) / W, (ch - top - sa.b - 6) / H);
+    ox = (cw - W * scale) / 2; oy = top + (ch - top - sa.b - H * scale) * 0.35;
   } else {
     scale = Math.min(cw / (W + 20), ch / (H + 40));
     ox = (cw - W * scale) / 2; oy = (ch - H * scale) / 2 + Math.min(14, ch * 0.02);
   }
   buildTexture();
+}
+function safeArea() {
+  const cs = getComputedStyle($('safe')), n = (k) => parseFloat(cs[k]) || 0;
+  return { t: n('paddingTop'), r: n('paddingRight'), b: n('paddingBottom'), l: n('paddingLeft') };
 }
 const toWorld = (c) => c.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * ox, dpr * oy);
 const screenToWorld = (px, py) => ({ x: (px - ox) / scale, y: (py - oy) / scale });
@@ -112,10 +117,10 @@ function step(dt) {
     if (r && r0) { p.x = r.x + p.u * r.w; p.y = r.y; }
   }
 
-  const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  const dir = stick && Math.abs(stick.axis) > 0 ? stick.axis : (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
   const target = dir * PLAYER.speed;
   p.vx += (target - p.vx) * Math.min(1, dt * (p.ground ? 16 : 8));
-  if (dir) p.face = dir;
+  if (dir) p.face = Math.sign(dir);
 
   coyote = p.ground ? 0.09 : coyote - dt;
   jumpBuffer -= dt;
@@ -140,7 +145,7 @@ function step(dt) {
     level.ledges.forEach((l, i) => test(l.x, l.x + l.w, l.y, { type: 'ledge', id: i }));
     for (const s of surfaces) test(s.x0, s.x1, s.y, { type: 'shadow', id: s.id });
     if (best) {
-      if (!wasGround && p.vy > 300) { p.squash = 0.3; puff(p.x, best.y, 5); beep(160, 0.08, 'sine', 0.05, 0.7); }
+      if (!wasGround && p.vy > 300) { buzz(p.vy > 700 ? 18 : 8); p.squash = 0.3; puff(p.x, best.y, 5); beep(160, 0.08, 'sine', 0.05, 0.7); }
       p.y = best.y; p.vy = 0; p.ground = best.ref;
       if (best.ref.type === 'shadow') { const r = shadows[best.ref.id]; p.u = (p.x - r.x) / r.w; }
     }
@@ -151,13 +156,13 @@ function step(dt) {
   for (const s of stars) {
     if (!s.got && Math.hypot(s.x - p.x, s.y - (p.y - 15)) < 26) {
       s.got = true; updateStarCount(); puff(s.x, s.y, 12, '#ffd98a');
-      beep(880, 0.1, 'sine', 0.06); setTimeout(() => beep(1320, 0.16, 'sine', 0.05), 80);
+      buzz([20, 40, 20]); beep(880, 0.1, 'sine', 0.06); setTimeout(() => beep(1320, 0.16, 'sine', 0.05), 80);
     }
   }
   const d = door();
   if (p.x + hw > d.x + 8 && p.x - hw < d.x + d.w - 8 && p.y > d.y + 10 && p.y - PLAYER.h < d.y + d.h) win();
 
-  if (p.y > H + 90) { flash = 1; beep(200, 0.35, 'sawtooth', 0.04, 0.3); spawn(); }
+  if (p.y > H + 90) { flash = 1; buzz(60); beep(200, 0.35, 'sawtooth', 0.04, 0.3); spawn(); }
 
   for (const q of particles) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; q.life -= dt; }
   particles = particles.filter((q) => q.life > 0);
@@ -170,6 +175,7 @@ function puff(x, y, n, color = 'rgba(40,30,55,0.8)') {
 }
 
 function win() {
+  buzz([30, 60, 30, 60, 80]);
   mode = 'clear'; clearTimer = 0.9; player.vx = 0;
   const got = stars.filter((s) => s.got).length;
   save.stars[li] = Math.max(save.stars[li] || 0, got);
@@ -244,6 +250,7 @@ function render(time) {
   ctx.globalAlpha = 1;
   drawLight(time);
 
+  drawTouchUI(time);
   if (flash > 0) { ctx.fillStyle = `rgba(10,6,14,${flash * 0.6})`; ctx.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
 }
 
@@ -375,43 +382,158 @@ addEventListener('blur', () => { keys.left = keys.right = keys.jump = false; });
 function moveLight(w) {
   if (light.type === 'lamp') { light.x = w.x - dragging.dx; light.y = w.y - dragging.dy; }
   else {
-    let a = Math.atan2(w.y - light.cy, w.x - light.cx);
+    let a = Math.atan2(w.y - dragging.dy - light.cy, w.x - dragging.dx - light.cx);
     if (a < 0) a += Math.PI * 2;
     if (a < Math.PI) a = w.x > light.cx ? level.light.range[1] : level.light.range[0];
     light.a = a;
   }
   clampLight(level, light);
 }
+
+function buzz(pattern) { try { if (document.body.classList.contains('touch')) navigator.vibrate?.(pattern); } catch { /* not allowed */ } }
+
+// ---- touch: two thumbs.
+//  left thumb  → floating stick anywhere on the left 40%: slide = walk (analog), flick up or tap = jump
+//  right thumb → the light: grab it directly, or drag anywhere else like a trackpad (finger never hides the lamp)
+let stick = null, guide = { moved: false, jumped: false, lit: false };
+const STICK_R = 54, LIGHT_GAIN = 1.5;
+
+function startStick(e) {
+  stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY, t0: performance.now(), axis: 0, travel: 0, armed: true, up: false, hist: [{ t: performance.now(), y: e.clientY }], peak: 0 };
+}
+function moveStick(e) {
+  const k = stick;
+  k.travel = Math.max(k.travel, Math.hypot(e.clientX - k.ox, e.clientY - k.oy));
+  let dx = e.clientX - k.ox;
+  if (Math.abs(dx) > STICK_R) { k.ox += dx - Math.sign(dx) * STICK_R; dx = Math.sign(dx) * STICK_R; } // origin follows the thumb
+  k.x = e.clientX; k.y = e.clientY;
+  const n = dx / STICK_R, dead = 0.16;
+  k.axis = Math.abs(n) < dead ? 0 : Math.sign(n) * (0.35 + 0.65 * (Math.abs(n) - dead) / (1 - dead));
+  if (k.axis) guide.moved = true;
+  // flick up (fast upward motion) → jump; keeping the thumb up holds the jump high
+  const now = performance.now();
+  k.hist.push({ t: now, y: e.clientY });
+  while (k.hist.length > 1 && now - k.hist[0].t > 140) k.hist.shift();
+  if (k.armed && k.hist[0].y - e.clientY > 24) {
+    k.armed = false; k.up = true; k.peak = e.clientY; keys.jump = true; if (mode === 'play') jumpBuffer = 0.12; guide.jumped = true; buzz(5);
+  } else if (!k.armed) {
+    k.peak = Math.min(k.peak, e.clientY);
+    if (e.clientY > k.peak + 12) { k.armed = true; k.up = false; keys.jump = false; k.oy = e.clientY; k.hist = []; }
+  }
+  if (k.armed) k.oy = e.clientY; // vertical origin rides with the thumb, only the flick matters
+}
+function endStick() {
+  const k = stick; stick = null; keys.jump = false;
+  if (k && k.travel < 12 && performance.now() - k.t0 < 220 && mode === 'play') { // quick tap → full jump
+    jumpBuffer = 0.12; keys.jump = true; guide.jumped = true; setTimeout(() => { if (!stick || !stick.up) keys.jump = false; }, 260);
+  }
+}
+
 cv.addEventListener('pointerdown', (e) => {
   if (mode !== 'play') return;
+  const touch = e.pointerType !== 'mouse';
   const w = screenToWorld(e.clientX, e.clientY), L = lightOrigin();
-  const near = Math.hypot(w.x - L.x, w.y - L.y) < 60;
-  if (light.type === 'lamp') {
+  const nearPx = Math.hypot(w.x - L.x, w.y - L.y) * scale;
+  if (touch) {
+    const leftZone = e.clientX < cw * 0.4;
+    if (nearPx > 64 && leftZone) { if (!stick) { startStick(e); cv.setPointerCapture(e.pointerId); } return; }
+    if (dragging) return; // one finger steers the light at a time
+    // direct grab keeps the finger's offset; anywhere else drags relatively (trackpad style)
+    dragging = { id: e.pointerId, sx: e.clientX, sy: e.clientY, L0: { ...L }, gain: nearPx <= 64 ? 1 : LIGHT_GAIN, dx: 0, dy: 0 };
+    guide.lit = true; buzz(6);
+  } else if (light.type === 'lamp') {
     const [x0, y0, x1, y1] = level.light.region;
     const inRegion = w.x > x0 - 40 && w.x < x1 + 40 && w.y > y0 - 40 && w.y < y1 + 40;
-    if (!near && !inRegion) return;
-    dragging = near ? { dx: w.x - L.x, dy: w.y - L.y } : { dx: 0, dy: 0 };
-  } else dragging = { dx: 0, dy: 0 };
+    if (nearPx / scale >= 60 && !inRegion) return;
+    dragging = { id: e.pointerId, ...(nearPx / scale < 60 ? { dx: w.x - L.x, dy: w.y - L.y } : { dx: 0, dy: 0 }) };
+    moveLight(w);
+  } else { dragging = { id: e.pointerId, dx: 0, dy: 0 }; moveLight(w); }
   touchedLight = true;
   cv.setPointerCapture(e.pointerId);
-  moveLight(w);
 });
 cv.addEventListener('pointermove', (e) => {
-  const w = screenToWorld(e.clientX, e.clientY);
-  if (dragging) moveLight(w);
-  else if (mode === 'play') { const L = lightOrigin(); cv.style.cursor = Math.hypot(w.x - L.x, w.y - L.y) < 60 ? 'grab' : 'default'; }
+  if (stick && e.pointerId === stick.id) return moveStick(e);
+  if (dragging && e.pointerId === dragging.id) {
+    if (dragging.L0) { // touch: light origin + finger delta
+      const g = dragging.gain / scale;
+      moveLight({ x: dragging.L0.x + (e.clientX - dragging.sx) * g, y: dragging.L0.y + (e.clientY - dragging.sy) * g });
+    } else moveLight(screenToWorld(e.clientX, e.clientY));
+    return;
+  }
+  if (e.pointerType === 'mouse' && mode === 'play') {
+    const w = screenToWorld(e.clientX, e.clientY), L = lightOrigin();
+    cv.style.cursor = Math.hypot(w.x - L.x, w.y - L.y) < 60 ? 'grab' : 'default';
+  }
 });
-const endDrag = () => { dragging = null; };
-cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+const endPointer = (e) => {
+  if (stick && e.pointerId === stick.id) endStick();
+  if (dragging && e.pointerId === dragging.id) dragging = null;
+};
+cv.addEventListener('pointerup', endPointer); cv.addEventListener('pointercancel', endPointer);
+cv.addEventListener('contextmenu', (e) => e.preventDefault());
+addEventListener('blur', () => { stick = null; dragging = null; });
 
-for (const b of document.querySelectorAll('#pad button')) {
-  const k = b.dataset.k;
-  const on = (e) => { e.preventDefault(); if (k === 'jump' && mode === 'play') jumpBuffer = 0.12; keys[k] = true; b.classList.add('on'); };
-  const off = (e) => { e.preventDefault(); keys[k] = false; b.classList.remove('on'); };
-  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('pointerleave', off);
+function setTouch() {
+  if (document.body.classList.contains('touch')) return;
+  document.body.classList.add('touch'); resize();
 }
-addEventListener('touchstart', () => { if (!document.body.classList.contains('touch')) { document.body.classList.add('touch'); resize(); } }, { passive: true });
+addEventListener('touchstart', setTouch, { passive: true });
 if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+
+function drawTouchUI(time) {
+  if (!document.body.classList.contains('touch') || mode !== 'play') return;
+  ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (stick) {
+    const k = stick, kx = k.ox + Math.max(-STICK_R, Math.min(STICK_R, k.x - k.ox)), ky = k.oy + (k.up ? -STICK_R * 0.6 : 0);
+    ctx.fillStyle = 'rgba(20,14,28,0.28)'; ctx.strokeStyle = 'rgba(255,236,200,0.45)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(k.ox, k.oy, STICK_R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = k.up ? 'rgba(255,207,122,0.85)' : 'rgba(255,240,215,0.7)';
+    ctx.beginPath(); ctx.arc(kx, ky, 24, 0, Math.PI * 2); ctx.fill();
+  }
+  if (dragging && dragging.L0) { // show where the steering finger is, tied to the light it moves
+    const L = lightOrigin(), lx = ox + L.x * scale, ly = oy + L.y * scale, f = pointerPos.get(dragging.id);
+    if (f) {
+      ctx.strokeStyle = 'rgba(255,236,190,0.35)'; ctx.setLineDash([3, 7]); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(lx, ly); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(255,236,190,0.6)'; ctx.beginPath(); ctx.arc(f.x, f.y, 30, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+  // first-run coaching: ghost thumbs on each side until both hands have been used
+  const needLeft = !(guide.moved && guide.jumped), needRight = !guide.lit && !touchedLight;
+  if ((needLeft || needRight) && !save.touchCoached) {
+    const pulse = 0.55 + 0.45 * Math.sin(time / 380), sa = safeArea();
+    ctx.font = '600 13px "Apple SD Gothic Neo","Noto Sans KR",sans-serif'; ctx.textAlign = 'center';
+    const ghost = (x, y, text, dx, dy) => {
+      const o = ((time / 1400) % 1);
+      ctx.globalAlpha = 0.85 * pulse; ctx.fillStyle = 'rgba(20,14,28,0.55)';
+      const ly = ch - sa.b - 34;
+      ctx.beginPath(); ctx.roundRect(x - 96, ly - 17, 192, 26, 13); ctx.fill();
+      ctx.fillStyle = '#fff1d6'; ctx.fillText(text, x, ly + 1);
+      ctx.globalAlpha = 0.7 * (1 - o); ctx.fillStyle = 'rgba(255,240,215,0.9)';
+      ctx.beginPath(); ctx.arc(x + dx * o, y + dy * o, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    };
+    if (needLeft) ghost(sa.l + 110, ch - sa.b - 84, guide.moved ? '위로 튕기거나 톡 = 점프' : '왼손: 밀어서 이동', guide.moved ? 0 : 50, guide.moved ? -40 : 0);
+    if (needRight) ghost(cw - sa.r - 130, ch - sa.b - 84, '오른손: 끌어서 빛 옮기기', -40, -40);
+  } else if (!save.touchCoached && guide.moved && guide.jumped && (guide.lit || touchedLight)) { save.touchCoached = true; persist(); }
+  ctx.restore();
+}
+const pointerPos = new Map();
+addEventListener('pointermove', (e) => pointerPos.set(e.pointerId, { x: e.clientX, y: e.clientY }), true);
+addEventListener('pointerdown', (e) => pointerPos.set(e.pointerId, { x: e.clientX, y: e.clientY }), true);
+addEventListener('pointerup', (e) => pointerPos.delete(e.pointerId), true);
+
+// fullscreen + landscape lock where the browser allows it (Android); quietly ignored elsewhere
+const fsBtn = $('btnFull');
+if (fsBtn && document.fullscreenEnabled) {
+  fsBtn.hidden = false;
+  fsBtn.onclick = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape').catch(() => {}); }
+    } catch { /* refused */ }
+  };
+}
 
 // ---------------------------------------------------------------- menus
 function openSelect() {
@@ -462,6 +584,6 @@ requestAnimationFrame(frame);
 // test hook for automated checks
 window.__shadow = {
   get state() { return { li, mode, player, light, stars, surfaces, ledges: level.ledges }; },
-  loadLevel, keys, jump: () => { jumpBuffer = 0.12; },
+  loadLevel, keys, jump: () => { jumpBuffer = 0.12; }, get stick() { return stick; }, get dragging() { return dragging; },
   setLight: (o) => { Object.assign(light, o); clampLight(level, light); touchedLight = true; },
 };
