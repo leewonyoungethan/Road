@@ -1,7 +1,0 @@
-{
-  "appId": "io.github.leewonyoungethan.tensecondsago",
-  "appName": "10초 전의 나",
-  "webDir": "www",
-  "backgroundColor": "#160d20",
-  "android": { "backgroundColor": "#160d20" }
-}
