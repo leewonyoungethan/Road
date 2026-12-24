@@ -118,7 +118,7 @@ export const LEGS = [
 export const BOSSES = {
   hearse:   { hp: 5000, r: 3.2, name: ['THE HEARSE', '영구차'], sub: ['It has an empty seat for you', '당신을 위한 빈자리가 있다'] },
   undertow: { hp: 18000, r: 3, name: ['THE UNDERTOW', '언더토우'], sub: ['The sea learned to run', '바다가 달리는 법을 배웠다'] },
-  signal:   { hp: 58000, r: 3.6, name: ['THE SIGNAL', '시그널'], sub: ['Please do not adjust your set', '화면을 조정하지 마십시오'] },
+  signal:   { hp: 50000, r: 3.6, name: ['THE SIGNAL', '시그널'], sub: ['Please do not adjust your set', '화면을 조정하지 마십시오'] },
   giant:    { hp: 95000, r: 4, name: ['OLD MILEPOST', '늙은 이정표'], sub: ['It has been walking since the first road', '첫 길이 생긴 날부터 걸어왔다'] },
   night:    { hp: 170000, r: 6, name: ['THE NIGHT', '밤'], sub: ['It has always been the Night', '처음부터 밤이었다'] },
 };

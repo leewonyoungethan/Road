@@ -136,7 +136,7 @@ export class View {
     fx.decal(fx.mix, p.x, p.z, 1.7 + p.y * .1, 3.1 + p.y * .1, [0, 0, 0], .62 / (1 + p.y * .2), PAT.tar, 3, .03);
     const hd = U.uHeadDir.value.set(Math.sin(a + yaw), -.055, -Math.cos(a + yaw)).normalize(); U.uHeadPos.value.set(cp.x + hd.x * 2, cp.y + .9, cp.z + hd.z * 2); const beams = run.weapons.find(w => w.id === 'beams'); U.uHeadCone.value.set(beams?.evo ? .78 : .9, .985); U.uHeadRange.value = 88; const day = 1 - this.dawnS * .55; U.uHeadCol.value.setRGB(2.5 * day, 2.2 * day, 1.75 * day); if (mode === 'dead') U.uHeadCol.value.setScalar(0);
     this.light(0, cp.x - hd.x * 3, cp.y + 5, cp.z - hd.z * 3, 15, .5, .46, .5);
-    if (mode !== 'dead') for (const s of [-1, 1]) { const q = fx.at(p.x + s * .6 + yaw * 2.1, p.z - 2.2, p.y + .78, t2); fx.sprite(fx.add, q, p.brake ? 1.1 : .55, [2, .16, .1], p.brake ? 1 : .55); const h = fx.at(p.x + s * .6, p.z + 2.3, p.y + .68, t2); if (mode === 'menu') { fx.sprite(fx.add, h, .62, [1.4, 1.2, .8], .8); } }
+    if (mode !== 'dead') for (const s of [-1, 1]) { const q = fx.at(p.x + s * .6 - yaw * 2.2, p.z - 2.2, p.y + .78, t2); fx.sprite(fx.add, q, p.brake ? 1.1 : .55, [2, .16, .1], p.brake ? 1 : .55); const h = fx.at(p.x + s * .6, p.z + 2.3, p.y + .68, t2); if (mode === 'menu') { fx.sprite(fx.add, h, .62, [1.4, 1.2, .8], .8); } }
     // the soft pool of the ordinary headlights
     if (mode !== 'dead' && !beams) fx.strip(fx.add, p.x, p.x + p.vx * .1, 1.0, 6, p.z + 2.4, p.z + 34, 6, [1, .85, .6], .07 * day, PAT.cone, 0, .3);
     if (mode !== 'garage') this.weaponsFx(run, dt, real);
@@ -191,7 +191,7 @@ export class View {
   }
   nitroFx(run, dt) {
     const p = run.p, fx = this.fx, R = Math.random; if (p.boosting) { const l = 3.6 + Math.sin(this.t * 60) * .5; for (const s of [-.45, .45]) { const a = { ...fx.at(p.x + s, p.z - 2.2, p.y + .45, t2) }, b = { ...fx.at(p.x + s, p.z - 2.2 - l, p.y + .45, t3) }; fx.line(fx.add, a, b, .5, [.5, 1.1, 2.6], .95, 1.6); fx.sprite(fx.add, a, 1.3, [.6, 1.1, 2.4], .9); } fx.light(p.x, 1, p.z - 4, 16, [.8, 1.7, 3.6], .05); if (dt) for (let i = 0; i < 2; i++) fx.part({ x: (R() - .5) * 30, y: R() * 8 + .5, z: p.z + 30 + R() * 30, life: .4, s0: .035, c: [.8, 1.1, 1.6], a: .6, vz: -90, streak: .06 }); }
-    if (dt) { this.trail.unshift({ x: p.x, z: p.z, y: p.y }); if (this.trail.length > 26) this.trail.pop(); } const T = this.trail, glow = clamp((p.v - 46) / 24, 0, 1.4); if (glow > .02 && T.length > 2) for (const s of [-.72, .72]) for (let i = 0; i < T.length - 1; i++) { const A = { ...fx.at(T[i].x + s, T[i].z - 2.1, T[i].y + .8, t2) }, B = { ...fx.at(T[i + 1].x + s, T[i + 1].z - 2.1, T[i + 1].y + .8, t3) }; fx.line(fx.add, A, B, .07, p.boosting ? [.5, 1, 2.6] : [2.2, .22, .14], (1 - i / T.length) * glow * .8, .4); }
+    if (dt) { this.trail.unshift({ x: p.x - clamp(p.vx * .012, -.4, .4) * 2.1, z: p.z, y: p.y }); if (this.trail.length > 26) this.trail.pop(); } const T = this.trail, glow = clamp((p.v - 46) / 24, 0, 1.4); if (glow > .02 && T.length > 2) for (const s of [-.72, .72]) for (let i = 0; i < T.length - 1; i++) { const A = { ...fx.at(T[i].x + s, T[i].z - 2.1, T[i].y + .8, t2) }, B = { ...fx.at(T[i + 1].x + s, T[i + 1].z - 2.1, T[i + 1].y + .8, t3) }; fx.line(fx.add, A, B, .07, p.boosting ? [.5, 1, 2.6] : [2.2, .22, .14], (1 - i / T.length) * glow * .8, .4); }
     if (p.air || p.slow > 0) { if (dt && p.slow > 0) fx.part({ x: p.x + R() - .5, y: .2, z: p.z - 2, vy: 2, life: .5, s0: .3, s1: .8, c: [.02, .0, .04], a: .9, k: PAT.smoke, add: 0 }); }
   }
   entities(run, dt) {
