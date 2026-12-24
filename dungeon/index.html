@@ -48,6 +48,12 @@ button.gold{background:#5a4718;color:var(--gold)}
 #shop h2{margin:0;font-size:max(20px,2.6cqw);color:#fff}
 #shop .stat{font-size:max(13px,1.35cqw);color:#e6d8b8}
 #shop .stat b{color:var(--gold);font-family:'Jua';font-weight:400}
+#shop .stat.ev{flex-basis:100%;color:#ffd9ea}
+#journal .diary{font-size:max(13px,1.3cqw);line-height:1.7;margin:.8cqw 0 1cqw;padding:.8cqw 1.2cqw;background:rgba(109,19,36,.06);border-left:4px solid #6d1324}
+#journal h2 small{font-size:.5em;color:#8a6a3a;margin-left:.6em}
+#journal .tg{color:#a3356a;font-size:.85em}
+#journal .rc{font-size:max(11px,1.05cqw);color:#5a4934;columns:2;column-gap:2cqw;margin:0 0 1cqw;padding:0;list-style:none}
+#journal .rc li{display:flex;justify-content:space-between;border-bottom:1px dotted #b9a47e;break-inside:avoid}
 .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2cqw;min-height:0}
 .col{background:#1d1824;border-radius:1cqw;padding:1.1cqw;overflow:auto;display:flex;flex-direction:column;gap:.8cqw}
 .col h3{margin:0;font-size:max(15px,1.7cqw);color:#fff}
@@ -118,7 +124,7 @@ button.gold{background:#5a4718;color:var(--gold)}
   </div>
 
   <div id="shop" class="ov hide"><div class="in">
-    <header><h2 id="shopTitle">영업 준비</h2><div class="stat" id="shopStat"></div></header>
+    <header><h2 id="shopTitle">영업 준비</h2><div class="stat" id="shopStat"></div><div class="stat ev" id="shopEvent"></div></header>
     <div class="cols">
       <div class="col"><h3>함정방<span>밟으면 발동 · 내구도가 닳아요</span></h3><ul class="legend" id="trapLegend"></ul><div id="trapSlots"></div></div>
       <div class="col"><h3>부하방<span>용사를 막아 세워요 · 매일 급여</span></h3><ul class="legend" id="minLegend"></ul><div id="minSlots"></div></div>
@@ -183,9 +189,10 @@ const CLASSES = {
   warrior:{name:'전사',hp:70,hpL:12,dmg:6,dmgL:1.5,spd:95,color:'#d9a441'},
   archer:{name:'궁수',hp:52,hpL:8,dmg:4,dmgL:1,spd:110,color:'#63c06e'},
   mage:{name:'마법사',hp:44,hpL:7,dmg:8,dmgL:2,spd:85,color:'#5aa0e6'},
-  paladin:{name:'성기사',hp:92,hpL:14,dmg:5,dmgL:1.3,spd:80,color:'#ece6d6'}
+  paladin:{name:'성기사',hp:92,hpL:14,dmg:5,dmgL:1.3,spd:80,color:'#ece6d6'},
+  rogue:{name:'도적',hp:48,hpL:8,dmg:5,dmgL:1.3,spd:130,color:'#7a5a9a'}
 };
-const NAMES = ['아론','베키','칼','도라','엘린','핀','그레타','하루','이안','미라','토르','루나','세오','다니','레오','유나','바질','코코','제이','솔','라온','모아','태오','비비'];
+const NAMES = ['아론','베키','칼','도라','엘린','핀','그레타','하루','이안','미라','토르','루나','세오','다니','레오','유나','바질','코코','제이','솔','라온','모아','태오','비비','가온','누리','다온','로하','마루','보라','새봄','아라','이든','자몽','찬','하늘','호두','윤슬','제로','키키','파도','한결'];
 const QUOTES = {
   1:['노잼 던전. 뭘 해볼 틈이 없음','입장료 아까움. 비추','보스가 사람 마음을 모름','다신 안 옴'],
   2:['좀 지루했다','긴장감이 없음. 그냥 맞다 끝남','친구한테 추천은 못 하겠다'],
@@ -197,21 +204,142 @@ const Q_QUICK = ['3초컷 당함. 이게 던전임?','들어가자마자 기절�
 const Q_CORR = ['보스 얼굴도 못 보고 함정에 당함','중간에 쓰러져서 보스방 구경도 못 함','함정만 잔뜩, 정작 보스는 못 봄'];
 const Q_EMPTY = '던전이 텅 비어 있어서 심심했다';
 
+/* ---------- variety: traits, daily events, regulars, generated reviews ---------- */
+// Each guest gets a personality. Multipliers tune where their fun comes from (kind passed to addFun).
+const TRAITS = {
+  coward:  {name:'겁쟁이', desc:'겁주기에 약하고, 체력이 낮으면 도망 다녀요', scare:1.6, low:1.2, flee:true},
+  brave:   {name:'강심장', desc:'겁주기는 시큰둥, 치고받는 걸 좋아해요', scare:0.4, hit:2, stun:0.5},
+  thrill:  {name:'스릴 중독', desc:'빈사 상태를 즐기지만 금방 지루해해요', low:1.7, bore:1.5},
+  streamer:{name:'인플루언서', desc:'리뷰가 평판에 두 배로 반영돼요', bore:1.5, weight:2},
+  rich:    {name:'귀족 도련님', desc:'허약하지만 전리품과 팁이 두 배', loot:2, tip:2, hpMul:0.8, fun0:10},
+  veteran: {name:'베테랑', desc:'레벨이 높고 회피를 잘해요', lv:2, dodge:0.25},
+  rookie:  {name:'초보 용사', desc:'뭘 해도 신기해하지만 한 방에 약해요', all:1.3, lv:-1},
+  critic:  {name:'던전 평론가', desc:'별점이 짜고, 리뷰가 평판에 세 배로 반영돼요', weight:3, strict:8}
+};
+const TRAIT_POOL = ['coward','brave','thrill','streamer','rich','veteran','rookie'];
+const EVENTS = {
+  normal:  {name:'평범한 날', desc:'특별한 일 없는 영업일'},
+  festival:{name:'마을 축제', desc:'손님 +2명, 모두 들뜬 기분(시작 재미 +10), 입장료 +2', guests:2, fun0:10, fee:2},
+  critic:  {name:'평론가 방문', desc:'마지막 손님은 던전 평론가. 리뷰가 세 배로 반영돼요', critic:true},
+  rain:    {name:'장마철', desc:'손님 −1명, 다들 축축해서 금방 지루해해요', guests:-1, bore:1.4},
+  school:  {name:'용사 학교 견학', desc:'초보 용사가 우르르. 레벨이 낮아요', traits:['rookie','rookie','rookie','coward'], lv:-1},
+  bounty:  {name:'현상금 주간', desc:'센 용사들이 와요. 레벨 +2, 전리품 ×1.5', lv:2, loot:1.5, traits:['veteran','brave']},
+  moon:    {name:'보름달', desc:'보스 공격력 +25%, 겁주기 효과 ×1.3. 너무 세게 때리지 않게 조심', atk:0.25, scare:1.3},
+  payday:  {name:'월급날', desc:'귀족 손님이 많고 팁이 두 배', traits:['rich','rich','streamer'], tip:2}
+};
+const ev = () => EVENTS[S.event] || EVENTS.normal;
+function rollEvent(){ const keys = Object.keys(EVENTS).filter(k => k!=='normal' && k!==S.event); S.event = S.day<2 ? 'normal' : Math.random()<0.3 ? 'normal' : pick(keys); }
+
+const LOOT = {
+  warrior:['이 빠진 롱소드','땀에 전 가죽 장갑','반쯤 먹은 육포','찌그러진 투구'],
+  archer:['부러진 화살 한 묶음','새 깃털 장식','숲속 지도','활시위 예비분'],
+  mage:['김빠진 마나 물약','낙서 가득한 마법서','별 모양 지팡이 장식','타다 만 주문서'],
+  paladin:['은빛 성표','방패 광택제','기도문 쪽지','성수 한 병'],
+  rogue:['위조 열쇠 꾸러미','연막탄 껍데기','남의 동전 주머니','가짜 수염'],
+  any:['도시락 통','마을 빵집 쿠폰','보스 사인 받으려던 깃펜','엄마가 싸 준 부적','용사 자격증 사본','때 묻은 손수건'],
+  rich:['금박 손수건','가문 문장 반지','향수 한 병','은 숟가락']
+};
+// Korean particle helper: josa('토르','은는') → '토르는'
+function josa(w, pair){ const c = w.charCodeAt(w.length-1); const has = c>=0xAC00 && c<=0xD7A3 && (c-0xAC00)%28!==0; return w + (has ? pair[0] : pair[1]); }
+
+// Review = detail (what happened in this fight) + closer (by stars, often in the guest's own voice).
+const DETAIL_GOOD = {
+  scared:['불기둥에 갇혔을 때 소름 쫙','바닥에서 불이 치솟는데 진짜 죽는 줄','불기둥 쇼 연출 미쳤음'],
+  charged:['보스가 순식간에 눈앞에 나타나서 심장 떨어질 뻔','도망가는데 보스가 날아와서 깜놀','돌진하는 보스 박력 실화'],
+  roared:['포효 소리에 닭살 돋음','보스 포효 들으니 진짜 보스전 느낌','포효 한 방에 다리가 후들'],
+  slamMiss:['내려찍기를 간신히 피했을 때 짜릿','바닥 찍는 거 종이 한 장 차이로 피함','땅이 울릴 때마다 손에 땀'],
+  lowHp:['체력 한 칸으로 버틴 거 실화냐','빨간 체력으로 끝까지 버팀','쓰러지기 직전까지 쫄깃'],
+  healed:['회복 성공했을 때 역전각인 줄','기도가 통했을 때 감동'],
+  blocked:['방패로 막을 때 손맛 최고','보스 공격을 정면으로 막아냄'],
+  dodged:['구르기로 피한 거 내가 봐도 멋짐','회피 타이밍 완벽했음'],
+  blink:['점멸로 빠져나온 순간 짜릿','순간이동으로 피했을 때 천재인 줄'],
+  leap:['도약 베기 꽂혔을 때 쾌감','점프 공격 한 방 제대로 먹임'],
+  sneak:['뒤로 돌아 기습할 때 스릴','그림자처럼 숨어서 찔렀음'],
+  trap:['함정 연출도 은근 쫄깃','입구 함정부터 긴장감 있음'],
+  minion:['부하 몬스터들도 귀여움','중간 몬스터들 손맛 좋음'],
+  hitBoss:['보스한테 몇 대 꽂아서 뿌듯','내 공격이 먹힐 때 기분 좋음']
+};
+const DETAIL_BAD = {
+  corr:['보스 얼굴도 못 보고 쓰러짐','함정만 잔뜩, 정작 보스는 구경도 못 함','복도에서 끝남. 보스방 어디임?'],
+  quick:['들어가자마자 끝남','3초컷 당함. 이게 던전임?','눈 깜빡하니 기절해 있었음'],
+  oneshot:['한 방에 날아감. 밸런스 실화?','체력 멀쩡했는데 한 방에 끝','손쓸 틈도 없이 원콤'],
+  bored:['중간에 하품 나왔다','보스가 멍때리는 시간이 길었음','아무 일도 안 일어나는 시간이 너무 김'],
+  empty:['던전이 텅 비어 있어서 심심','함정도 몬스터도 없음. 그냥 복도'],
+  scared:['불기둥은 그냥 연출이던데','겁주기만 하고 별거 없음'],
+  generic:['긴장감이 하나도 없음','그냥 맞다가 끝남','보스가 사람 마음을 모름']
+};
+const CLOSER = {
+  5:['★5 박고 감','인생 던전 등극','친구들 다 데려온다','다음 주에 또 옴'],
+  4:['또 올 듯','다음엔 이긴다','추천함','꽤 괜찮은 던전'],
+  3:['그럭저럭','무난했음','나쁘진 않은데 아쉬움','한 번쯤은 괜찮음'],
+  2:['좀 아쉬움','재방문은 고민해 볼게','입장료가 살짝 아까움'],
+  1:['비추','환불 원함','다신 안 옴','입장료 돌려줘']
+};
+const TRAIT_CLOSER = {
+  coward:  ['무서웠지만 재밌었어!','너무 무서워서 울었어… (나쁜 의미)'],
+  brave:   ['감히 나를 쫄게 하다니, 인정','하나도 안 무섭던데?'],
+  thrill:  ['이 맛에 던전 다닌다','더 아슬아슬하게 해 줘'],
+  streamer:['방송 반응 폭발! 구독 좋아요!','방송 각이 안 나옴. 시청자 다 나감'],
+  rich:    ['아버님께 말씀드려 투자하겠소','내 돈이 아깝군'],
+  veteran: ['베테랑인 나도 땀났다','베테랑에겐 시시하군'],
+  rookie:  ['첫 던전이었는데 최고!','용사 그만둘까…'],
+  critic:  ['연출과 긴장감의 균형이 인상적','보스의 접대 철학이 부재']
+};
+function makeQuote(h, stars, where){
+  const E = h.ev, good = stars>=4, bad = stars<=2;
+  const all = [...E].filter(k => DETAIL_GOOD[k]), special = all.filter(k => !['hitBoss','trap','minion'].includes(k)); // prefer what made this fight unusual
+  const keys = special.length && Math.random()<0.85 ? special : all;
+  let det;
+  if (where!=='arena') det = pick(DETAIL_BAD.corr);
+  else if (bad) { const bk = ['quick','oneshot','bored','empty','scared'].filter(k=>E.has(k)); det = pick(DETAIL_BAD[bk.length ? pick(bk) : 'generic']); }
+  else det = keys.length ? pick(DETAIL_GOOD[pick(keys)]) : pick(DETAIL_GOOD.hitBoss);
+  let close = pick(CLOSER[stars]);
+  if (h.trait && TRAIT_CLOSER[h.trait] && Math.random()<0.65) close = TRAIT_CLOSER[h.trait][stars>=3?0:1];
+  if (h.trait==='critic') close = `평점 ★${stars}. ${close}`;
+  if (h.regular) close = stars>=4 ? `${h.regular.visits+1}번째 방문인데 역시 여기지!` : stars<=2 ? '예전 같지 않네… 실망' : close;
+  return `${det}. ${close}`;
+}
+
+// Night diary written by the boss: different every night, built from what actually happened.
+function bossDiary(lost){
+  const g = stats.guests, avg = g.length ? g.reduce((a,x)=>a+x.stars,0)/g.length : 0;
+  const lines = [];
+  lines.push(pick(avg>=4.5 ? ['오늘은 완벽한 접대였다.','손님들 표정만 봐도 배가 불렀다.','이게 바로 보스의 품격이다.']
+    : avg>=3.5 ? ['꽤 괜찮은 하루였다.','손님 대부분이 웃으며 실려 나갔다.','오늘 정도면 합격점이다.']
+    : avg>=2.5 ? ['그럭저럭한 하루.','반응이 미지근했다. 뭔가 부족하다.','칭찬도 욕도 애매한 하루였다.']
+    : ['최악의 하루였다.','손님들이 하품을 하며 실려 나갔다.','이대로면 던전 문 닫는다.']));
+  const bestG = g.slice().sort((a,b)=>b.stars-a.stars)[0], worstG = g.slice().sort((a,b)=>a.stars-b.stars)[0];
+  if (bestG && bestG.stars>=4) lines.push(`특히 ${josa(bestG.name,'은는')} ${pick(['끝까지 눈을 반짝였다','쓰러지면서도 웃고 있었다','나가면서 엄지를 들어 보였다'])}.`);
+  if (worstG && worstG!==bestG && worstG.stars<=2) lines.push(`${josa(worstG.name,'은는')} ${pick(['한숨을 쉬며 실려 갔다','리뷰를 아주 길게 쓰는 것 같았다','다신 안 온다고 중얼거렸다'])}.`);
+  if (g.some(x=>x.regular)) lines.push(pick(['단골손님 얼굴을 보니 반가웠다.','낯익은 얼굴이 또 왔다. 기억해 줘서 고맙다.']));
+  lines.push(lost>150 ? pick(['온몸이 욱신거린다. 내일은 물약부터 사야겠다.','뿔 한쪽이 시큰하다. 너무 봐줬나.']) : lost<40 && g.length ? pick(['몸은 멀쩡한데… 너무 세게 한 건 아닐까.','하나도 안 아팠다. 손님들도 그랬겠지.']) : pick(['적당히 맞고 적당히 때렸다.','오늘도 무사히 영업 종료.']));
+  const downs = stats.downs || {};
+  if (downs.slime) lines.push(`슬라임이 오늘 ${downs.slime}번 기절했다. 그래도 웃고 있다.`);
+  if (downs.goblin && Math.random()<.7) lines.push(pick(['고블린이 전리품을 슬쩍 주머니에 넣는 걸 봤다. 모른 척했다.','고블린이 오늘따라 의욕이 넘쳤다.']));
+  if (downs.skel && Math.random()<.7) lines.push(pick(['해골 기사가 급여 인상을 요구하는 눈빛이다.','해골 기사가 뼈 한 조각을 잃어버렸다고 투덜댄다.']));
+  const eLine = {festival:'축제 폭죽 소리가 던전까지 들렸다.', critic:'평론가가 수첩에 뭔가를 잔뜩 적어 갔다. 떨린다.', rain:'천장에서 물이 샌다. 함정이 녹슬까 걱정이다.', school:'꼬마 용사들이 줄 서서 견학 왔다. 귀여웠다.', bounty:'현상금 사냥꾼들 눈빛이 매서웠다.', moon:'보름달 아래 힘이 넘쳤다. 조절하느라 혼났다.', payday:'오늘은 팁 냄새가 났다.'}[S.event];
+  if (eLine) lines.push(eLine);
+  return lines.join(' ');
+}
+const RANKS = [[0,'파리 날리는 동굴'],[1.8,'동네 던전'],[2.8,'소문난 던전'],[3.6,'맛집 던전'],[4.4,'전설의 던전']];
+const rankName = r => RANKS.filter(([t]) => r>=t).pop()[1];
+
 /* ---------- state ---------- */
 let S, best = 0, sfxOn = true;
 try { best = +localStorage.getItem('bossDungeonBest') || 0; } catch(e) {}
 function newState(){
   return { day:1, gold:160, reviews:[3,3,3], boss:{maxHp:400,hp:400,hpLv:0,atkLv:0},
     traps:[{type:'spike',dur:8},null,null], minions:[{type:'slime'},null,null],
-    flyers:0, totalGuests:0, feed:[], phase:'title' };
+    flyers:0, totalGuests:0, feed:[], regulars:[], event:'normal', phase:'title' };
 }
 S = newState();
 const rep = () => S.reviews.reduce((a,b)=>a+b,0)/S.reviews.length;
-const atkMul = () => 1 + 0.15*S.boss.atkLv;
-const guestsTomorrow = () => clamp(1 + Math.floor(rep()) + Math.floor((S.day-1)/3) + S.flyers - (rep()<1.6?1:0), 1, 12);
-const entryFee = () => 4 + Math.round(rep()*2);
+const atkMul = () => 1 + 0.15*S.boss.atkLv + (ev().atk||0);
+const guestsTomorrow = () => clamp(1 + Math.floor(rep()) + Math.floor((S.day-1)/3) + S.flyers + (ev().guests||0) - (rep()<1.6?1:0), 1, 12);
+const entryFee = () => 4 + Math.round(rep()*2) + (ev().fee||0);
 
 /* runtime (per day) */
+let usedNames = new Set(), usedRegs = new Set();
 let heroes = [], schedule = [], spawnT = 0, arenaHero = null, arenaCool = 0, dayMin = [], dayEndT = -1;
 let projs = [], aoes = [], parts = [], floats = [], rocks = [], scares = [], stats = null, shake = 0, time = 0, paused = false, hitStop = 0;
 const boss = {x:1050,y:390,r:36,face:Math.PI,vx:0,vy:0,state:'idle',t:0,lightCd:0,heavyCd:0,dashCd:0,roarCd:0,chargeCd:0,scareCd:0,iframe:0,flash:0,swing:0,dashDx:0,dashDy:0,roarT:0,bob:0,trail:[],readyFx:{}};
@@ -285,6 +413,7 @@ const HEADS = {
   warrior:['............','............','...oooooo...','..owwwwwmo..','.owwwwwwwmo.','.ommmmmmmmo.','.osssskskso.','.ossssssSso.','..oSSSSSSo..'],
   archer: ['............','....oooo....','...oggggo...','..oggggggo..','.oggggggGgo.','.ogGGGGGGgo.','.oGssskskGo.','.oGssssssGo.','..oSSSSSSo..'],
   mage:   ['........o...','.......oho..','......ohho..','.....ohhho..','....ohhyhho.','ohhhhhhhhhho','.osssskskso.','.ossssssSso.','..oSSSSSSo..'],
+  rogue:  ['............','....oooo....','...oggggo...','..oggggggo..','.oggggggGgo.','.ogGGGGGGgo.','.oGkwkkwkGo.','.oGssssssGo.','..oSSSSSSo..'],
   paladin:['............','............','...oooooo...','..owwywwmo..','.owwwywwwmo.','.ommmmmmmmo.','.osssskskso.','.ossssssSso.','..oSSSSSSo..']
 };
 const BODY = [
@@ -295,7 +424,8 @@ const HPAL = {
   warrior:{w:'#dfe4ec',m:'#9aa4b8',a:'#d98c3a',A:'#a8642a',b:'#5a3a22'},
   archer: {g:'#3f8f4a',G:'#2f6b38',a:'#63c06e',A:'#3f8f4a',b:'#8a5a2b'},
   mage:   {h:'#2c4f8a',y:'#ffe25a',a:'#5a8fe0',A:'#3a63b0',b:'#ffe25a'},
-  paladin:{w:'#eef1f6',m:'#a9b2c4',y:'#d9b54a',a:'#ece6d6',A:'#b9b2a0',b:'#d9b54a'}
+  paladin:{w:'#eef1f6',m:'#a9b2c4',y:'#d9b54a',a:'#ece6d6',A:'#b9b2a0',b:'#d9b54a'},
+  rogue:  {g:'#5b3d7a',G:'#3e2756',w:'#ffffff',a:'#4a4a5e',A:'#33334a',b:'#8a5a2b'}
 };
 const HCOMMON = {o:'#241a1f',s:'#f2c9a0',S:'#d9a47a',k:'#20161a',n:'#4a3426'};
 const HSPR = {};
@@ -391,23 +521,39 @@ function float(x,y,text,color='#fff',size=20,life=1){ floats.push({x,y,text,colo
 function burst(x,y,color,n=10,spd=160,size=4,grav=0){ for (let i=0;i<n;i++){ const a=rand(0,7), s=rand(spd*.3,spd); parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(.35,.8),t:0,color,size:rand(size*.6,size),grav}); } }
 function coins(x,y,n){ for (let i=0;i<n;i++) parts.push({x,y,vx:rand(-120,120),vy:rand(-260,-120),life:1.1,t:0,color:'#ffd34d',size:5,grav:520,coin:true}); }
 function say(h,text,t=1.8){ h.say = {text,t}; }
-function addFun(h,v,show=true){ if (!h || h.dead) return; h.fun = clamp(h.fun+v,0,100); if (show && Math.abs(v)>=3) float(h.x+rand(-10,10),h.y-46,(v>0?'재미 +':'재미 ')+Math.round(v), v>0?'#ff8fc0':'#9aa0b5',15,0.9); }
+function addFun(h,v,show=true,kind){ if (!h || h.dead) return; const T = h.T||{};
+  if (v>0) { v *= T.all||1; if (kind) v *= (T[kind]||1)*(kind==='scare' ? ev().scare||1 : 1); } else if (kind==='bore') v *= (T.bore||1)*(ev().bore||1);
+  h.fun = clamp(h.fun+v,0,100); if (show && Math.abs(v)>=3) float(h.x+rand(-10,10),h.y-46,(v>0?'재미 +':'재미 ')+Math.round(v), v>0?'#ff8fc0':'#9aa0b5',15,0.9); }
 
 /* ---------- day setup ---------- */
 function makeHero(){
-  const pool = ['warrior','archer','warrior','archer']; if (S.day>=2) pool.push('mage','mage'); if (S.day>=4) pool.push('paladin','paladin');
-  const cls = pick(pool), C = CLASSES[cls];
-  const lv = clamp(1 + Math.floor((S.day-1)/2) + ri(0,1) + (rep()>4.2?1:0), 1, 20);
-  const maxHp = Math.round(C.hp + C.hpL*(lv-1));
-  return { cls, C, lv, name:pick(NAMES), hp:maxHp, maxHp, dmg:C.dmg + C.dmgL*(lv-1), x:CORR.x0-20, y:PATH_Y+rand(-6,6),
-    r:16, fun:25, mode:'corr', trapDone:[false,false,false], met:0, fightM:-1, atkT:0, swing:0, flash:0, say:null, burn:null,
-    state:'move', t:0, cd:rand(.6,1.2), face:0, arenaT:0, since:0, healed:false, alt:0, stun:0, scared:0, dvx:0, dvy:0, strafe:Math.random()<.5?1:-1, dead:false, deadT:0, walk:0 };
+  const E = ev(), pool = ['warrior','archer','warrior','archer'];
+  if (S.day>=2) pool.push('mage','mage'); if (S.day>=4) pool.push('paladin','paladin'); if (S.day>=5) pool.push('rogue','rogue');
+  let cls = pick(pool), trait = null, regular = null, name;
+  const avail = S.regulars.filter(r => !usedRegs.has(r.name));
+  if (avail.length && Math.random()<0.3) { regular = pick(avail); usedRegs.add(regular.name); cls = regular.cls; name = regular.name; trait = regular.trait; }
+  else {
+    const free = NAMES.filter(n => !usedNames.has(n) && !S.regulars.some(r => r.name===n)); name = pick(free.length ? free : NAMES);
+    if (Math.random() < (S.day<2 ? 0.5 : 0.8)) trait = E.traits && Math.random()<.6 ? pick(E.traits) : pick(TRAIT_POOL);
+  }
+  usedNames.add(name);
+  const T = trait ? TRAITS[trait] : {}, C = CLASSES[cls];
+  let lv = regular ? regular.lv+1 : 1 + Math.floor((S.day-1)/2) + ri(0,1) + (rep()>4.2?1:0);
+  lv = clamp(lv + (regular ? 0 : (T.lv||0)) + (E.lv||0), 1, 20);
+  const maxHp = Math.round((C.hp + C.hpL*(lv-1))*(T.hpMul||1));
+  return { cls, C, lv, name, trait, T, regular, hp:maxHp, maxHp, dmg:C.dmg + C.dmgL*(lv-1), x:CORR.x0-20, y:PATH_Y+rand(-6,6),
+    r:16, fun:25 + (T.fun0||0) + (E.fun0||0) + (regular?8:0), mode:'corr', trapDone:[false,false,false], met:0, fightM:-1, atkT:0, swing:0, flash:0, say:null, burn:null,
+    state:'move', t:0, cd:rand(.6,1.2), face:0, arenaT:0, since:0, healed:false, alt:0, stun:0, scared:0, dvx:0, dvy:0, strafe:Math.random()<.5?1:-1, dead:false, deadT:0, walk:0,
+    ev:new Set(), lowT:0, boreT:0, leapCd:rand(1,3), rollCd:0, blinkCd:rand(1,2), guardCd:rand(1,3), vanish:0, smoked:false };
 }
+function makeCritic(h){ h.trait = 'critic'; h.T = TRAITS.critic; h.regular = null; h.lv = clamp(h.lv+1,1,20); }
 function startDay(){
   heroes = []; projs = []; aoes = []; parts = []; floats = []; rocks = []; scares = []; arenaHero = null; arenaCool = 0; dayEndT = -1;
-  const n = guestsTomorrow(); schedule = Array.from({length:n}, makeHero); spawnT = 0.3;
+  usedNames = new Set(); usedRegs = new Set();
+  const n = guestsTomorrow(); schedule = Array.from({length:n}, () => makeHero()); spawnT = 0.3;
+  if (ev().critic && schedule.length) makeCritic(schedule[schedule.length-1]);
   dayMin = S.minions.map((m,i) => m ? {type:m.type, M:MINIONS[m.type], hp:MINIONS[m.type].hp, x:MIN_X[i], y:PATH_Y, down:false, atkT:0.8, swing:0, flash:0} : null);
-  stats = { guests:[], fee:0, loot:0, tips:0, repBefore:rep(), total:n, bossHpStart:S.boss.hp, notes:[] };
+  stats = { guests:[], fee:0, loot:0, tips:0, repBefore:rep(), total:n, bossHpStart:S.boss.hp, notes:[], downs:{} };
   S.flyers = 0;
   Object.assign(boss,{x:1050,y:PATH_Y+70,state:'idle',vx:0,vy:0,lightCd:0,heavyCd:0,dashCd:0,roarCd:0,chargeCd:0,scareCd:0,iframe:0,flash:0,trail:[]});
   S.phase = 'day'; show(null); setTouch(true);
@@ -416,32 +562,42 @@ function startDay(){
 /* ---------- damage ---------- */
 function hurtHero(h, d, src){
   if (h.dead) return false;
-  if (h.mode==='arena' && h.state==='dodge') { float(h.x,h.y-30,'회피!','#cfe8ff',16); addFun(h,3); h.since=0; return false; }
+  if (h.mode==='arena' && h.state==='dodge') { float(h.x,h.y-30,'회피!','#cfe8ff',16); addFun(h,3); h.since=0; h.ev.add('dodged'); return false; }
+  if (h.mode==='arena' && src==='boss' && h.vanish>0) { float(h.x,h.y-30,'빗나감!','#cfc2e8',16); h.since=0; return false; }
+  if (h.mode==='arena' && src==='boss' && h.state==='guard') { float(h.x,h.y-30,'막힘!','#cfe8ff',18); tone(1200,0.08,'square',0.06,-400); burst(h.x+Math.cos(h.face)*14,h.y,'#ffffff',6,160,4); addFun(h,2,false,'hit'); h.since=0; h.ev.add('blocked'); return false; }
   const before = h.hp/h.maxHp; d = Math.round(d);
   h.hp -= d; h.flash = 0.15; h.since = 0; float(h.x+rand(-8,8),h.y-28,'-'+d,'#ffe3a1',18,0.8); burst(h.x,h.y,'#ffe3a1',6,140,3);
   if (h.state==='heal') { h.state='move'; h.healed=true; say(h,'치유가 끊겼다!'); }
   if (h.hp<=0) {
-    if (before>0.6 && src==='boss') { addFun(h,-14); say(h,'한 방에?!'); }
+    if (before>0.6 && src==='boss') { addFun(h,-14*((h.T||{}).all||1)); say(h,'한 방에?!'); h.ev.add('oneshot'); }
     faint(h); return true;
   }
-  addFun(h, h.mode==='arena' ? 0.5 : 0, false);
+  addFun(h, h.mode==='arena' ? 0.5 : 0, false, 'hit');
   if (h.hp/h.maxHp<0.3 && before>=0.3) say(h, pick(['으악, 아슬아슬해!','아직… 안 끝났어!','심장이 쫄깃해!']));
   return true;
 }
 function faint(h){
   h.dead = true; h.hp = 0; h.deadT = 0; SFX.hurt();
-  let f = h.fun, quote, where = h.mode;
-  if (where!=='arena') f -= 25; else if (h.arenaT<12) f -= (12-h.arenaT)*2.5;
-  f = clamp(f,0,100);
+  const T = h.T||{}, E = ev(), where = h.mode;
+  let f = h.fun;
+  if (where!=='arena') { f -= 25; h.ev.add('corr'); } else if (h.arenaT<12) { f -= (12-h.arenaT)*2.5; if (h.arenaT<8) h.ev.add('quick'); }
+  f = clamp(f-(T.strict||0),0,100);
   const stars = f<28?1:f<48?2:f<68?3:f<85?4:5;
-  if (where!=='arena') quote = pick(Q_CORR); else if (h.arenaT<9 && stars<=2) quote = pick(Q_QUICK); else if (h.empty && stars<=3) quote = Q_EMPTY; else { const pool = QUOTES[stars].filter(q => !S.feed.some(f => f.quote===q)); quote = pick(pool.length?pool:QUOTES[stars]); }
-  const loot = 6 + h.lv*3 + ri(0,6), tip = stars>=4 ? h.lv*2 + (stars===5?6:0) : 0;
+  let quote = makeQuote(h,stars,where);
+  for (let k=0;k<5 && stats.guests.some(g=>g.quote===quote);k++) quote = makeQuote(h,stars,where);
+  const loot = Math.round((6 + h.lv*3 + ri(0,6))*(T.loot||1)*(E.loot||1)), tip = stars>=4 ? Math.round((h.lv*2 + (stars===5?6:0))*(T.tip||1)*(E.tip||1)) : 0;
+  const item = pick(h.trait==='rich' && Math.random()<.6 ? LOOT.rich : Math.random()<.6 ? LOOT[h.cls] : LOOT.any);
   S.gold += loot + tip; stats.loot += loot; stats.tips += tip; coins(h.x,h.y,Math.min(14,4+Math.round((loot+tip)/6))); SFX.loot();
   float(h.x,h.y-60,`+${loot+tip}G`,'#ffd34d',22,1.4);
-  S.reviews.push(stars); if (S.reviews.length>10) S.reviews.shift();
-  const entry = {name:h.name, cls:h.C.name, lv:h.lv, stars, quote, where: where==='arena'?'보스방':'복도', time:h.arenaT};
+  for (let k=0;k<(T.weight||1);k++) S.reviews.push(stars); while (S.reviews.length>10) S.reviews.shift();
+  const entry = {name:h.name, cls:h.C.name, lv:h.lv, stars, quote, where: where==='arena'?'보스방':'복도', time:h.arenaT, trait:T.name||'', weight:T.weight||1, regular:h.regular?h.regular.visits+1:0, item, loot, tip};
   stats.guests.push(entry); S.feed.unshift(entry); S.feed.length = Math.min(S.feed.length,4);
-  say(h, stars>=4 ? '재밌었다! 또 올게!' : stars<=2 ? '노잼…' : '휴, 졌다…', 2.4);
+  if (where==='arena') {
+    const r = S.regulars.find(x => x.name===h.name && x.cls===h.cls);
+    if (r) { r.visits++; r.lv = h.lv; r.last = stars; if (stars<=2) { S.regulars.splice(S.regulars.indexOf(r),1); stats.notes.push(`단골 ${josa(h.name,'이가')} 실망해서 발길을 끊을 것 같다.`); } }
+    else if ((stars===5 || (stars===4 && Math.random()<0.4)) && h.trait!=='critic' && Math.random()<0.6) { S.regulars.push({name:h.name, cls:h.cls, trait:h.trait, lv:h.lv, visits:1, last:stars}); if (S.regulars.length>10) S.regulars.shift(); stats.notes.push(`${josa(h.name,'이가')} 단골이 될 것 같다. 다음에 또 올지도!`); }
+  }
+  say(h, stars>=4 ? pick(['재밌었다! 또 올게!','다음엔 꼭 이긴다!','최고의 던전!']) : stars<=2 ? pick(['노잼…','시간 아까워…','에이, 시시해']) : pick(['휴, 졌다…','아쉽다…','그럭저럭이네']), 2.4);
   setTimeout(()=> stars>=4 ? SFX.star() : stars<=2 ? SFX.bad() : 0, 300);
   if (where==='arena') arenaCool = 1.8;
 }
@@ -449,7 +605,7 @@ function hurtBoss(d, h){
   if (boss.iframe>0 || S.phase!=='day') return false;
   d = Math.round(d); S.boss.hp -= d; boss.flash = 0.15; shake = Math.max(shake,4); hitStop = Math.max(hitStop,0.03); SFX.heroHit();
   float(boss.x+rand(-14,14),boss.y-50,'-'+d,'#ff7a8c',22,0.9); burst(boss.x,boss.y,'#ff7a8c',8,160,4);
-  if (h) { addFun(h,3,false); h.since = 0; if (Math.random()<.25) say(h, pick(['명중!','먹혔다!','좋았어!'])); }
+  if (h) { addFun(h,3,false,'hit'); h.since = 0; h.ev.add('hitBoss'); if (Math.random()<.25) say(h, pick(['명중!','먹혔다!','좋았어!'])); }
   if (S.boss.hp<=0) { S.boss.hp = 0; gameOver(); }
   return true;
 }
@@ -460,7 +616,7 @@ function triggerTrap(i,h){
   if (t.type==='spike') { hurtHero(h,T.dmg); burst(TRAP_X[i],PATH_Y,'#cfd3dc',8,120,3); }
   else if (t.type==='fire') { h.burn = {n:T.ticks,t:0,d:T.dmg}; burst(TRAP_X[i],PATH_Y-30,'#ff9a3c',14,140,5); }
   else { rocks.push({x:TRAP_X[i],y:CORR.y0+20,t:0}); hurtHero(h,T.dmg); shake = Math.max(shake,6); }
-  if (!h.dead) { addFun(h,T.fun); if (Math.random()<.5) say(h, pick(['함정이다!','앗 뜨거!','이런 연출 좋아!','헉!'])); }
+  if (!h.dead) { h.ev.add('trap'); addFun(h,T.fun); if (Math.random()<.5) say(h, pick(['함정이다!','앗 뜨거!','이런 연출 좋아!','헉!'])); }
   if (t.dur<=0) float(TRAP_X[i],PATH_Y-40,'고장!','#ff7a8c',16);
 }
 function updateCorr(h,dt){
@@ -471,7 +627,7 @@ function updateCorr(h,dt){
     else { h.atkT -= dt; if (h.atkT<=0) { h.atkT = 1.0; h.swing = 0.15; hitMinion(m, h.dmg*0.9, h); } return; }
   }
   let maxX = Infinity;
-  for (let i=0;i<3;i++) { const m = dayMin[i]; if (m && !m.down && h.x < m.x) { if (h.x >= m.x-28) { h.fightM = i; h.atkT = 0.5; if (!h.met) say(h, pick(['몬스터다!','덤벼라!','비켜!'])); h.met++; return; } maxX = Math.min(maxX, m.x-27); break; } }
+  for (let i=0;i<3;i++) { const m = dayMin[i]; if (m && !m.down && h.x < m.x) { if (h.x >= m.x-28) { h.fightM = i; h.atkT = 0.5; h.ev.add('minion'); if (!h.met) say(h, pick(['몬스터다!','덤벼라!','비켜!'])); h.met++; return; } maxX = Math.min(maxX, m.x-27); break; } }
   let ahead = null; for (const o of heroes) if (o!==h && o.mode==='corr' && !o.dead && o.x>h.x && (!ahead || o.x<ahead.x)) ahead = o;
   if (ahead) maxX = Math.min(maxX, ahead.x-26);
   if (arenaHero || arenaCool>0) maxX = Math.min(maxX, 488);
@@ -481,7 +637,7 @@ function updateCorr(h,dt){
 }
 function hitMinion(m,d,h){
   m.hp -= d; m.flash = 0.12; float(m.x,m.y-24,'-'+Math.round(d),'#d6f5c9',14,0.6);
-  if (m.hp<=0) { m.down = true; float(m.x,m.y-34,'기절!','#fff',16); burst(m.x,m.y,'#9ee08b',10,120,3); addFun(h,3); }
+  if (m.hp<=0) { m.down = true; stats.downs[m.type] = (stats.downs[m.type]||0)+1; float(m.x,m.y-34,'기절!','#fff',16); burst(m.x,m.y,'#9ee08b',10,120,3); addFun(h,3); }
 }
 function updateMinions(dt){
   for (const m of dayMin) { if (!m) continue; m.flash = Math.max(0,m.flash-dt); m.swing = Math.max(0,m.swing-dt); if (m.down) continue;
@@ -492,7 +648,8 @@ function updateMinions(dt){
 }
 function enterArena(h){
   h.mode = 'arena'; h.x = AR.x0+24; h.y = PATH_Y; h.state = 'move'; h.cd = rand(.8,1.4); h.arenaT = 0; h.since = 0; arenaHero = h;
-  if (!h.met) { h.empty = true; addFun(h,-10); say(h,'던전이 텅 비었잖아?'); } else say(h, pick(['보스다!','드디어 보스!','각오해라, 마왕!','재밌겠는데?']));
+  const greet = h.regular ? ['또 왔다, 보스!','지난번엔 아깝게 졌지!','단골 왔습니다~'] : ({streamer:['안녕하세요 여러분~ 보스방 입장!','구독자 여러분 보이시죠?'], rich:['이 몸이 친히 왔노라','빨리 끝내지, 바쁘니까'], coward:['무, 무서워…','돌아갈까…?'], brave:['겁 안 난다!','덤벼라!'], critic:['어디 한번 볼까요','수첩을 꺼냈다'], rookie:['첫 보스다…!','떨린다…'], veteran:['또 보스군','익숙한 냄새'], thrill:['더 위험하게!','두근두근!']})[h.trait] || ['보스다!','드디어 보스!','각오해라, 마왕!','재밌겠는데?'];
+  if (!h.met) { h.empty = true; h.ev.add('empty'); addFun(h,-10); say(h,'던전이 텅 비었잖아?'); } else say(h, pick(greet));
   S.totalGuests++;
 }
 
@@ -501,8 +658,10 @@ function bounds(o,m=24){ o.x = clamp(o.x,AR.x0+m,AR.x1-m); o.y = clamp(o.y,AR.y0
 function updateHero(h,dt){
   h.arenaT += dt; h.since += dt; h.cd -= dt;
   const pct = h.hp/h.maxHp;
-  if (pct<0.2) addFun(h,7*dt,false); else if (pct<0.4) addFun(h,3.5*dt,false);
-  if (h.since>3) addFun(h,-4*dt,false);
+  if (pct<0.2) addFun(h,7*dt,false,'low'); else if (pct<0.4) addFun(h,3.5*dt,false,'low');
+  if (pct<0.25 && (h.lowT += dt) > 3) h.ev.add('lowHp');
+  if (h.since>3) { addFun(h,-4*dt,false,'bore'); if ((h.boreT += dt) > 5) h.ev.add('bored'); }
+  for (const k of ['leapCd','rollCd','blinkCd','guardCd','vanish']) h[k] = Math.max(0,h[k]-dt);
   if (h.burn) h.burn = null;
   if (h.stun>0) { h.stun -= dt; return; }
   const dx = boss.x-h.x, dy = boss.y-h.y, d = Math.hypot(dx,dy), a = Math.atan2(dy,dx); h.face = a;
@@ -517,8 +676,24 @@ function updateHero(h,dt){
     case 'rec': h.t -= dt; if (h.t<=0) h.state = 'move'; break;
     case 'heal': h.t -= dt; if (h.t<=0) { const v = Math.round(h.maxHp*.35); h.hp = Math.min(h.maxHp,h.hp+v); h.healed = true; h.state='move'; float(h.x,h.y-40,'+'+v,'#9effa8',20); burst(h.x,h.y,'#fff6a0',14,120,4); addFun(h,8); } break;
     case 'wind': h.t -= dt; if (h.t<=0) heroAttack(h,d,a); break;
+    case 'guard': h.t -= dt; mv(a, spd*.3); if (h.t<=0) h.state = 'move'; break;
+    case 'leapWind': h.t -= dt; if (h.t<=0) { const L = Math.max(0,Math.hypot(h.tx-h.x,h.ty-h.y)-30); h.state = 'leap'; h.t = L/650; h.dvx = Math.cos(h.aim)*650; h.dvy = Math.sin(h.aim)*650; SFX.dash(); } break;
+    case 'leap': h.x += h.dvx*dt; h.y += h.dvy*dt; h.t -= dt; if (h.t<=0) { h.state = 'rec'; h.t = 0.5; shake = Math.max(shake,5); SFX.thud(); burst(h.x,h.y+14,'#b9a5c9',12,180,6); if (Math.hypot(boss.x-h.x,boss.y-h.y) < boss.r+h.r+40) { if (hurtBoss(h.dmg*1.4,h)) h.ev.add('leap'); } else { addFun(h,2,false); h.since=0; } } break;
+    case 'stab': h.x += h.dvx*dt; h.y += h.dvy*dt; h.t -= dt; if (!h.hitDone && d < boss.r+h.r+12) { h.hitDone = true; if (hurtBoss(h.dmg*1.3,h)) h.ev.add('sneak'); } if (h.t<=0) { h.state = 'rec'; h.t = 0.4; } break;
     default:
       if (h.cls==='paladin' && !h.healed && pct<0.35) { h.state = 'heal'; h.t = 1.2; say(h,'신이시여, 힘을!'); break; }
+      if (h.T.flee && pct<0.3 && d<220) { mv(a+Math.PI+Math.sin(time*2+h.x)*.7, spd*1.05); if (Math.random()<dt*.6) say(h, pick(['살려줘!','오지 마!','엄마…!']),1); break; }
+      if (h.cls==='warrior' && h.leapCd<=0 && d>150 && d<380) { h.state = 'leapWind'; h.t = 0.45; h.aim = a; h.tx = boss.x; h.ty = boss.y; h.leapCd = rand(4,6); say(h,'도약 베기!',0.8); break; }
+      if (h.cls==='paladin' && h.guardCd<=0 && d<150) { h.state = 'guard'; h.t = 1.4; h.guardCd = rand(5,7); say(h,'방패 막기!',0.9); break; }
+      if (h.cls==='archer' && h.rollCd<=0 && d<130) { const g = a+Math.PI+rand(-.5,.5); h.state = 'dodge'; h.t = 0.35; h.dvx = Math.cos(g)*420; h.dvy = Math.sin(g)*420; h.rollCd = 4; h.ev.add('dodged'); say(h,'구르기!',0.8); break; }
+      if (h.cls==='mage' && h.blinkCd<=0 && d<140) { burst(h.x,h.y,'#b9dcff',14,160,5); const g = a+Math.PI+rand(-.9,.9); h.x += Math.cos(g)*260; h.y += Math.sin(g)*260; bounds(h,40); burst(h.x,h.y,'#b9dcff',14,160,5); h.blinkCd = 6; h.ev.add('blink'); tone(1400,0.12,'sine',0.06,-900); say(h,'어림없지! 점멸!',0.9); break; }
+      if (h.cls==='rogue') {
+        if (!h.smoked && pct<0.4) { h.smoked = true; h.vanish = 1.8; burst(h.x,h.y,'#8a7a9a',20,180,7); noise(0.4,0.2,1200,'lowpass',300); say(h,'연막탄! (포효로 찾아내자)',1.2); }
+        if (d<90) mv(a+Math.PI, spd*.8); else if (d>160) mv(a, spd); else mv(a+Math.PI/2*h.strafe, spd*.85);
+        if (Math.random()<dt*.5) h.strafe *= -1;
+        if (h.cd<=0 && d<240) { h.state = 'wind'; h.t = 0.35; h.aim = a; h.kind = 'stab'; }
+        break;
+      }
       if (h.cls==='warrior' || h.cls==='paladin') {
         if (d > boss.r+h.r+26) mv(a,spd); else if (h.cd<=0) { h.state='wind'; h.t = h.cls==='paladin'?0.6:0.5; h.aim = a; }
       } else {
@@ -532,13 +707,15 @@ function updateHero(h,dt){
 }
 function heroAttack(h,d,a){
   h.state = 'rec'; h.swing = 0.18;
+  if (h.kind==='stab') { h.state = 'stab'; h.t = 0.3; h.hitDone = false; h.dvx = Math.cos(h.aim)*720; h.dvy = Math.sin(h.aim)*720; h.cd = rand(1.6,2.2); SFX.swipe(); return; }
   if (h.cls==='warrior' || h.cls==='paladin') {
     h.t = 0.5; h.cd = rand(1.1,1.6);
     if (d < boss.r+h.r+52 && angDiff(a,h.aim) < 1.2) hurtBoss(h.dmg*rand(.9,1.1),h);
     else if (d < boss.r+h.r+110) { addFun(h,2,false); h.since=0; if (Math.random()<.4) say(h,'아깝다!'); }
     SFX.swipe();
   } else if (h.kind==='arrow') {
-    h.t = 0.3; h.cd = rand(1.2,1.7); projs.push({x:h.x,y:h.y,vx:Math.cos(h.aim)*440,vy:Math.sin(h.aim)*440,r:5,dmg:h.dmg,kind:'arrow',h,near:false,life:3}); tone(700,0.05,'triangle',0.05,-200);
+    h.t = 0.3; h.cd = rand(1.2,1.7); const vol = h.alt++%3===2; if (vol) { say(h,'3연발!',0.8); h.cd += 0.5; }
+    for (const o of vol ? [-0.2,0,0.2] : [0]) projs.push({x:h.x,y:h.y,vx:Math.cos(h.aim+o)*440,vy:Math.sin(h.aim+o)*440,r:5,dmg:h.dmg*(vol?.75:1),kind:'arrow',h,near:false,life:3}); tone(700,0.05,'triangle',0.05,-200);
   } else if (h.kind==='fire') {
     h.t = 0.35; h.cd = rand(1.4,1.9); projs.push({x:h.x,y:h.y,vx:Math.cos(h.aim)*270,vy:Math.sin(h.aim)*270,r:12,dmg:h.dmg,kind:'fire',h,near:false,life:4}); noise(0.25,0.15,600,'bandpass',2000);
   } else {
@@ -577,7 +754,7 @@ function updateBoss(dt){
     else if (act.dash && boss.dashCd<=0) { const ang = ml>0.2 ? Math.atan2(my,mx) : boss.face+Math.PI; boss.dashDx = Math.cos(ang)*720; boss.dashDy = Math.sin(ang)*720; boss.state='dash'; boss.t=0.16; boss.iframe=0.3; boss.dashCd=CD.dash; SFX.dash(); burst(boss.x,boss.y+30,'#7a6a8a',8,100,6); }
     else if (act.heavy && boss.heavyCd<=0) {
       boss.state='heavy'; boss.t=0.5; boss.heavyCd=CD.heavy;
-      if (h && h.state!=='dodge' && h.state!=='heal' && !(h.scared>0) && Math.hypot(h.x-boss.x,h.y-boss.y)<190 && Math.random()<Math.min(.5,.22+.03*h.lv)) { const ang = Math.atan2(h.y-boss.y,h.x-boss.x)+rand(-.5,.5); h.state='dodge'; h.t=0.32; h.dvx=Math.cos(ang)*380; h.dvy=Math.sin(ang)*380; }
+      if (h && h.state!=='dodge' && h.state!=='heal' && !(h.scared>0) && Math.hypot(h.x-boss.x,h.y-boss.y)<190 && Math.random()<Math.min(.75,.22+.03*h.lv+(h.T.dodge||0))) { const ang = Math.atan2(h.y-boss.y,h.x-boss.x)+rand(-.5,.5); h.state='dodge'; h.t=0.32; h.dvx=Math.cos(ang)*380; h.dvy=Math.sin(ang)*380; }
     }
     else if (act.light && boss.lightCd<=0) lightAtk();
     if (act.roar && boss.roarCd<=0) roar();
@@ -599,8 +776,9 @@ function startCharge(h, mx, my, ml){
 function chargeArrive(h){
   boss.state = 'idle'; shake = Math.max(shake,6); SFX.thud(); burst(boss.x,boss.y+30,'#b9a5c9',14,200,6);
   if (!h || h.dead || Math.hypot(h.x-boss.x,h.y-boss.y) > boss.r+h.r+60) return;
-  if (h.state==='wind') { h.state = 'rec'; h.t = 0.35; }
-  h.stun = Math.max(h.stun,0.45); h.since = 0; addFun(h,5);
+  if (h.state==='wind' || h.state==='guard') { h.state = 'rec'; h.t = 0.35; }
+  if (h.vanish>0) { h.vanish = 0; float(h.x,h.y-40,'들켰다!','#fff',16); }
+  h.stun = Math.max(h.stun,0.45*(h.T.stun||1)); h.since = 0; addFun(h,5,true,'scare'); h.ev.add('charged');
   say(h, pick(['깜짝이야!','헉, 언제 왔어?!','빠, 빠르다!','도망칠 데가 없어!']));
 }
 // 불기둥 쇼: hospitality "near miss" show. Pillars ring the hero and never touch them.
@@ -621,7 +799,8 @@ function updateScares(dt){
       const h = s.h;
       if (h && !h.dead && h.mode==='arena') {
         h.since = 0;
-        if (Math.hypot(h.x-s.x,h.y-s.y) < 110) { addFun(h,9); h.scared = 1.6; say(h, pick(['꺄악, 불이다!','으아, 진짜 죽는 줄!','연출 미쳤다!','갇혔다?!'])); }
+        if (h.vanish>0) h.vanish = 0; if (h.state==='guard') h.state = 'move';
+        if (Math.hypot(h.x-s.x,h.y-s.y) < 110) { addFun(h,9,true,'scare'); h.ev.add('scared'); h.scared = 1.6*(h.T.stun||1); say(h, pick(['꺄악, 불이다!','으아, 진짜 죽는 줄!','연출 미쳤다!','갇혔다?!'])); }
         else { addFun(h,4); say(h,'휴, 빠져나왔다!'); }
       }
     }
@@ -632,6 +811,7 @@ function lightAtk(){
   boss.lightCd = CD.light; boss.swing = 0.16; SFX.swipe(); const h = arenaHero;
   if (!h || h.dead) return;
   const d = Math.hypot(h.x-boss.x,h.y-boss.y), a = Math.atan2(h.y-boss.y,h.x-boss.x);
+  if (h.T.dodge && h.state==='move' && d < boss.r+h.r+56 && Math.random()<h.T.dodge*.5) { const g = a+rand(-.6,.6); h.state='dodge'; h.t=0.3; h.dvx=Math.cos(g)*380; h.dvy=Math.sin(g)*380; return; }
   if (d < boss.r+h.r+56 && angDiff(a,boss.face) < 1.05) { if (hurtHero(h,7*atkMul()*rand(.85,1.15),'boss')) { SFX.hit(); hitStop = Math.max(hitStop,0.05); shake = Math.max(shake,3); h.x += Math.cos(a)*10; h.y += Math.sin(a)*10; bounds(h); } }
   else if (d < boss.r+h.r+100) { addFun(h,2,false); h.since = 0; }
 }
@@ -641,11 +821,11 @@ function slam(){
   const h = arenaHero; if (!h || h.dead) return;
   const d = Math.hypot(h.x-cx0,h.y-cy0);
   if (d < 105+h.r) { const a = Math.atan2(h.y-cy0,h.x-cx0); if (hurtHero(h,22*atkMul()*rand(.9,1.1),'boss')) { SFX.hit(); hitStop = Math.max(hitStop,0.1); h.x += Math.cos(a)*60; h.y += Math.sin(a)*60; h.stun = 0.35; bounds(h); } }
-  else if (d < 170) { addFun(h,5); h.since = 0; say(h, pick(['휴, 아슬아슬!','저걸 맞으면 끝이야!','바닥이 흔들려!'])); }
+  else if (d < 170) { addFun(h,5); h.since = 0; h.ev.add('slamMiss'); say(h, pick(['휴, 아슬아슬!','저걸 맞으면 끝이야!','바닥이 흔들려!'])); }
 }
 function roar(){
   boss.roarCd = CD.roar; boss.roarT = 0.8; shake = 8; SFX.roar(); float(boss.x,boss.y-70,'크아아앙!','#ffb3c1',26,1.1);
-  const h = arenaHero; if (h && !h.dead) { addFun(h,7); h.stun = Math.max(h.stun,0.5); h.since = 0; say(h, pick(['무, 무서워…!','오오, 분위기 좋다!','진짜 보스 같아!'])); }
+  const h = arenaHero; if (h && !h.dead) { addFun(h,7,true,'scare'); h.ev.add('roared'); if (h.vanish>0) { h.vanish = 0; float(h.x,h.y-40,'들켰다!','#fff',16); } if (h.state==='guard') h.state = 'move'; h.stun = Math.max(h.stun,0.5*(h.T.stun||1)); h.since = 0; say(h, pick(['무, 무서워…!','오오, 분위기 좋다!','진짜 보스 같아!'])); }
 }
 function updateProjs(dt){
   for (const p of projs) {
@@ -736,6 +916,7 @@ function drawHero(h, big){
   const fr = h.walk>0 && Math.floor(h.walk*7)%2 ? 1 : 0, bob = fr ? -s : 0, white = h.flash>0;
   const shiver = h.scared>0 ? Math.round(Math.sin(time*60))*2 : 0;
   cx.save(); cx.translate(x+shiver,y);
+  if (h.vanish>0) cx.globalAlpha = 0.22 + Math.sin(time*20)*.06;
   if (h.dead) { cx.globalAlpha = clamp(1.6-h.deadT*0.7,0,1); cx.rotate(Math.PI/2*Math.min(1,h.deadT*4)*(flip?-1:1)); }
   px(-6*s,7*s,12*s,2*s,'rgba(0,0,0,.35)');
   cx.scale(flip?-1:1,1);
@@ -744,8 +925,12 @@ function drawHero(h, big){
   if (h.cls==='warrior' || h.cls==='paladin') {
     const rot = h.swing>0 ? 1.9 : h.state==='wind' ? -0.8 : 0.35;
     blit(h.cls==='warrior' ? SPR.sword : SPR.mace, hx, hy, s, {ay:.85, rot, white});
-    if (h.cls==='paladin') blit(SPR.shield, 2*s, 4*s+bob, s, {ay:.5, white});
+    if (h.cls==='paladin') blit(SPR.shield, h.state==='guard' ? 6*s : 2*s, 4*s+bob, h.state==='guard' ? s+1 : s, {ay:.5, white});
+    if (h.state==='guard') ring(0,0,13*s,s,'rgba(160,210,255,.8)',0.3,time*4);
     if (h.swing>0) for (let a=-1.1;a<=1.1;a+=0.22) px(Math.cos(a)*15*s-s, Math.sin(a)*15*s-s, 2*s, 2*s, 'rgba(255,255,255,.85)');
+  } else if (h.cls==='rogue') {
+    blit(SPR.dagger, hx, hy, s, {ay:.9, rot:h.state==='stab'||h.swing>0 ? 1.6 : h.state==='wind' ? -0.6 : 0.5, white});
+    blit(SPR.dagger, -3*s, hy+s, s, {ay:.9, rot:-0.4, white});
   } else if (h.cls==='archer') {
     blit(SPR.bow, hx+s, hy, s, {ay:.5, white});
     if (h.state==='wind') blit(SPR.arrow, hx+2*s, hy, s, {ax:.4, ay:.5});
@@ -851,14 +1036,19 @@ function drawGuestPanel(){
   panel(x,y,w,66);
   if (!h) { text(heroes.some(o=>!o.dead)?'다음 손님이 오는 중…':'오늘 손님을 기다리는 중', x+w/2, y+33, 18, '#bfb197'); cx.globalAlpha = 1; return; }
   face(x+34,y+34,20,h.fun);
-  text(`${h.name}`,x+66,y+22,19,'#fff','left'); text(`${h.C.name} Lv${h.lv}`,x+66+cx.measureText(h.name).width+10,y+23,14,'#bfb197','left',false);
+  text(`${h.name}`,x+66,y+22,19,'#fff','left'); const nw = cx.measureText(h.name).width; text(`${h.C.name} Lv${h.lv}`,x+66+nw+10,y+23,14,'#bfb197','left',false);
+  const tag = [h.regular ? `단골 ${h.regular.visits+1}회차` : '', h.T.name||''].filter(Boolean).join(' · ');
+  if (tag) { const tx = x+66+nw+10+cx.measureText(`${h.C.name} Lv${h.lv}`).width+10; text(tag,tx,y+23,14,h.trait==='critic'||h.trait==='streamer'?'#ffd34d':'#ff8fc0','left',false); }
   text('체력',x+66,y+47,13,'#bfb197','left',false); bar(x+100,y+42,110,10,h.hp/h.maxHp,h.hp/h.maxHp<.4?'#ff5a6e':'#ff9a6a');
   text('재미',x+224,y+47,13,'#bfb197','left',false);
   const fx = x+258, fw = 146; bar(fx,y+40,fw,14,h.fun/100, h.fun>=68?'#ff6fa8':h.fun>=48?'#ffc94a':'#8d8fa0');
   px(fx+fw*.68,y+40,2,14,'rgba(255,255,255,.5)');
   const label = h.scared>0?'겁먹음!':h.fun>=85?'짜릿함!':h.fun>=68?'신남':h.fun>=48?'괜찮음':h.fun>=28?'시큰둥':'지루함';
   text(label,x+w-14,y+22,16,h.fun>=68||h.scared>0?'#ff8fc0':'#e6d8b8','right');
-  if (h.since>3) text('지루해하는 중… 접대 스킬을 써 보세요',x+w/2,y+82,15,'#9aa0b5');
+  if (h.T.name && h.arenaT<4) text(`${h.T.name}: ${h.T.desc}`,x+w/2,y+82,14,'#ffd9ea');
+  else if (h.vanish>0) text('연막 속에 숨었다! 포효·불기둥·돌진으로 찾아내세요',x+w/2,y+82,15,'#cfc2e8');
+  else if (h.state==='guard') text('방패 막기 중! 접대 스킬로 방패를 내리게 하세요',x+w/2,y+82,15,'#cfe8ff');
+  else if (h.since>3) text('지루해하는 중… 접대 스킬을 써 보세요',x+w/2,y+82,15,'#9aa0b5');
   cx.globalAlpha = 1;
 }
 function drawFeed(){
@@ -891,7 +1081,9 @@ function draw(){
   for (const e of aoes) { const k = 1-e.t/e.max; cx.fillStyle = `rgba(120,180,255,${.1+k*.25})`; cx.beginPath(); cx.arc(e.x,e.y,e.r*k,0,7); cx.fill(); ring(e.x,e.y,e.r,5,'rgba(150,200,255,.85)',0.14,time*3); }
   drawScares(false);
   const ah = heroes.filter(h => h.mode==='arena');
+  for (const h of ah) if (!h.dead && h.state==='leapWind') { for (let d=0; d<Math.hypot(h.tx-h.x,h.ty-h.y); d+=18) px(h.x+Math.cos(h.aim)*d-3,h.y+Math.sin(h.aim)*d-3,6,6,'rgba(255,150,60,.7)'); ring(h.tx,h.ty,34,5,'rgba(255,150,60,.8)',0.25,time*3); }
   for (const h of ah) if (!h.dead && h.state==='wind' && !(h.stun>0)) {
+    if (h.cls==='warrior' && h.state==='leapWind') continue;
     if (h.kind==='arrow' && h.cls==='archer') { for (let d=20; d<600; d+=22) px(h.x+Math.cos(h.aim)*d-2,h.y+Math.sin(h.aim)*d-2,5,5,'rgba(255,80,80,.55)'); }
     else if (h.cls==='warrior'||h.cls==='paladin') { cx.fillStyle='rgba(255,80,80,.22)'; cx.beginPath(); cx.moveTo(h.x,h.y); cx.arc(h.x,h.y,boss.r+60,h.aim-1.2,h.aim+1.2); cx.fill(); }
   }
@@ -964,6 +1156,7 @@ const hpCost = () => 150 + S.boss.hpLv*90, atkCost = () => 120 + S.boss.atkLv*90
 function renderShop(){
   const g = S.gold, wages = S.minions.reduce((a,m)=>a+(m?MINIONS[m.type].wage:0),0);
   $('shopTitle').textContent = `${S.day}일차 영업 준비`;
+  $('shopEvent').innerHTML = `오늘의 소식 <b>${ev().name}</b> — ${ev().desc}${S.regulars.length ? ` · 단골 손님 <b>${S.regulars.length}명</b>` : ''} · 던전 등급 <b>${rankName(rep())}</b>`;
   $('shopStat').innerHTML = `보유 골드 <b>${g} G</b> · 평판 <b>${rep().toFixed(1)}</b> · 예상 손님 <b>${guestsTomorrow()}명</b> · 입장료 <b>${entryFee()} G</b> · 오늘 밤 급여 <b>${wages} G</b>`;
   $('trapLegend').innerHTML = Object.values(TRAPS).map(T => `<li>${T.name}: 피해 ${T.ticks?T.dmg+'×'+T.ticks:T.dmg} · 재미 +${T.fun} · 내구 ${T.dur} — ${T.desc}</li>`).join('');
   $('minLegend').innerHTML = Object.values(MINIONS).map(M => `<li>${M.name}: 체력 ${M.hp} · 공격 ${M.dmg} · 급여 ${M.wage} G/일 — ${M.desc}</li>`).join('');
@@ -1010,7 +1203,7 @@ function endDay(){
   let paid = 0;
   if (S.gold >= wagesDue) { S.gold -= wagesDue; paid = wagesDue; }
   else { paid = 0; for (let i=0;i<3;i++) { const m = S.minions[i]; if (!m) continue; const w = MINIONS[m.type].wage; if (S.gold>=w) { S.gold -= w; paid += w; } else { stats.notes.push(`${MINIONS[m.type].name}이(가) 급여를 못 받아서 그만뒀다.`); S.minions[i] = null; } } }
-  const heal = Math.round(S.boss.maxHp*0.15), before = S.boss.hp; S.boss.hp = Math.min(S.boss.maxHp, S.boss.hp+heal);
+  const heal = Math.round(S.boss.maxHp*0.15), before = S.boss.hp, diary = bossDiary(Math.max(0,Math.round(stats.bossHpStart-S.boss.hp))); S.boss.hp = Math.min(S.boss.maxHp, S.boss.hp+heal);
   const broken = S.traps.filter(t=>t&&t.dur<=0).length;
   if (broken) stats.notes.push(`고장 난 함정 ${broken}개. 내일 아침에 수리하자.`);
   const repA = rep(), dRep = repA-stats.repBefore;
@@ -1022,11 +1215,14 @@ function endDay(){
   const st = n => '★'.repeat(n)+'☆'.repeat(5-n);
   const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   $('jPage').innerHTML = `
-    <h2>${S.day}일차 영업일지</h2>
-    <div class="sub">손님 ${stats.guests.length}명 · 평균 만족도 ${avg.toFixed(1)}점 · 평판 ${stats.repBefore.toFixed(1)} → ${repA.toFixed(1)}</div>
+    <h2>${S.day}일차 영업일지<small>${rankName(repA)}</small></h2>
+    <div class="sub">${ev().name} · 손님 ${stats.guests.length}명 · 평균 만족도 ${avg.toFixed(1)}점 · 평판 ${stats.repBefore.toFixed(1)} → ${repA.toFixed(1)}</div>
+    <p class="diary">${esc(diary)}</p>
     <table><thead><tr><th>손님</th><th>쓰러진 곳</th><th>별점</th><th>한줄평</th></tr></thead><tbody>
-    ${stats.guests.map(g => `<tr><td>${esc(g.name)} <small>${g.cls} Lv${g.lv}</small></td><td>${g.where}${g.where==='보스방'?' · '+Math.round(g.time)+'초':''}</td><td class="st">${st(g.stars)}</td><td class="q">“${esc(g.quote)}”</td></tr>`).join('')}
+    ${stats.guests.map(g => `<tr><td>${esc(g.name)} <small>${g.cls} Lv${g.lv}</small>${g.trait||g.regular?`<br><span class="tg">${[g.regular?`단골 ${g.regular}회차`:'',g.trait,g.weight>1?`리뷰 ×${g.weight}`:''].filter(Boolean).join(' · ')}</span>`:''}</td><td>${g.where}${g.where==='보스방'?' · '+Math.round(g.time)+'초':''}</td><td class="st">${st(g.stars)}</td><td class="q">“${esc(g.quote)}”</td></tr>`).join('')}
     </tbody></table>
+    <h3 style="margin:1cqw 0 .3cqw;font-size:max(14px,1.4cqw);color:#6b5a44">전리품 영수증</h3>
+    <ul class="rc">${stats.guests.map(g => `<li><span>${esc(g.name)}의 ${esc(g.item)}</span><span>${g.loot} G${g.tip?` + 팁 ${g.tip}`:''}</span></li>`).join('')}<li><span>입장료 × ${stats.guests.length}</span><span>${stats.fee} G</span></li></ul>
     <div class="sum">
       <div>수입<b class="pos">+${income} G</b>입장료 ${stats.fee} · 전리품 ${stats.loot} · 팁 ${stats.tips}</div>
       <div>부하 급여<b class="neg">−${paid} G</b>오늘 밤 지급</div>
@@ -1035,7 +1231,7 @@ function endDay(){
     </div>
     ${stats.notes.length?`<ul class="notes">${stats.notes.map(n=>`<li>${n}</li>`).join('')}</ul>`:''}
     <div class="act"><button class="go" id="nextBtn">${S.day+1}일차 준비하기</button></div>`;
-  $('nextBtn').addEventListener('click', () => { S.day++; S.feed = []; if (S.day-1>best) { best = S.day-1; try { localStorage.setItem('bossDungeonBest',best); } catch(e) {} } openShop(); snap(); });
+  $('nextBtn').addEventListener('click', () => { S.day++; S.feed = []; rollEvent(); if (S.day-1>best) { best = S.day-1; try { localStorage.setItem('bossDungeonBest',best); } catch(e) {} } openShop(); snap(); });
   show('journal');
 }
 function gameOver(){
