@@ -15,6 +15,7 @@
     "desktop": "node tools/build.mjs && electron . --windowed",
     "dist:win": "node tools/build.mjs && node tools/package.mjs win32",
     "dist:linux": "node tools/build.mjs && node tools/package.mjs linux",
+    "uitest": "node tools/uitest.mjs",
     "soak": "node tools/soak.mjs",
     "store": "node tools/storeart.mjs"
   },

@@ -5,6 +5,7 @@ export function rng(seed) {
   f.int = n => Math.floor(f() * n);
   f.pick = arr => arr[Math.floor(f() * arr.length)];
   f.sign = () => (f() < .5 ? -1 : 1);
+  f.state = v => { if (v !== undefined) a = v | 0; return a; }; // lets a run be saved and resumed
   return f;
 }
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

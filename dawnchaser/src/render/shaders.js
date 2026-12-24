@@ -96,14 +96,14 @@ export function skyMaterial() {
 export function nightMaterial() {
   return new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: { ...U, uNear: { value: 0 }, uFace: { value: 1 }, uFaceX: { value: 0 } }, vertexShader: `varying vec2 vU;varying vec3 vP;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
     fragmentShader: /* glsl */`precision highp float;${SKY} uniform float uNear,uFace,uFaceX; varying vec2 vU; varying vec3 vP;
-     float eye(vec2 p,float seed,out float g){vec2 id=floor(p);vec2 f=fract(p)-.5;float r=h21(id+seed);f+=(vec2(h21(id+1.+seed),h21(id+2.+seed))-.5)*.4;float open=smoothstep(.0,.25,sin(uTime*(.25+r*.5)+r*40.)-.1+uNear*.5);float s=.22+.25*h21(id+8.);vec2 q=f/s;float lid=1.-pow(abs(q.x),2.);float w=.42*open*lid;float e=smoothstep(.06,-.02,abs(q.y)-w)*step(abs(q.x),1.)*step(.62,r)*step(.03,open);float pu=smoothstep(.17,.12,length(q-vec2(sin(uTime*.6+r*9.)*.25,0.)));g=smoothstep(1.4,.0,length(q))*step(.62,r)*open;return e*(1.-pu);}
+     float eye(vec2 p,float seed,out float g){vec2 id=floor(p);vec2 f=fract(p)-.5;float r=h21(id+seed);float open=smoothstep(.0,.25,sin(uTime*(.25+r*.5)+r*40.)-.1+uNear*.5);float s=.2+.22*h21(id+8.);f+=(vec2(h21(id+1.+seed),h21(id+2.+seed))-.5)*(.98-2.*s);vec2 q=f/s;float lid=1.-pow(abs(q.x),2.);float w=.42*open*lid;float e=smoothstep(.06,-.02,abs(q.y)-w)*step(abs(q.x),1.)*step(.62,r)*step(.03,open);float pu=smoothstep(.17,.12,length(q-vec2(sin(uTime*.6+r*9.)*.25,0.)));g=smoothstep(1.,.0,length(q))*step(.62,r)*open;return e*(1.-pu);}
      void main(){ vec2 u=vec2(vU.x*9.,vU.y*2.6); float t=uTime*.16; float n=fbm(u*1.6+vec2(fbm(u*2.+t),-t*2.6)); float n2=fbm(u*3.6-vec2(t*1.4,t*3.4)+n*2.);
       float a=smoothstep(.98,.42,vU.y+(n-.5)*.75); vec3 c=vec3(.006,.004,.014); c+=vec3(.16,.05,.32)*pow(n2,2.6)*1.5; c+=vec3(.55,.2,.95)*smoothstep(.06,.0,abs(n-.46))*.13; c+=uHorizon*smoothstep(.45,.95,vU.y+(n-.5)*.5)*.35;
       float g,g2;float e=eye(vec2(vU.x*16.,vU.y*4.5),0.,g);e+=eye(vec2(vU.x*7.+.3,vU.y*2.2+.4),5.,g2);c+=vec3(1.,.93,.8)*e*(1.5+uNear)+vec3(.8,.15,.3)*(g+g2)*.10;
       if(uFace>.01){ vec2 f=(vU-vec2(.5+uFaceX,.40))*vec2(5.5,1.); f+=(vec2(fbm(f*9.+t*2.),fbm(f*9.-t*2.+5.))-.5)*.022; float sx=abs(f.x); vec2 q=vec2(sx-.17,f.y-.045); q=mat2(.93,-.36,.36,.93)*q; float bl=smoothstep(.0,.06,abs(sin(uTime*.37))); float lid=(.036*bl)*(1.-pow(min(abs(q.x)/.105,1.),2.)); float ey=smoothstep(.006,-.004,abs(q.y+.010)-lid)*step(abs(q.x),.105);
        float pu=smoothstep(.019,.014,length((q-vec2(-.015+sin(uTime*.5)*.02,-.008))*vec2(1.5,.75))); float my=-.115+sx*sx*1.05; float th=.034*(1.-pow(min(sx/.27,1.),2.)); float mo=smoothstep(.005,-.003,abs(f.y-my)-th)*step(sx,.27); float tooth=smoothstep(.0,.12,abs(fract(sx*17.)-.5)-.04); float halo=exp(-length(q*vec2(1.,1.9))*15.)+exp(-abs(f.y-my)*24.)*smoothstep(.34,.1,sx)*.7;
        c=mix(c,vec3(.004,.002,.012),uFace*smoothstep(.62,.15,length(f*vec2(1.,1.5)))*.85); c+=uFace*(vec3(1.,.8,.48)*1.15*(ey*(1.-pu)+mo*tooth)+vec3(1.,.32,.12)*halo*.42); }
-      gl_FragColor=vec4(c,a); }` });
+      gl_FragColor=vec4(c,a*smoothstep(0.,.05,vU.x)*smoothstep(1.,.95,vU.x)); }` });
 }
 // ---------- fullscreen passes ----------
 export const FSQ_V = `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;

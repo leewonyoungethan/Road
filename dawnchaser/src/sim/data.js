@@ -88,7 +88,7 @@ export const CARS = {
   sal:     { weapon: 'shotgun', hp: 150, top: .93, handling: .85, ram: 1.8, color: 0xe0a82e, cost: 300, name: ['Big Sal', '빅 살'], desc: ['A tow truck with a grudge.', '원한을 품은 견인차.'], trait: ['+80% ram damage, +3 armour', '충돌 피해 +80%, 방어력 +3'], mod: { armor: 3 } },
   viper:   { weapon: 'nails', hp: 75, top: 1.12, handling: 1.2, ram: .9, color: 0x2f6bff, cost: 500, name: ["Viper '77", "바이퍼 '77"], desc: ['Too fast to be scared.', '겁먹기엔 너무 빠르다.'], trait: ['+1 swerve charge', '급회피 횟수 +1'], mod: { dash: 1 } },
   taxi:    { weapon: 'mirror', hp: 95, top: 1, handling: 1.05, ram: 1, color: 0xffc400, cost: 700, name: ['Taxi 13', '택시 13'], desc: ['The meter is still running.', '미터기는 아직 돌아가고 있다.'], trait: ['+50% scrap, +10% crit', '고철 +50%, 치명타 +10%'], mod: { scrap: .5, crit: .1 } },
-  icecream:{ weapon: 'stereo', hp: 115, top: .95, handling: .9, ram: 1.1, color: 0xff9ec7, cost: 900, name: ['Mister Softie', '미스터 소프티'], desc: ['The jingle never stops. Neither do you.', '징글벨은 멈추지 않는다. 당신도.'], trait: ['+20% area, +1 HP/s', '범위 +20%, 초당 회복 +1'], mod: { area: .2, regen: 1 } },
+  icecream:{ weapon: 'stereo', hp: 115, top: .95, handling: .9, ram: 1.1, color: 0xff9ec7, cost: 900, name: ['Mister Softie', '미스터 소프티'], desc: ['The jingle never stops. Neither do you.', '트럭 노래는 멈추지 않는다. 당신도.'], trait: ['+20% area, +1 HP/s', '범위 +20%, 초당 회복 +1'], mod: { area: .2, regen: 1 } },
   hearse:  { weapon: 'tail', hp: 105, top: 1.04, handling: .95, ram: 1.2, color: 0x4a3f63, cost: 0, unlock: 'boss1', name: ['The Late Shift', '심야 영구차'], desc: ['It drove for the Night once.', '한때 밤을 위해 달렸던 차.'], trait: ['+50% damage while the Night is within 220 m', '밤이 220m 안에 있으면 피해 +50%'], mod: { nightborn: 1 } },
 };
 
@@ -126,12 +126,12 @@ export const BOSSES = {
 // ---------- route modifiers, offered in pairs at rest stops ----------
 export const ROUTES = {
   main:  { icon: 'route', name: ['Main Highway', '큰길'], desc: ['Nothing special. Which is special, tonight.', '특별할 것 없는 길. 오늘 밤엔 그게 특별하다.'] },
-  swarm: { icon: 'bug', name: ['Infested Pass', '들끓는 고개'], desc: ['+45% enemies, +45% XP', '적 +45%, 경험치 +45%'], spawn: 1.45, xp: .15 },
+  swarm: { icon: 'bug', name: ['Infested Pass', '들끓는 고개'], desc: ['+45% enemies, each worth 15% more XP', '적 +45%, 마리당 경험치 +15%'], spawn: 1.45, xp: .15 },
   scrap: { icon: 'coins', name: ['Scrapyard Road', '폐차장 길'], desc: ['Double scrap, twice the traffic', '고철 두 배, 교통량 두 배'], scrap: 1, traffic: 2 },
   ramps: { icon: 'trending-up', name: ['Broken Overpass', '무너진 고가'], desc: ['Ramps everywhere, more nitro', '점프대 가득, 니트로 증가'], ramps: 3.2, nitro: .4 },
   fast:  { icon: 'chevrons-right', name: ['Downhill Run', '내리막길'], desc: ['+12% speed. The Night is faster too.', '속도 +12%. 밤도 더 빨라진다.'], speed: .12, night: 1.1 },
   elite: { icon: 'crown', name: ['King’s Road', '왕의 길'], desc: ['Three times the elites. Each drops a chest.', '정예 세 배. 각각 상자를 떨어뜨린다.'], elites: 3 },
-  calm:  { icon: 'cloud-moon', name: ['Quiet Back Road', '조용한 뒷길'], desc: ['-30% enemies. Drops healing, -30% XP.', '적 -30%. 수리 부품이 자주 나온다. 경험치 -30%.'], spawn: .7, xp: 0, heals: 3 },
+  calm:  { icon: 'cloud-moon', name: ['Quiet Back Road', '조용한 뒷길'], desc: ['-30% enemies. Repairs turn up more often.', '적 -30%. 수리 부품이 훨씬 자주 나온다.'], spawn: .7, heals: 3 },
 };
 
 // ---------- garage upgrades ----------

@@ -10,6 +10,7 @@ export const ROAD = 13;              // half width of the driveable road
 export const KMH = 4;                // sim speed -> speedometer
 const EDGE = ROAD - 1.1, SLOTS = 5, CAP = 150, NIGHT_MAX = 340;
 const has = Object.prototype.hasOwnProperty;
+const SAVED = ['seed', 'carId', 'g', 'mid', 'daily', 'day', 'time', 'weapons', 'passives', 'relics', 'banished', 'evolved', 'level', 'xp', 'scrap', 'kills', 'ramKills', 'score', 'rerolls', 'banishes', 'revives', 'rage', 'dmgBy', 'bestCombo', 'topSpeed', 'taken', 'won', 'endless', 'flags', 'closeCalls', 'night', 'touched', 'leg', 'paid', 'paidKills', 'counted', 'wonCounted'];
 
 export class Run {
   constructor({ seed = 1, car = 'ember', garage = {}, midnight = 0, daily = false } = {}) {
@@ -49,7 +50,6 @@ export class Run {
     this.nitroGain = (1 + .15 * P('tank')) * (1 + .1 * (g.nitro | 0)) * (1 + (r.nitro || 0));
     this.radius = 4.2 * (1 + .25 * P('magnet')) * (1 + .15 * (g.magnet | 0));
     this.xpMul = 1 + .06 * P('magnet') + .05 * (g.learn | 0) + (m.xp || 0) + (r.xp || 0);
-    if (r === ROUTES.calm) this.xpMul *= .95;
     this.scrapMul = (1 + (m.scrap || 0) + .1 * (g.greed | 0)) * (this.relic('toll') ? 1.6 : 1) * (1 + (r.scrap || 0));
     this.regen = .35 * P('kit') + (m.regen || 0);
     this.armor = 2 * P('bar') + (m.armor || 0);
@@ -529,10 +529,10 @@ export class Run {
   collect(q) {
     if (q.k === 'xp') this.gainXp(q.n); else if (q.k === 'scrap') { this.gainScrap(q.n); this.emit('coin'); }
     else if (q.k === 'heal') this.heal(22); else if (q.k === 'nitro') { this.nitro(45); this.emit('can'); }
-    else if (q.k === 'chest') { const n = this.rand() < .1 * this.luck ? 3 : this.rand() < .25 * this.luck ? 2 : 1, items = []; for (let i = 0; i < n; i++) { const u = this.upgradable(); if (!u.length) break; const o = this.rand.pick(u); this.apply(o); items.push(o); } this.gainScrap(12); this.emit('chest'); this.push({ type: 'chest', items }); }
+    else if (q.k === 'chest') { const n = this.rand() < .1 * this.luck ? 3 : this.rand() < .25 * this.luck ? 2 : 1, items = []; for (let i = 0; i < n; i++) { const w = this.weapons.find(w => w.lvl >= MAXLVL && !w.evo && this.passives[WEAPONS[w.id].evo]), u = this.upgradable(), o = w ? { kind: 'evo', id: w.id } : u.length ? this.rand.pick(u) : { kind: 'heal', id: 'heal' }; this.apply(o); items.push(o); if (o.kind === 'heal') break; } this.gainScrap(12); this.emit('chest'); this.push({ type: 'chest', items }); }
   }
   need() { const l = this.level; return Math.round(5 + l * 3.6 + l * l * .62); }
-  gainXp(n) { this.xp += n * this.xpMul; this.emit('xp'); while (this.xp >= this.need()) { this.xp -= this.need(); this.level++; this.emit('level'); const o = { type: 'level' }; if (!this.pending) o.options = this.options(this.nChoices()); this.push(o); } }
+  gainXp(n) { this.xp += n * this.xpMul; this.emit('xp'); while (this.xp >= this.need()) { this.xp -= this.need(); this.level++; this.emit('level'); const o = { type: 'level', n: this.level }; if (!this.pending) o.options = this.options(this.nChoices()); this.push(o); } }
 
   // ------------------------------------------------------------------ bosses
   startBoss() {
@@ -578,6 +578,16 @@ export class Run {
     if (n === 4 && !this.endless) { this.won = true; if (this.mid >= 5) this.ach('MID_5'); if (this.mid >= 10) this.ach('MID_10'); }
   }
   endLeg() { this.bossDone = 0; if (this.won && !this.endless) this.push({ type: 'win' }); else this.openStop(); }
+
+  // ------------------------------------------------------------------ save and resume, only at a rest stop
+  save() {
+    if (this.pending?.type !== 'stop') return null; const o = { v: 1, rand: this.rand.state(), pending: this.pending, queue: this.queue.map(q => ({ type: q.type, n: q.n, items: q.items })), route: this.routeId, p: { z: this.p.z, x: this.p.x, hp: this.p.hp, nitro: this.p.nitro } };
+    for (const k of SAVED) o[k] = this[k]; return JSON.parse(JSON.stringify(o));
+  }
+  static load(o) {
+    if (o?.v !== 1 || !CARS[o.carId] || o.pending?.type !== 'stop') return null; const r = new Run({ seed: o.seed, car: o.carId, garage: o.g, midnight: o.mid, daily: o.daily }); o = JSON.parse(JSON.stringify(o));
+    for (const k of SAVED) r[k] = o[k]; r.route = ROUTES[o.route]; r.routeId = o.route; r.def = LEGS[r.leg % LEGS.length]; r.legStart = o.p.z - r.def.len; r.recalc(); Object.assign(r.p, o.p); r.p.dashes = r.maxDash; r.pending = o.pending; r.queue = o.queue; r.rand.state(o.rand); r.events = []; return r;
+  }
 
   // sparks: the permanent currency
   sparks() { return Math.round((this.p.z / 160 + this.kills * .05 + this.leg * 22 + (this.won ? 180 : 0)) * (1 + .1 * (this.g.greed | 0)) * (1 + .12 * this.mid)); }
