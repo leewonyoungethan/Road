@@ -40,3 +40,7 @@ npx serve .        # 또는: python3 -m http.server
 - `src/car.js` — 차량 모델과 아케이드 주행 물리, 자동 주행(Pure Pursuit + 곡률 기반 감속)
 - `src/audio.js` — 합성 엔진음 / 바람 소리
 - `src/main.js` — 렌더러, 포스트 프로세싱(블룸·ACES·비네트), 카메라, 입력, HUD
+
+## DAWNCHASER
+
+`dawnchaser/` 폴더에는 같은 저장소에서 만든 별도의 게임 DAWNCHASER 가 있습니다. [README](dawnchaser/README.md)

@@ -1,0 +1,30 @@
+# Steam 상점 문구
+
+## 짧은 설명 (300자 이내)
+**EN** The night is alive, and it is right behind you. Drive five haunted roads at 300 km/h, smash traffic into monsters, and build a ridiculous armed car in this high-speed action roguelite. Speed is damage. Do not slow down.
+
+**KO** 밤은 살아 있다. 그리고 바로 뒤에 있다. 시속 300km로 다섯 개의 저주받은 길을 달리며, 차를 날려 괴물을 쓰러뜨리고, 말도 안 되는 무장 차량을 완성하는 고속 액션 로그라이트. 속도가 곧 화력이다. 멈추지 마라.
+
+## 긴 설명 EN
+**It is midnight. The sun is five roads away.**
+
+[b]Speed is damage[/b] – Every clean second makes you faster, and faster means deadlier. Crash, and the Night in your mirror gets closer.
+[b]Drive like an idiot[/b] – Shave past traffic to charge your nitro. Then hit something. Launched cars bowl through anything in the way.
+[b]Build something ridiculous[/b] – A mirror ball that fires lasers. A bass drop that throws monsters off the road. A ghost riding shotgun. 10 weapons, each with an evolution, plus 10 upgrades and 18 relics.
+[b]Five roads, five things that should not be on them[/b] – From the pinewoods to the last bridge, the sky brightens as you go. The Night does not like that.
+[b]One more run[/b] – 6 cars, a garage to tune, 10 extra difficulty levels, a daily drive and an endless road past sunrise.
+
+## 긴 설명 KO
+**자정이다. 태양까지는 길 다섯 개.**
+
+[b]속도가 곧 화력[/b] – 부딪히지 않을수록 빨라지고, 빠를수록 강해진다. 사고가 나면 백미러 속 밤이 가까워진다.
+[b]난폭 운전 권장[/b] – 다른 차를 아슬아슬하게 스쳐 니트로를 채워라. 그리고 들이받아라. 날아간 차가 앞길의 모든 것을 쓰러뜨린다.
+[b]말도 안 되는 빌드[/b] – 레이저를 쏘는 미러볼, 괴물을 날리는 베이스, 조수석의 무장 유령. 진화하는 무기 10종, 강화 10종, 유물 18종.
+[b]다섯 개의 길, 다섯 마리의 보스[/b] – 솔숲에서 마지막 다리까지, 달릴수록 하늘이 밝아진다. 밤은 그게 마음에 들지 않는다.
+[b]한 판만 더[/b] – 자동차 6대, 차고 튜닝, 추가 난이도 10단계, 오늘의 드라이브, 일출 너머의 무한 도로.
+
+## 태그
+Action Roguelike, Bullet Heaven, Driving, Roguelite, Vehicular Combat, Arcade, Atmospheric, Stylized, Controller, Singleplayer
+
+## 생성형 AI 공개 (Steam 필수 항목)
+Pre-generated: the game's code, 3D models, music, sound effects, text and store images were created with an AI coding assistant. The game does not generate content with AI while running.

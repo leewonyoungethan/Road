@@ -1,0 +1,31 @@
+{
+  "name": "dawnchaser",
+  "productName": "DAWNCHASER",
+  "version": "1.0.0",
+  "description": "The night is alive, and it is right behind you. Do not slow down.",
+  "author": "Dawnchaser Team",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "dev": "node tools/build.mjs --serve",
+    "test": "node --test test/*.test.mjs",
+    "bots": "node tools/bots.mjs",
+    "desktop": "node tools/build.mjs && electron . --windowed",
+    "dist:win": "node tools/build.mjs && node tools/package.mjs win32",
+    "dist:linux": "node tools/build.mjs && node tools/package.mjs linux",
+    "soak": "node tools/soak.mjs",
+    "store": "node tools/storeart.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.2",
+    "esbuild": "^0.28.2",
+    "lucide-static": "^1.96.0",
+    "three": "^0.180.0"
+  },
+  "dependencies": {
+    "steamworks.js": "^0.4.0"
+  }
+}
