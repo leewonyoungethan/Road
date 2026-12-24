@@ -55,7 +55,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="hud"><span>DEPTH <b id="lvl">1</b></span><span>STONES <b id="stones">3</b> &nbsp; PULSES <b id="pulses">0</b></span></div>
+<div id="hud"><span>DEPTH <b id="lvl">1</b></span><span>STONES <b id="stones">4</b> &nbsp; PULSES <b id="pulses">0</b></span></div>
 <div id="charge"><i></i></div>
 <div id="hint"></div>
 
@@ -99,7 +99,7 @@ const FADE = 2.6;              // seconds a revealed wall stays lit
 const P_R = 10, E_R = 12;
 const WALK = 115, SPRINT = 185, CHARGE_WALK = 55;
 const MIN_PULSE = 110, MAX_PULSE = 760, CHARGE_TIME = 1.5;
-const STONE_PULSE = 240;
+const STONE_PULSE = 240, STONES = 4;
 
 const cvs = document.getElementById('c');
 const ctx = cvs.getContext('2d');
@@ -167,7 +167,7 @@ const tileAt = (x, y) => [Math.floor(x / TILE), Math.floor(y / TILE)];
 const center = (tx, ty) => [(tx + 0.5) * TILE, (ty + 0.5) * TILE];
 
 function genLevel(n) {
-  const cw = Math.min(6 + n * 2, 24), ch = Math.min(4 + n * 2, 17);
+  const cw = Math.min(7 + Math.round(n * 1.4), 22), ch = Math.min(5 + n, 15);
   MW = cw * 2 + 1; MH = ch * 2 + 1;
   map = new Uint8Array(MW * MH).fill(1);
   const seen = new Uint8Array(cw * ch);
@@ -224,10 +224,12 @@ function genLevel(n) {
 // depth 1 is a tutorial: one slow, hard-of-hearing enemy far away. Things sharpen from there.
 let diff;
 function difficulty(n) {
-  if (n === 1) return { count: 1, hunt: 60, hear: 0.5, far: 0.55 };
-  if (n === 2) return { count: 2, hunt: 85, hear: 0.75, far: 0.4 };
-  if (n === 3) return { count: 3, hunt: 100, hear: 0.88, far: 0.3 };
-  return { count: Math.min(n, 9), hunt: 112, hear: 0.95, far: 0.25 };
+  if (n === 1) return { count: 1, hunt: 55, hear: 0.45, far: 0.55 };
+  if (n === 2) return { count: 1, hunt: 68, hear: 0.55, far: 0.45 };
+  if (n === 3) return { count: 2, hunt: 76, hear: 0.62, far: 0.4 };
+  if (n === 4) return { count: 2, hunt: 84, hear: 0.7, far: 0.35 };
+  if (n <= 6) return { count: 3, hunt: 90, hear: 0.76, far: 0.3 };
+  return { count: Math.min(n - 3, 7), hunt: 96, hear: 0.82, far: 0.28 };
 }
 function bfs(sx, sy) {
   const dist = new Int32Array(MW * MH).fill(-1), q = [sy * MW + sx]; dist[q[0]] = 0;
@@ -389,7 +391,7 @@ function throwStone() {
 function placePlayer() {
   const [x, y] = center(1, 1); player.x = x; player.y = y;
   player.alive = true; player.charging = false; player.charge = 0; player.cool = 0;
-  player.stones = 3; player.pulses = 0;
+  player.stones = STONES; player.pulses = 0;
   cam.x = x; cam.y = y;
 }
 let levelSeedMap = null;
@@ -446,7 +448,7 @@ function die(e) {
 function win() {
   state = 'clear'; $('hint').classList.remove('on');
   tone(523, 0.6, 0.2, 'sine', 0, 1, true); setTimeout(() => tone(784, 0.9, 0.2, 'sine', 0, 1, true), 140);
-  $('clearMsg').textContent = `깊이 ${level} 탈출 — 파동 ${player.pulses}회, 돌 ${3 - player.stones}개 사용.` +
+  $('clearMsg').textContent = `깊이 ${level} 탈출 — 파동 ${player.pulses}회, 돌 ${STONES - player.stones}개 사용.` +
     (player.pulses <= 6 ? ' 거의 소리 없이 빠져나왔다.' : '');
   setTimeout(() => $('clear').classList.remove('hidden'), 400);
 }
@@ -527,7 +529,7 @@ function hear(e, x, y, loud, pid, src) {
   e.path = pathTo(ex, ey, tx, ty); e.target = [x, y];
   const was = e.state;
   e.state = 'hunt'; e.wait = 0;
-  e.speedBoost = clamp(loud / 500, 0.6, 1.25);
+  e.speedBoost = clamp(loud / 600, 0.7, 1.08);
   if (was !== 'hunt') noise(0.5, volOf(e.x, e.y, 0.35, 700), 160, panOf(e.x));
 }
 
@@ -553,17 +555,31 @@ function updateEnemies(dt) {
       if (d < sp * dt) { e.x = tx; e.y = ty; e.path.shift(); }
       else { e.x += dx / d * sp * dt; e.y += dy / d * sp * dt; }
       if (!e.path.length && e.state === 'hunt') { e.state = 'search'; e.wait = rand(2, 3.5); }
-      // hunting things are loud: their steps send faint red ripples
-      if (e.state === 'hunt') {
-        e.step -= dt;
-        if (e.step <= 0) {
-          e.step = 0.42;
-          ripples.push({ x: e.x, y: e.y, t0: now, r: 46, col: '255,90,80' });
-          noise(0.07, volOf(e.x, e.y, 0.2, 520), 260, panOf(e.x));
+      // every moving enemy has a footstep rhythm you can count:
+      // patrolling = slow, soft, even (thud... thud...); hunting = fast and harsh.
+      // Steps carry ~13 tiles, panned left/right, muffled when a wall is between you.
+      e.step -= dt;
+      if (e.step <= 0) {
+        const hunting = e.state === 'hunt';
+        e.step = hunting ? 0.4 : 0.78 / e.speedMul;
+        e.foot = !e.foot;
+        const d = Math.hypot(e.x - player.x, e.y - player.y);
+        if (d < 540) {
+          const clear = los(e.x, e.y, player.x, player.y);
+          const v = clamp(1 - d / 540, 0, 1) ** 1.4 * (clear ? 1 : 0.5), pan = panOf(e.x);
+          if (hunting) {
+            noise(0.07, 0.24 * v, clear ? 300 : 170, pan);
+            tone(e.foot ? 74 : 64, 0.12, 0.3 * v, 'triangle', pan, 0.6);
+          } else {
+            tone(e.foot ? 58 : 50, 0.16, 0.26 * v, 'sine', pan, 0.7);
+            noise(0.05, 0.07 * v, clear ? 220 : 130, pan);
+          }
         }
+        if (hunting) ripples.push({ x: e.x, y: e.y, t0: now, r: 46, col: '255,90,80', a: 1 });
+        else if (d < 220) ripples.push({ x: e.x, y: e.y, t0: now, r: 30, col: '255,120,100', a: 0.35 });
       }
     }
-    if (state === 'play' && player.alive && Math.hypot(e.x - player.x, e.y - player.y) < P_R + E_R) die(e);
+    if (state === 'play' && player.alive && Math.hypot(e.x - player.x, e.y - player.y) < P_R + E_R - 5) die(e);
   }
 }
 
@@ -644,7 +660,7 @@ function update(dt) {
     }
     // heartbeat speeds up when something is near
     let near = 1e9; for (const e of enemies) near = Math.min(near, Math.hypot(e.x - player.x, e.y - player.y));
-    const danger = clamp(1 - near / 320, 0, 1);
+    const danger = clamp(1 - near / 380, 0, 1);
     heartT -= dt;
     if (danger > 0 && heartT <= 0) {
       heartT = 1.1 - danger * 0.75;
@@ -666,6 +682,20 @@ function update(dt) {
 }
 
 // ---------------------------------------------------------------- render
+// a silent "feel" of the walls right next to you: no sound, nothing hears it
+const TOUCH_R = 52;
+function drawTouch() {
+  const n = 120, pts = [];
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; pts.push(ray(player.x, player.y, Math.cos(a) || 1e-9, Math.sin(a) || 1e-9, TOUCH_R)); }
+  ctx.lineWidth = 1.4;
+  for (let i = 0; i < n; i++) {
+    const a = pts[i], b = pts[(i + 1) % n];
+    if (!a || !b || a.key !== b.key || Math.hypot(a.x - b.x, a.y - b.y) > TILE * 0.9) continue;
+    const k = 1 - Math.min(a.d, b.d) / TOUCH_R;
+    ctx.strokeStyle = `rgba(150,215,255,${0.08 + 0.3 * k})`;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+}
 function render() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.globalCompositeOperation = 'source-over';
@@ -679,6 +709,7 @@ function render() {
 
   ctx.globalCompositeOperation = 'lighter';
   ctx.lineCap = 'round';
+  if (state === 'play' || state === 'dead') drawTouch();
   for (const p of pulses) {
     const age = now - p.t0, ring = age * RING_SPEED;
     const col = p.kind === 'stone' ? '255,220,150' : '150,215,255';
@@ -713,7 +744,7 @@ function render() {
     const d = Math.hypot(r.x - player.x, r.y - player.y);
     const vis = clamp(1 - d / 420, 0, 1);
     if (vis <= 0) continue;
-    ctx.strokeStyle = `rgba(${r.col},${(1 - t) * 0.55 * vis})`; ctx.lineWidth = 1.5;
+    ctx.strokeStyle = `rgba(${r.col},${(1 - t) * 0.55 * vis * (r.a ?? 1)})`; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.arc(r.x, r.y, 6 + r.r * t, 0, Math.PI * 2); ctx.stroke();
   }
 
