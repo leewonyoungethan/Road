@@ -31,6 +31,11 @@
   .screen h1 { font-size: clamp(40px, 9vw, 92px); font-weight: 200; letter-spacing: .35em; margin-right: -.35em; color: #e8f6ff;
     text-shadow: 0 0 24px rgba(120,200,255,.6); }
   .screen h2 { font-size: clamp(22px, 4vw, 34px); font-weight: 300; letter-spacing: .25em; color: #e8f6ff; }
+  .screen .sub { margin-top: 6px; font-size: 12px; color: rgba(190,225,255,.4); }
+  .btn .k { margin-left: 10px; padding: 0 6px; border: 1px solid rgba(160,215,255,.35); border-radius: 3px; font-size: 11px; letter-spacing: 0; }
+  body.touch .btn .k { display: none; }
+  #dead { background: linear-gradient(transparent 35%, rgba(0,0,0,.85) 70%); justify-content: flex-end; padding-bottom: 11vh; }
+  .screen p, #hint { word-break: keep-all; }
   .screen h2.bad { color: #ff8a7a; text-shadow: 0 0 20px rgba(255,90,70,.5); }
   .screen p { margin-top: 14px; max-width: 520px; font-size: 14px; line-height: 1.8; color: rgba(190,225,255,.62); }
   .keys { margin-top: 22px; display: grid; grid-template-columns: auto auto; gap: 6px 18px; font-size: 13px; text-align: left; color: rgba(190,225,255,.7); }
@@ -75,7 +80,8 @@
 <div class="screen hidden" id="dead">
   <h2 class="bad">들켰다</h2>
   <p id="deadMsg"></p>
-  <button class="btn" id="retryBtn">RETRY</button>
+  <p class="sub" id="deadSub"></p>
+  <button class="btn" id="retryBtn">RETRY <span class="k">R</span></button>
 </div>
 
 <div class="screen hidden" id="clear">
@@ -303,11 +309,12 @@ const keys = {};
 let mouse = { x: 0, y: 0, down: false, has: false };
 let joy = null, touchPulse = false;
 let state = 'title', now = 0, cam = { x: 0, y: 0, s: 1 }, shake = 0, flash = 0;
-let heartT = 0;
+let heartT = 0, deadAt = -9, attempts = 1;
 
 addEventListener('keydown', e => {
   if (e.repeat) { if (e.code === 'Space') e.preventDefault(); return; }
   keys[e.code] = true;
+  if (state === 'dead' && (e.code === 'KeyR' || e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); if (now - deadAt > 0.35) retry(); return; }
   if (e.code === 'Space') { e.preventDefault(); startCharge(); }
   if (e.code === 'KeyF') throwStone();
   if (e.code === 'Enter') { if (state === 'title') start(); else if (state === 'dead') retry(); else if (state === 'clear') next(); }
@@ -355,7 +362,7 @@ function releaseCharge() {
   if (player.cool > 0) return;
   const c = player.charge;
   const r = MIN_PULSE + (MAX_PULSE - MIN_PULSE) * c * c;
-  emitPulse(player.x, player.y, r, 'player');
+  emitPulse(player.x, player.y, r, 'player').charge = c;
   player.pulses++; player.cool = 0.35; player.charge = 0;
   shake = Math.max(shake, c * 6);
   tone(1500 - c * 950, 0.5 + c * 0.9, 0.22 + c * 0.2, 'sine', 0, 0.55, true);
@@ -387,10 +394,12 @@ function placePlayer() {
 }
 let levelSeedMap = null;
 function start() {
-  initAudio(); level = 1; resetTut(); genLevel(level); levelSeedMap = snapshot(); placePlayer();
+  initAudio(); level = 1; attempts = 1; resetTut(); genLevel(level); levelSeedMap = snapshot(); placePlayer();
   $('title').classList.add('hidden'); state = 'play'; updateHud();
-  setTimeout(() => state === 'play' && emitPulse(player.x, player.y, 260, 'player'), 350);
+  setTimeout(openingPulse, 250);
 }
+// the pulse you get on arrival is free: it shows your surroundings but nothing hears it
+function openingPulse() { if (state === 'play') emitPulse(player.x, player.y, 260, 'player').loud = 0; }
 function snapshot() { return { map: map.slice(), MW, MH, exit: { ...exit }, enemies: enemies.map(e => ({ x: e.x, y: e.y, speedMul: e.speedMul })) }; }
 function restore(s) {
   diff = difficulty(level);
@@ -400,23 +409,39 @@ function restore(s) {
   mem = document.createElement('canvas'); mem.width = MW * TILE; mem.height = MH * TILE; memCtx = mem.getContext('2d'); memCtx.lineCap = 'round';
 }
 function retry() {
+  if (state !== 'dead') return;
   if (level > 1) tut.t = 99;
-  restore(levelSeedMap); placePlayer(); $('dead').classList.add('hidden'); state = 'play'; updateHud();
-  setTimeout(() => state === 'play' && emitPulse(player.x, player.y, 260, 'player'), 350);
+  attempts++;
+  const keepMem = mem, knew = exit.known;
+  restore(levelSeedMap);
+  // what you saw on the last attempt stays with you, faintly
+  memCtx.globalAlpha = 0.7; memCtx.drawImage(keepMem, 0, 0); memCtx.globalAlpha = 1;
+  if (knew) { exit.known = true; exit.seenT = now - 5; } placePlayer(); $('dead').classList.add('hidden'); state = 'play'; updateHud();
+  setTimeout(openingPulse, 250);
 }
 function next() {
-  level++; resetTut(); genLevel(level); levelSeedMap = snapshot(); placePlayer();
+  level++; attempts = 1; resetTut(); genLevel(level); levelSeedMap = snapshot(); placePlayer();
   $('clear').classList.add('hidden'); state = 'play'; updateHud();
-  setTimeout(() => state === 'play' && emitPulse(player.x, player.y, 260, 'player'), 350);
+  setTimeout(openingPulse, 250);
 }
+$('dead').addEventListener('pointerdown', e => { e.preventDefault(); if (now - deadAt > 0.35) retry(); });
 $('startBtn').onclick = start; $('retryBtn').onclick = retry; $('nextBtn').onclick = next;
 
 function die(e) {
   player.alive = false; state = 'dead'; $('hint').classList.remove('on'); flash = 1; shake = 14;
   noise(0.9, 0.5, 220); tone(70, 1.2, 0.4, 'sawtooth', 0, 0.4);
-  const lines = ['어둠 속에서 무언가가 너의 소리를 기억했다.', '파동은 너를 비추지만, 너를 드러내기도 한다.', '너무 크게 외쳤다.', '숨죽인 발걸음이 더 멀리 간다.'];
-  $('deadMsg').textContent = lines[Math.floor(Math.random() * lines.length)];
-  setTimeout(() => $('dead').classList.remove('hidden'), 700);
+  // say exactly which sound gave you away, so a death teaches something
+  const c = e && e.cause;
+  let why;
+  if (!c) why = '소리를 듣지 않은 채 떠돌던 것과 마주쳤다. 붉은 물결과 심장 박동에 귀를 기울여라.';
+  else if (c.kind === 'step') why = `달리는 발소리를 ${c.d}칸 떨어진 곳에서 듣고 왔다. 위험할 땐 걸어라 — 걷기는 소리가 나지 않는다.`;
+  else if (c.kind === 'stone') why = '돌이 떨어진 자리로 왔다가 너와 마주쳤다. 돌은 너에게서 더 멀리 던져라.';
+  else if (c.charge > 0.6) why = `충전 ${Math.round(c.charge * 100)}% 파동을 ${c.d}칸 밖에서 듣고 왔다. 큰 파동 뒤엔 바로 자리를 옮겨라.`;
+  else why = `파동을 ${c.d}칸 떨어진 곳에서 듣고 왔다. 쏜 자리에 머무르지 마라.`;
+  $('deadMsg').textContent = why;
+  deadAt = now;
+  $('deadSub').textContent = `시도 ${attempts} · ` + (document.body.classList.contains('touch') ? '화면을 탭하면 바로 다시' : 'R · Space · 클릭으로 바로 다시') + ' — 본 벽과 출구는 기억에 남는다';
+  setTimeout(() => state === 'dead' && $('dead').classList.remove('hidden'), 380);
 }
 function win() {
   state = 'clear'; $('hint').classList.remove('on');
@@ -494,9 +519,10 @@ function collide(o, r) {
   }
 }
 
-function hear(e, x, y, loud, pid) {
+function hear(e, x, y, loud, pid, src) {
   if (e.heardIds.has(pid)) return;
   e.heardIds.add(pid);
+  if (src) e.cause = { kind: src.kind, charge: src.charge || 0, d: Math.round(Math.hypot(e.x - x, e.y - y) / TILE) };
   const [tx, ty] = tileAt(x, y), [ex, ey] = tileAt(e.x, e.y);
   e.path = pathTo(ex, ey, tx, ty); e.target = [x, y];
   const was = e.state;
@@ -545,7 +571,7 @@ function updatePulses() {
   for (let i = pulses.length - 1; i >= 0; i--) {
     const p = pulses[i];
     const ring = (now - p.t0) * RING_SPEED;
-    const loud = p.loud || p.r;
+    const loud = p.loud ?? p.r;
     // the sound reaches listeners as the ring spreads; walls muffle it
     for (let k = 0; k < enemies.length; k++) {
       const e = enemies[k];
@@ -556,7 +582,7 @@ function updatePulses() {
       if (ring >= d) {
         p.done.add(k);
         if (clear && d <= p.r) { e.seenT = now; e.sx = e.x; e.sy = e.y; ghosts.push({ x: e.x, y: e.y, t0: now }); }
-        if (eff <= loud * diff.hear) hear(e, p.x, p.y, loud, p.id);
+        if (loud > 0 && eff <= loud * diff.hear) hear(e, p.x, p.y, loud, p.id, p);
       }
     }
     if (!p.exitDone) {
