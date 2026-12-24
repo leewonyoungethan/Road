@@ -49,6 +49,8 @@ button.gold{background:#5a4718;color:var(--gold)}
 #shop .stat{font-size:max(13px,1.35cqw);color:#e6d8b8}
 #shop .stat b{color:var(--gold);font-family:'Jua';font-weight:400}
 #shop .stat.ev{flex-basis:100%;color:#ffd9ea}
+#shop .bk{display:inline-block;margin:0 .3em;padding:.1em .6em;border-radius:6px;background:rgba(255,255,255,.07);color:#e6d8b8}
+#shop .bk b{color:#fff}
 #journal .diary{font-size:max(13px,1.3cqw);line-height:1.7;margin:.8cqw 0 1cqw;padding:.8cqw 1.2cqw;background:rgba(109,19,36,.06);border-left:4px solid #6d1324}
 #journal h2 small{font-size:.5em;color:#8a6a3a;margin-left:.6em}
 #journal .tg{color:#a3356a;font-size:.85em}
@@ -124,7 +126,7 @@ button.gold{background:#5a4718;color:var(--gold)}
   </div>
 
   <div id="shop" class="ov hide"><div class="in">
-    <header><h2 id="shopTitle">영업 준비</h2><div class="stat" id="shopStat"></div><div class="stat ev" id="shopEvent"></div></header>
+    <header><h2 id="shopTitle">영업 준비</h2><div class="stat" id="shopStat"></div><div class="stat ev" id="shopEvent"></div><div class="stat ev" id="shopBook"></div></header>
     <div class="cols">
       <div class="col"><h3>함정방<span>밟으면 발동 · 내구도가 닳아요</span></h3><ul class="legend" id="trapLegend"></ul><div id="trapSlots"></div></div>
       <div class="col"><h3>부하방<span>용사를 막아 세워요 · 매일 급여</span></h3><ul class="legend" id="minLegend"></ul><div id="minSlots"></div></div>
@@ -287,10 +289,14 @@ const TRAIT_CLOSER = {
 };
 function makeQuote(h, stars, where){
   const E = h.ev, good = stars>=4, bad = stars<=2;
+  const tc = TASTE[h.cls];
   const all = [...E].filter(k => DETAIL_GOOD[k]), special = all.filter(k => !['hitBoss','trap','minion'].includes(k)); // prefer what made this fight unusual
   const keys = special.length && Math.random()<0.85 ? special : all;
   let det;
   if (where!=='arena') det = pick(DETAIL_BAD.corr);
+  else if (bad && E.has('meh') && Math.random()<.7) det = pick(tc.bad);
+  else if (bad && E.has('repeat') && Math.random()<.6) det = pick(['같은 기술만 계속 씀. 레퍼토리 좀','불기둥, 불기둥, 또 불기둥… 질림']);
+  else if (!bad && E.has('loved') && Math.random()<.6) det = pick(tc.good);
   else if (bad) { const bk = ['quick','oneshot','bored','empty','scared'].filter(k=>E.has(k)); det = pick(DETAIL_BAD[bk.length ? pick(bk) : 'generic']); }
   else det = keys.length ? pick(DETAIL_GOOD[pick(keys)]) : pick(DETAIL_GOOD.hitBoss);
   let close = pick(CLOSER[stars]);
@@ -321,6 +327,48 @@ function bossDiary(lost){
   if (eLine) lines.push(eLine);
   return lines.join(' ');
 }
+
+// Class tastes: each class cheers for one hospitality move and shrugs at another. Discovered in play, kept in S.known.
+const TASTE = {
+  warrior:{like:'roar',  hate:'scare',  love:['이 함성! 이게 진짜 보스전이지!','크으, 피가 끓는다!'], meh:['불장난 말고 정면 승부!','연출 말고 힘으로 와!'], good:['보스 포효 듣고 전사의 피가 끓었다','포효 한 번에 전의 활활'], bad:['불장난만 하고 정면 승부를 안 해 줌','전사한테 불꽃놀이가 웬 말']},
+  archer: {like:'charge',hate:'slam',   love:['우왓, 순간이동?! 짜릿해!','쫓기는 맛이 있네!'], meh:['쾅쾅 시끄럽기만…','바닥 찍는 건 별로야'], good:['보스가 날아올 때마다 심장 쫄깃','거리 벌리기 싸움이 꿀잼'], bad:['내려찍기만 해서 귀 아픔','쾅쾅대기만 하고 추격전이 없음']},
+  mage:   {like:'scare', hate:'roar',   love:['이 불꽃 연출, 예술이다!','마법보다 화려해!'], meh:['귀 아파! 주문 까먹었잖아','소리만 크네…'], good:['불기둥 연출이 마법학교 졸업작품보다 나음','불꽃 쇼 보러 또 올 듯'], bad:['포효 때문에 주문을 까먹음','시끄럽기만 하고 연출 감각이 없음']},
+  paladin:{like:'slam',  hate:'charge', love:['이 무게감! 방패가 운다!','버티는 맛이 있다!'], meh:['기사도 없이 들이받다니','비겁한 기습이다!'], good:['내려찍기를 버텨낼 때 성기사의 긍지 느낌','묵직한 한 방을 받아내는 맛'], bad:['기사도 없이 들이받기만 함','정정당당한 맛이 없음']},
+  rogue:  {like:'light', hate:'roar',   love:['칼끝 승부, 좋아!','이 손맛이지!'], meh:['쉿! 시끄러워서 숨을 수가 없잖아','소리 지르기 반칙!'], good:['칼끝으로 주고받는 맛이 일품','근접 난타전 꿀잼'], bad:['숨을 만하면 소리 질러서 짜증','포효만 질러 대서 기습할 맛이 안 남']}
+};
+const TASTE_NAME = {roar:'포효', scare:'불기둥 쇼', charge:'돌진', slam:'내려찍기', light:'할퀴기'};
+const SKILL_TASTE = {light:'light', heavy:'slam', charge:'charge', scare:'scare', roar:'roar'};
+const known = cls => (S.known||{})[cls] || {};
+function learnTaste(h, which){
+  S.known = S.known || {}; const k = S.known[h.cls] = S.known[h.cls] || {};
+  if (k[which]) return; k[which] = true;
+  const sk = TASTE_NAME[TASTE[h.cls][which]];
+  float(h.x, h.y-86, `취향 발견! ${h.C.name}: ${sk} ${which==='like'?'좋아함':'싫어함'}`, which==='like'?'#ffd34d':'#cfd3e0', 18, 2.2);
+  stats.notes.push(`${josa(h.C.name,'은는')} ${josa(sk,'을를')} ${which==='like'?'정말 좋아한다':'시시해한다'}. 취향 수첩에 적어 두자.`);
+}
+function hostFun(h, sk, base){
+  const t = TASTE[h.cls];
+  const rep = sk!=='light' && h.lastSk===sk ? (h.skRep = (h.skRep||0)+1) : (h.skRep = 0); if (sk!=='light') h.lastSk = sk;
+  const m = sk===t.like ? 2 : sk===t.hate ? 0.25 : 1, fat = Math.max(0.35, 1 - rep*0.25);
+  addFun(h, base*m*fat, sk!=='light', sk==='slam'||sk==='light' ? 'hit' : 'scare');
+  if (sk===t.like) { h.ev.add('loved'); if (sk!=='light' || Math.random()<.25) { float(h.x,h.y-62,'환호!','#ff6fa8',20); if (Math.random()<.7) say(h,pick(t.love),1.4); } learnTaste(h,'like'); }
+  else if (sk===t.hate) { h.ev.add('meh'); float(h.x,h.y-62,'시큰둥…','#9aa0b5',18); say(h,pick(t.meh),1.4); learnTaste(h,'hate'); }
+  else if (rep>=2) { float(h.x,h.y-62,'또 그거?','#9aa0b5',16); h.ev.add('repeat'); if (rep===2) say(h,'아까 본 거잖아…',1.2); }
+}
+const CLASS_UNLOCK = {warrior:1, archer:1, mage:1, paladin:2, rogue:4};
+// Balanced draw: a class already booked today gets rarer, so one class can't flood the day.
+function rollClass(list){
+  const un = Object.keys(CLASS_UNLOCK).filter(c => S.day>=CLASS_UNLOCK[c]);
+  const w = un.map(c => 1/(1+2*list.filter(x=>x===c).length)); let r = Math.random()*w.reduce((a,b)=>a+b,0);
+  for (let i=0;i<un.length;i++) if ((r -= w[i]) <= 0) return un[i];
+  return un[0];
+}
+function booking(){
+  const n = guestsTomorrow();
+  if (!S.book || S.bookDay!==S.day) { S.book = []; S.bookDay = S.day; }
+  while (S.book.length<n) S.book.push(rollClass(S.book));
+  return S.book.slice(0,n);
+}
 const RANKS = [[0,'파리 날리는 동굴'],[1.8,'동네 던전'],[2.8,'소문난 던전'],[3.6,'맛집 던전'],[4.4,'전설의 던전']];
 const rankName = r => RANKS.filter(([t]) => r>=t).pop()[1];
 
@@ -330,7 +378,7 @@ try { best = +localStorage.getItem('bossDungeonBest') || 0; } catch(e) {}
 function newState(){
   return { day:1, gold:160, reviews:[3,3,3], boss:{maxHp:400,hp:400,hpLv:0,atkLv:0},
     traps:[{type:'spike',dur:8},null,null], minions:[{type:'slime'},null,null],
-    flyers:0, totalGuests:0, feed:[], regulars:[], event:'normal', phase:'title' };
+    flyers:0, totalGuests:0, feed:[], regulars:[], event:'normal', known:{}, book:null, bookDay:0, phase:'title' };
 }
 S = newState();
 const rep = () => S.reviews.reduce((a,b)=>a+b,0)/S.reviews.length;
@@ -526,12 +574,11 @@ function addFun(h,v,show=true,kind){ if (!h || h.dead) return; const T = h.T||{}
   h.fun = clamp(h.fun+v,0,100); if (show && Math.abs(v)>=3) float(h.x+rand(-10,10),h.y-46,(v>0?'재미 +':'재미 ')+Math.round(v), v>0?'#ff8fc0':'#9aa0b5',15,0.9); }
 
 /* ---------- day setup ---------- */
-function makeHero(){
-  const E = ev(), pool = ['warrior','archer','warrior','archer'];
-  if (S.day>=2) pool.push('mage','mage'); if (S.day>=4) pool.push('paladin','paladin'); if (S.day>=5) pool.push('rogue','rogue');
-  let cls = pick(pool), trait = null, regular = null, name;
-  const avail = S.regulars.filter(r => !usedRegs.has(r.name));
-  if (avail.length && Math.random()<0.3) { regular = pick(avail); usedRegs.add(regular.name); cls = regular.cls; name = regular.name; trait = regular.trait; }
+function makeHero(cls){
+  const E = ev(); cls = cls || rollClass([]);
+  let trait = null, regular = null, name;
+  const avail = S.regulars.filter(r => !usedRegs.has(r.name) && r.cls===cls);
+  if (avail.length && Math.random()<0.45) { regular = pick(avail); usedRegs.add(regular.name); cls = regular.cls; name = regular.name; trait = regular.trait; }
   else {
     const free = NAMES.filter(n => !usedNames.has(n) && !S.regulars.some(r => r.name===n)); name = pick(free.length ? free : NAMES);
     if (Math.random() < (S.day<2 ? 0.5 : 0.8)) trait = E.traits && Math.random()<.6 ? pick(E.traits) : pick(TRAIT_POOL);
@@ -550,7 +597,7 @@ function makeCritic(h){ h.trait = 'critic'; h.T = TRAITS.critic; h.regular = nul
 function startDay(){
   heroes = []; projs = []; aoes = []; parts = []; floats = []; rocks = []; scares = []; arenaHero = null; arenaCool = 0; dayEndT = -1;
   usedNames = new Set(); usedRegs = new Set();
-  const n = guestsTomorrow(); schedule = Array.from({length:n}, () => makeHero()); spawnT = 0.3;
+  const book = booking(), n = book.length; schedule = book.map(c => makeHero(c)); S.book = null; spawnT = 0.3;
   if (ev().critic && schedule.length) makeCritic(schedule[schedule.length-1]);
   dayMin = S.minions.map((m,i) => m ? {type:m.type, M:MINIONS[m.type], hp:MINIONS[m.type].hp, x:MIN_X[i], y:PATH_Y, down:false, atkT:0.8, swing:0, flash:0} : null);
   stats = { guests:[], fee:0, loot:0, tips:0, repBefore:rep(), total:n, bossHpStart:S.boss.hp, notes:[], downs:{} };
@@ -778,8 +825,8 @@ function chargeArrive(h){
   if (!h || h.dead || Math.hypot(h.x-boss.x,h.y-boss.y) > boss.r+h.r+60) return;
   if (h.state==='wind' || h.state==='guard') { h.state = 'rec'; h.t = 0.35; }
   if (h.vanish>0) { h.vanish = 0; float(h.x,h.y-40,'들켰다!','#fff',16); }
-  h.stun = Math.max(h.stun,0.45*(h.T.stun||1)); h.since = 0; addFun(h,5,true,'scare'); h.ev.add('charged');
-  say(h, pick(['깜짝이야!','헉, 언제 왔어?!','빠, 빠르다!','도망칠 데가 없어!']));
+  h.stun = Math.max(h.stun,0.45*(h.T.stun||1)); h.since = 0; h.ev.add('charged');
+  say(h, pick(['깜짝이야!','헉, 언제 왔어?!','빠, 빠르다!','도망칠 데가 없어!'])); hostFun(h,'charge',5);
 }
 // 불기둥 쇼: hospitality "near miss" show. Pillars ring the hero and never touch them.
 function scareShow(h){
@@ -800,8 +847,8 @@ function updateScares(dt){
       if (h && !h.dead && h.mode==='arena') {
         h.since = 0;
         if (h.vanish>0) h.vanish = 0; if (h.state==='guard') h.state = 'move';
-        if (Math.hypot(h.x-s.x,h.y-s.y) < 110) { addFun(h,9,true,'scare'); h.ev.add('scared'); h.scared = 1.6*(h.T.stun||1); say(h, pick(['꺄악, 불이다!','으아, 진짜 죽는 줄!','연출 미쳤다!','갇혔다?!'])); }
-        else { addFun(h,4); say(h,'휴, 빠져나왔다!'); }
+        if (Math.hypot(h.x-s.x,h.y-s.y) < 110) { h.ev.add('scared'); h.scared = 1.6*(h.T.stun||1); say(h, pick(['꺄악, 불이다!','으아, 진짜 죽는 줄!','연출 미쳤다!','갇혔다?!'])); hostFun(h,'scare',9); }
+        else { say(h,'휴, 빠져나왔다!'); hostFun(h,'scare',4); }
       }
     }
   }
@@ -812,7 +859,7 @@ function lightAtk(){
   if (!h || h.dead) return;
   const d = Math.hypot(h.x-boss.x,h.y-boss.y), a = Math.atan2(h.y-boss.y,h.x-boss.x);
   if (h.T.dodge && h.state==='move' && d < boss.r+h.r+56 && Math.random()<h.T.dodge*.5) { const g = a+rand(-.6,.6); h.state='dodge'; h.t=0.3; h.dvx=Math.cos(g)*380; h.dvy=Math.sin(g)*380; return; }
-  if (d < boss.r+h.r+56 && angDiff(a,boss.face) < 1.05) { if (hurtHero(h,7*atkMul()*rand(.85,1.15),'boss')) { SFX.hit(); hitStop = Math.max(hitStop,0.05); shake = Math.max(shake,3); h.x += Math.cos(a)*10; h.y += Math.sin(a)*10; bounds(h); } }
+  if (d < boss.r+h.r+56 && angDiff(a,boss.face) < 1.05) { if (hurtHero(h,7*atkMul()*rand(.85,1.15),'boss')) { SFX.hit(); hitStop = Math.max(hitStop,0.05); shake = Math.max(shake,3); h.x += Math.cos(a)*10; h.y += Math.sin(a)*10; bounds(h); if (TASTE[h.cls].like==='light' && !h.dead) hostFun(h,'light',1.6); } }
   else if (d < boss.r+h.r+100) { addFun(h,2,false); h.since = 0; }
 }
 function slam(){
@@ -820,12 +867,12 @@ function slam(){
   burst(cx0,cy0,'#b9a5c9',22,260,7); burst(cx0,cy0,'#ff7a8c',10,200,5);
   const h = arenaHero; if (!h || h.dead) return;
   const d = Math.hypot(h.x-cx0,h.y-cy0);
-  if (d < 105+h.r) { const a = Math.atan2(h.y-cy0,h.x-cx0); if (hurtHero(h,22*atkMul()*rand(.9,1.1),'boss')) { SFX.hit(); hitStop = Math.max(hitStop,0.1); h.x += Math.cos(a)*60; h.y += Math.sin(a)*60; h.stun = 0.35; bounds(h); } }
-  else if (d < 170) { addFun(h,5); h.since = 0; h.ev.add('slamMiss'); say(h, pick(['휴, 아슬아슬!','저걸 맞으면 끝이야!','바닥이 흔들려!'])); }
+  if (d < 105+h.r) { const a = Math.atan2(h.y-cy0,h.x-cx0); if (hurtHero(h,22*atkMul()*rand(.9,1.1),'boss')) { SFX.hit(); hitStop = Math.max(hitStop,0.1); h.x += Math.cos(a)*60; h.y += Math.sin(a)*60; h.stun = 0.35; bounds(h); if (TASTE[h.cls].like==='slam' && !h.dead) hostFun(h,'slam',3); } }
+  else if (d < 170) { h.since = 0; h.ev.add('slamMiss'); say(h, pick(['휴, 아슬아슬!','저걸 맞으면 끝이야!','바닥이 흔들려!'])); hostFun(h,'slam',5); }
 }
 function roar(){
   boss.roarCd = CD.roar; boss.roarT = 0.8; shake = 8; SFX.roar(); float(boss.x,boss.y-70,'크아아앙!','#ffb3c1',26,1.1);
-  const h = arenaHero; if (h && !h.dead) { addFun(h,7,true,'scare'); h.ev.add('roared'); if (h.vanish>0) { h.vanish = 0; float(h.x,h.y-40,'들켰다!','#fff',16); } if (h.state==='guard') h.state = 'move'; h.stun = Math.max(h.stun,0.5*(h.T.stun||1)); h.since = 0; say(h, pick(['무, 무서워…!','오오, 분위기 좋다!','진짜 보스 같아!'])); }
+  const h = arenaHero; if (h && !h.dead) { hostFun(h,'roar',7); h.ev.add('roared'); if (h.vanish>0) { h.vanish = 0; float(h.x,h.y-40,'들켰다!','#fff',16); } if (h.state==='guard') h.state = 'move'; h.stun = Math.max(h.stun,0.5*(h.T.stun||1)); h.since = 0; say(h, pick(['무, 무서워…!','오오, 분위기 좋다!','진짜 보스 같아!'])); }
 }
 function updateProjs(dt){
   for (const p of projs) {
@@ -1027,13 +1074,17 @@ function drawSkillBar(){
     const kw = sk.key.length>1 ? 56 : 20; px(x+4,y0+4,kw,18,'#07060a'); text(sk.key, x+4+kw/2, y0+14, 9, ready?'#ffe25a':'#7d7088', 'center', false, PIXF(9));
     if (sk.host) text('접대', x+w-8, y0+14, 12, ready?'#ff8fc0':'#7d5068', 'right', false);
     text(sk.name, x+w/2, y0+64, 15, ready?'#fff':'#8d8199');
+    const ah = arenaHero, tk = SKILL_TASTE[sk.id];
+    if (ah && !ah.dead && tk) { const t = TASTE[ah.cls], k = known(ah.cls);
+      if (tk===t.like && k.like) { panel(x+8,y0-26,w-16,22,'#d23b7a','#ff8fc0'); text('♥ 좋아함',x+w/2,y0-15,14,'#fff'); }
+      else if (tk===t.hate && k.hate) { panel(x+8,y0-26,w-16,22,'#3a3644','#6a6576'); text('✕ 시큰둥',x+w/2,y0-15,14,'#e6e8f0'); } }
   });
   return y0;
 }
 function drawGuestPanel(){
   const h = arenaHero; const x = 720, y = 74, w = 420;
-  const near = boss.y < y+130 && boss.x > x-50 && boss.x < x+w+50; cx.globalAlpha = near ? .35 : 1;
-  panel(x,y,w,66);
+  const near = boss.y < y+150 && boss.x > x-50 && boss.x < x+w+50; cx.globalAlpha = near ? .35 : 1;
+  panel(x,y,w,h?90:66);
   if (!h) { text(heroes.some(o=>!o.dead)?'다음 손님이 오는 중…':'오늘 손님을 기다리는 중', x+w/2, y+33, 18, '#bfb197'); cx.globalAlpha = 1; return; }
   face(x+34,y+34,20,h.fun);
   text(`${h.name}`,x+66,y+22,19,'#fff','left'); const nw = cx.measureText(h.name).width; text(`${h.C.name} Lv${h.lv}`,x+66+nw+10,y+23,14,'#bfb197','left',false);
@@ -1045,10 +1096,16 @@ function drawGuestPanel(){
   px(fx+fw*.68,y+40,2,14,'rgba(255,255,255,.5)');
   const label = h.scared>0?'겁먹음!':h.fun>=85?'짜릿함!':h.fun>=68?'신남':h.fun>=48?'괜찮음':h.fun>=28?'시큰둥':'지루함';
   text(label,x+w-14,y+22,16,h.fun>=68||h.scared>0?'#ff8fc0':'#e6d8b8','right');
-  if (h.T.name && h.arenaT<4) text(`${h.T.name}: ${h.T.desc}`,x+w/2,y+82,14,'#ffd9ea');
-  else if (h.vanish>0) text('연막 속에 숨었다! 포효·불기둥·돌진으로 찾아내세요',x+w/2,y+82,15,'#cfc2e8');
-  else if (h.state==='guard') text('방패 막기 중! 접대 스킬로 방패를 내리게 하세요',x+w/2,y+82,15,'#cfe8ff');
-  else if (h.since>3) text('지루해하는 중… 접대 스킬을 써 보세요',x+w/2,y+82,15,'#9aa0b5');
+  { const t = TASTE[h.cls], k = known(h.cls); px(x+12,y+64,w-24,2,'rgba(255,255,255,.08)');
+    text('취향',x+16,y+78,13,'#bfb197','left',false);
+    text(`♥ ${k.like?TASTE_NAME[t.like]:'???'}`,x+66,y+78,15,k.like?'#ff8fc0':'#6f6578','left');
+    text(`✕ ${k.hate?TASTE_NAME[t.hate]:'???'}`,x+200,y+78,15,k.hate?'#cfd3e0':'#6f6578','left');
+    if (!k.like || !k.hate) text('접대 스킬로 알아내기',x+w-14,y+78,12,'#7d7088','right',false);
+    else if (h.skRep>=2) text('같은 기술 반복 중…',x+w-14,y+78,12,'#9aa0b5','right',false); }
+  if (h.T.name && h.arenaT<4) text(`${h.T.name}: ${h.T.desc}`,x+w/2,y+106,14,'#ffd9ea');
+  else if (h.vanish>0) text('연막 속에 숨었다! 포효·불기둥·돌진으로 찾아내세요',x+w/2,y+106,15,'#cfc2e8');
+  else if (h.state==='guard') text('방패 막기 중! 접대 스킬로 방패를 내리게 하세요',x+w/2,y+106,15,'#cfe8ff');
+  else if (h.since>3) text('지루해하는 중… 접대 스킬을 써 보세요',x+w/2,y+106,15,'#9aa0b5');
   cx.globalAlpha = 1;
 }
 function drawFeed(){
@@ -1156,6 +1213,9 @@ const hpCost = () => 150 + S.boss.hpLv*90, atkCost = () => 120 + S.boss.atkLv*90
 function renderShop(){
   const g = S.gold, wages = S.minions.reduce((a,m)=>a+(m?MINIONS[m.type].wage:0),0);
   $('shopTitle').textContent = `${S.day}일차 영업 준비`;
+  { const b = booking(), cnt = {}; b.forEach(c => cnt[c] = (cnt[c]||0)+1);
+    $('shopBook').innerHTML = '오늘 예약 ' + Object.keys(cnt).map(c => { const t = TASTE[c], k = known(c);
+      return `<span class="bk"><b>${CLASSES[c].name} ×${cnt[c]}</b> ♥${k.like?TASTE_NAME[t.like]:'?'} ✕${k.hate?TASTE_NAME[t.hate]:'?'}</span>`; }).join(''); }
   $('shopEvent').innerHTML = `오늘의 소식 <b>${ev().name}</b> — ${ev().desc}${S.regulars.length ? ` · 단골 손님 <b>${S.regulars.length}명</b>` : ''} · 던전 등급 <b>${rankName(rep())}</b>`;
   $('shopStat').innerHTML = `보유 골드 <b>${g} G</b> · 평판 <b>${rep().toFixed(1)}</b> · 예상 손님 <b>${guestsTomorrow()}명</b> · 입장료 <b>${entryFee()} G</b> · 오늘 밤 급여 <b>${wages} G</b>`;
   $('trapLegend').innerHTML = Object.values(TRAPS).map(T => `<li>${T.name}: 피해 ${T.ticks?T.dmg+'×'+T.ticks:T.dmg} · 재미 +${T.fun} · 내구 ${T.dur} — ${T.desc}</li>`).join('');
