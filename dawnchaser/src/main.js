@@ -42,7 +42,7 @@ class App {
     if (c === 'Back' || c === 'Escape' || c === 'Start') { if (this.setOpen) return this.action('closeset'); if (this.mode === 'garage' || this.mode === 'menu' && !this.ui.ui.querySelector('.title')) return this.home(); return; } this.ui.nav(c);
   }
   action(a, v) {
-    const r = this.run, s = this.save, u = this.ui, A = this.audio; A.start(); if (performance.now() < (this.lock || 0)) return; const ok = b => { A.fx(b ? 'pick' : 'deny'); return b; };
+    const r = this.run, s = this.save, u = this.ui, A = this.audio; A.start(); if (performance.now() < (this.lock || 0)) return; this.input.capture = null; const ok = b => { A.fx(b ? 'pick' : 'deny'); return b; };
     switch (a) {
       case 'cont': A.fx('pick'); return this.cont(); case 'play': case 'daily': A.fx('pick'); if (s.run && u.fresh !== a) { u.fresh = a; return u.title('[data-a=' + a + ']'); } return this.play(a === 'daily'); case 'leave': A.fx('ui'); this.keep(); return this.home(); case 'again': A.fx('pick'); return this.play(r?.daily); case 'home': A.fx('ui'); return this.home(); case 'quit': return window.desktop?.quit();
       case 'mid': s.mid = Math.max(0, Math.min(s.maxMid, s.mid + +v)); this.persist(); A.fx('ui'); u.title(); return u.focus(u.ui.querySelector(`[data-a=mid][data-v="${v}"]`));
@@ -64,7 +64,7 @@ class App {
   handle(evs) {
     const r = this.run, A = this.audio, U = this.ui, V = this.view, S = this.save.set; for (const e of evs) {
       V.handle(e, r); const rum = { hurt: [.9, .5, 180], ram: [.5, .3, 90], crash: [.8, .6, 160], nitro: [.2, .5, 140], land: [.6, .2, 120], bossdead: [1, 1, 600], caught: [1, .6, 400], evolve: [.5, .8, 300] }[e.t]; if (rum && S.shake) this.input.rumble(...rum); switch (e.t) {
-        case 'hit': if (S.numbers && e.d >= 1) { const q = V.project(e.x + (Math.random() - .5), e.y + .8, e.z); if (q) U.num(q.x, q.y, e.d >= 10000 ? (e.d / 1000).toFixed(0) + 'k' : String(Math.round(e.d)), e.crit ? { c: '#ffd23f', z: 31, life: .7 } : { z: Math.min(26, 15 + e.d * .05) }); } break;
+        case 'hit': if (S.numbers && e.d >= 1) { const q = V.project(e.x + (Math.random() - .5), e.y + .8, e.z); if (q) U.num(q.x, q.y, e.d >= 1e6 ? (e.d / 1e6).toFixed(1) + 'M' : e.d >= 10000 ? (e.d / 1000).toFixed(0) + 'k' : String(Math.round(e.d)), e.crit ? { c: '#ffd23f', z: 31, life: .7 } : { z: Math.min(26, 15 + e.d * .05) }); } break;
         case 'kill': A.fx(e.elite ? 'elitekill' : 'kill'); break; case 'shoot': A.fx(e.w); break; case 'bass': A.fx('bass'); break; case 'firework': A.fx('burst'); break; case 'boom': if (['barrel', 'ticker', 'launch', 'mixtape', 'revive'].includes(e.src)) A.fx('boom'); break; case 'ram': A.fx('ram'); break; case 'crash': A.fx('crash'); if (e.ram) U.num(innerWidth / 2, innerHeight * .42, t('strike'), { big: 1, z: 44, c: '#ffb02e', life: .8, vx: 0 }); break;
         case 'close': A.fx('close', e.n); U.num(innerWidth / 2, innerHeight * .46, `${t('close')} ×${e.n}`, { big: 1, z: 30 + Math.min(16, e.n * 2), c: '#8ff0ff', life: .9, vx: 0 }); break; case 'hurt': A.fx('hurt'); if (r.p.hp < r.p.max * .3) U.dj('low'); break; case 'nitro': case 'dash': case 'jump': case 'land': case 'scrape': case 'heal': case 'can': case 'coin': case 'level': case 'evolve': case 'chest': case 'dead': case 'ox': case 'caw': case 'spit': case 'tick': A.fx(e.t); break; case 'rev': A.fx('warn'); break; case 'slam': A.fx('slam'); break;
         case 'xp': this.xpN = performance.now() - (this.xpT || 0) < 500 ? Math.min(20, (this.xpN || 0) + 1) : 0; this.xpT = performance.now(); A.fx('xp', this.xpN); break; case 'revive': A.fx('evolve'); break; case 'caught': A.fx('caught'); U.big(t('caught'), '', '#ff5a7f'); break; case 'elite': U.big(t('elite'), '', '#ffc24a'); A.fx('warn'); break;
@@ -86,7 +86,7 @@ class App {
     this.input.poll(); const V = this.view, A = this.audio; let mode = this.mode, run = this.run || this.demo, dt = 0;
     if (mode === 'play') {
       if (!this.paused && !run.pending) {
-        dt = real; if (V.freeze > 0) { V.freeze -= real; dt = real * .06; } if (V.slowT > 0) { V.slowT -= real; dt *= .3; } const inp = this.bot ? botInput(run) : this.input.read(); let left = dt, first = true; while (left > 1e-5 && !run.pending) { const s = Math.min(left, 1 / 50); run.step(s, first ? inp : { ...inp, dash: false }); left -= s; first = false; } this.handle(run.drain());
+        dt = real; if (V.freeze > 0) { V.freeze -= real; dt = real * .06; } if (V.slowT > 0) { V.slowT -= real; dt *= .3; } const inp = this.bot ? botInput(run) : this.input.read(); const n = Math.max(1, Math.round(dt * 100)); for (let i = 0; i < n && !run.pending; i++) run.step(dt / n, i ? { ...inp, dash: false } : inp); // small equal steps: the same game at 30 and 240 fps this.handle(run.drain());
         if (!run.boss) A.level = run.enemies.length > 34 || run.leg > 1 ? 2 : 1; if (run.night < 80 && !this.nearSaid) { this.nearSaid = 1; this.ui.dj('near'); } if (run.night > 250) this.nearSaid = 0; this.hints(dt);
       }
       if (run.pending && this.asked !== run.pending) this.ask(); mode = this.mode; if (mode === 'play') this.ui.tick(run, this.paused || run.pending ? 0 : real);

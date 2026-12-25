@@ -1,6 +1,7 @@
 export const DEFAULT_KEYS = { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], brake: ['KeyS', 'ArrowDown'], nitro: ['Space', 'KeyW', 'ArrowUp'], dash: ['ShiftLeft', 'ShiftRight'], pause: ['Escape', 'KeyP'] };
 const NAMES = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Escape: 'Esc', ControlLeft: 'Ctrl' };
-export const keyName = c => NAMES[c] || c.replace(/^Key|^Digit/, '');
+let LAYOUT = null; navigator.keyboard?.getLayoutMap?.().then(m => { LAYOUT = m; }).catch(() => { }); // so AZERTY shows Q, not A
+export const keyName = c => NAMES[c] || LAYOUT?.get(c)?.toUpperCase() || c.replace(/^Key|^Digit/, '');
 export class Input {
   constructor(el) {
     this.down = new Set(); this.keys = structuredClone(DEFAULT_KEYS); this.dashEdge = false; this.touch = { x: 0, id: null, nitro: false, brake: false }; this.isTouch = matchMedia('(pointer:coarse)').matches; this.pad = null; this.prev = []; this.onUi = () => { }; this.capture = null; if (this.isTouch) this.device = 'touch'; this.onTouch = () => { };

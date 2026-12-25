@@ -25,6 +25,7 @@ npm run dev
 | `npm test` | 시뮬레이션 테스트 |
 | `node tools/bots.mjs 24 0.5 1` | 봇 밸런스 리포트 (판 수, 실력, 차고 강화 비율, 미드나이트) |
 | `npm run uitest` | 메뉴·저장·게임패드 흐름을 실제 키 입력으로 검사 |
+| `npm run layout` | 모든 화면을 9개 창 크기와 2개 언어로 열어 잘리거나 겹친 글자를 검사 |
 | `npm run soak` | 실제 UI로 한 판을 끝까지 자동 플레이 |
 | `npm run store` | 스팀 상점 이미지 생성 |
 

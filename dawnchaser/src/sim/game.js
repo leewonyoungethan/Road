@@ -299,7 +299,7 @@ export class Run {
     const crit = this.rand() < this.crit * (o.crit || 1); if (crit) dmg *= o.critX || 2;
     e.hp -= dmg; e.flash = 1; this.dmgBy[src] = (this.dmgBy[src] || 0) + dmg;
     if (!e.boss && o.k) { const m = o.k / (e.def.cost > 3 ? 3 : 1) / (e.elite ? 3 : 1); e.vx += (o.kx || 0) * m; e.rz += (o.kz === undefined ? 1 : o.kz) * m; }
-    if (o.burn) { e.burn = 2.5; e.burnD = Math.max(e.burnD, o.burn); }
+    if (o.burn) { if (e.burn <= 0 || o.burn >= e.burnD) { e.burnD = o.burn; e.burnS = src; } e.burn = 2.5; }
     this.emit('hit', { x: e.x, y: e.y + e.r, z: e.z, d: dmg, crit, src });
     if (e.hp <= 0) this.kill(e, src);
   }
@@ -340,46 +340,46 @@ export class Run {
     const p = this.p, R = this.rand, A = this.area;
     const rate = this.rate * (this.relic('coffee') && this.night < 160 ? 1.4 : 1);
     for (const w of this.weapons) {
-      const s = WEAPONS[w.id].lv(w.lvl), n = (s.n || 1) + this.extra; w.t -= dt * rate;
+      const s = WEAPONS[w.id].lv(w.lvl), n = (s.n || 1) + this.extra; w.t -= dt * rate; const late = clamp(w.t, -.1, 0); // carry the overshoot, or low frame rates would fire less
       switch (w.id) {
         case 'beams': {
-          if (w.t > 0) break; w.t = .1; const range = s.range * A, sp = s.spread * A * (w.evo ? 2 : 1), d = s.dps * .1 * (w.evo ? 1.7 : 1);
+          if (w.t > 0) break; w.t = .1 + late; const range = s.range * A, sp = s.spread * A * (w.evo ? 2 : 1), d = s.dps * .1 * (w.evo ? 1.7 : 1);
           for (const e of this.enemies) { const dz = e.z - p.z; if (dz > 0 && dz < range + e.r && Math.abs(e.x - p.x) < 1.5 + dz * sp + e.r) this.hit(e, d, 'beams', w.evo ? { burn: s.dps * .35 } : {}); }
           break; }
         case 'nails': {
-          if (w.t > 0) break; const e = this.nearest(p.x, p.z, 52 * A); if (!e) { w.t = .1; break; } w.t = s.cd * (w.evo ? .42 : 1);
+          if (w.t > 0) break; const e = this.nearest(p.x, p.z, 52 * A); if (!e) { w.t = .1; break; } w.t = s.cd * (w.evo ? .58 : 1) + late;
           const lead = Math.hypot(e.x - p.x, e.z - p.z) / 95, a = Math.atan2(e.x + e.vx * lead * .6 - p.x, e.z + e.rz * lead - p.z);
           for (let i = 0; i < n; i++) this.shot('nail', 'nails', p.x, p.z, a + (i - (n - 1) / 2) * .07, 95, { dmg: s.dmg * (w.evo ? 1.25 : 1), pierce: w.evo ? 9 : s.pierce, life: .75 });
           this.emit('shoot', { w: 'nails' }); break; }
         case 'saws': {
-          if (w.t > 0) break; w.t = s.cd; const big = w.evo ? 1 + this.momentum() * .8 : 1;
+          if (w.t > 0) break; w.t = s.cd + late; const big = w.evo ? 1 + this.momentum() * .8 : 1;
           for (let i = 0; i < n; i++) { const a = (i % 2 ? -1 : 1) * R.range(.5, 1.25) + (i % 4 > 1 ? Math.PI * .75 : 0); this.shot('saw', 'saws', p.x, p.z, a, 30, { y: .7, dmg: s.dmg * big, r: 1.1 * A * big * (w.evo ? 1.4 : 1), life: s.life * (w.evo ? 2 : 1), pierce: 999, re: .45, bounce: 1 }); }
           this.emit('shoot', { w: 'saws' }); break; }
         case 'tail': {
-          w.a += dt * 5; if (w.t > 0) break; w.t = .1; const range = s.range * A;
+          w.a += dt * 5; if (w.t > 0) break; w.t = .1 + late; const range = s.range * A;
           for (const e of this.enemies) { const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz); if (d > range + e.r) continue; let ok; if (w.evo) { ok = true; } else ok = dz < 0 && Math.abs(dx) < 1.8 + -dz * .45 + e.r; if (ok) this.hit(e, s.dps * .1 * (w.evo ? 1.1 : 1), 'tail', { burn: s.burn * 2 }); }
           break; }
         case 'tesla': {
-          if (w.t > 0) break; let e = this.nearest(p.x, p.z, 30 * A); if (!e) { w.t = .15; break; } w.t = s.cd;
+          if (w.t > 0) break; let e = this.nearest(p.x, p.z, 30 * A); if (!e) { w.t = .15; break; } w.t = s.cd + late;
           for (let k = 0; k < 1 + (this.extra > 1 ? 1 : 0); k++) { const seen = new Set(); let x = p.x, z = p.z, y = 2.2; e = k ? this.rand.pick(this.enemies) : e; for (let i = 0; i < s.chain + this.extra && e; i++) { seen.add(e.id); this.emit('arc', { x, y, z, x2: e.x, y2: e.y + e.r, z2: e.z }); x = e.x; z = e.z; y = e.y + e.r; if (w.evo) { this.emit('bolt', { x, z }); this.explode(x, z, 3.6 * A, s.dmg * .75, 'tesla', .3); } this.hit(e, s.dmg, 'tesla'); e = this.nearest(x, z, 15 * A, seen); } }
           this.emit('shoot', { w: 'tesla' }); break; }
         case 'fireworks': {
-          if (w.t > 0) break; if (!this.enemies.length) { w.t = .2; break; } w.t = s.cd;
+          if (w.t > 0) break; if (!this.enemies.length) { w.t = .2; break; } w.t = s.cd + late;
           for (let i = 0; i < n; i++) this.shot('rocket', 'fireworks', p.x, p.z, R.range(-.9, .9), 34, { y: 2, dmg: s.dmg, home: 1, boom: s.r * A, split: w.evo ? 5 : 0, life: 2.4, hue: R() });
           this.emit('shoot', { w: 'fireworks' }); break; }
         case 'stereo': {
           if (w.pull > 0) { w.pull -= dt; const r = s.r * A * 1.5; for (const e of this.enemies) { const dx = p.x - e.x, dz = p.z + 4 - e.z, d = Math.hypot(dx, dz); if (d < r && d > 4 && !e.boss) { e.vx += dx / d * 60 * dt; e.rz += dz / d * 60 * dt; } } if (w.pull <= 0) this.bass(s, w, 1.9); }
-          if (w.t > 0) break; w.t = s.cd * (w.evo ? 1.15 : 1); if (w.evo) { w.pull = .4; } else this.bass(s, w, 1); break; }
+          if (w.t > 0) break; w.t = s.cd * (w.evo ? 1.15 : 1) + late; if (w.evo) { w.pull = .4; } else this.bass(s, w, 1); break; }
         case 'mirror': {
-          w.a += s.spin * dt; if (w.t > 0) break; w.t = .1; const rays = n * (w.evo ? 2 : 1), range = s.range * A;
+          w.a += s.spin * dt; if (w.t > 0) break; w.t = .1 + late; const rays = n * (w.evo ? 2 : 1), range = s.range * A;
           for (const e of this.enemies) { const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz); if (d > range + e.r) continue; const a = Math.atan2(dx, dz), half = Math.atan2(e.r + .8, d) + .04; let q = (a - w.a) / (Math.PI * 2 / rays); q = Math.abs(q - Math.round(q)) * (Math.PI * 2 / rays); if (q < half) this.hit(e, s.dmg * .62, 'mirror', w.evo ? { crit: 3, critX: 3 } : {}); }
           break; }
         case 'flares': {
-          if (w.t > 0) break; w.t = s.cd;
+          if (w.t > 0) break; w.t = s.cd + late;
           for (let i = 0; i < n; i++) { const e = this.enemies.length ? R.pick(this.enemies) : null, x = e ? e.x : R.range(-9, 9), z = p.z + (e ? clamp(e.z - p.z, -16, 34) : R.range(6, 26)); this.pools.push({ x: clamp(x, -11, 11), z, r: s.r * A * (w.evo ? 1.6 : 1), t: -.45, life: s.life, dps: s.dps * (w.evo ? 1.4 : 1), src: 'flares', evo: w.evo, tick: 0, fx: p.x, fz: p.z }); }
           this.emit('shoot', { w: 'flares' }); break; }
         case 'shotgun': {
-          if (w.t > 0) break; const e = this.nearest(p.x, p.z, s.range * A * 1.1); if (!e) { w.t = .12; break; } w.t = s.cd; const a = Math.atan2(e.x - p.x, e.z - p.z), dirs = w.evo ? 4 : 1;
+          if (w.t > 0) break; const e = this.nearest(p.x, p.z, s.range * A * 1.1); if (!e) { w.t = .12; break; } w.t = s.cd + late; const a = Math.atan2(e.x - p.x, e.z - p.z), dirs = w.evo ? 4 : 1;
           for (let k = 0; k < dirs; k++) for (let i = 0; i < s.pellets + this.extra; i++) this.shot('pellet', 'shotgun', p.x, p.z, a + k * Math.PI / 2 + R.range(-.3, .3), R.range(60, 80), { dmg: s.dmg, life: s.range * A / 70, pierce: 2, knock: 7 });
           this.emit('shoot', { w: 'shotgun', a }); break; }
       }
@@ -416,7 +416,7 @@ export class Run {
     for (let i = 0; i < E.length; i++) {
       const e = E[i]; if (e.dead) continue;
       e.age += dt; e.t -= dt; e.flash = Math.max(0, e.flash - dt * 7); e.bite -= dt;
-      if (e.burn > 0) { e.burn -= dt; e.cd += dt; if (e.cd > .4) { e.cd = 0; this.hit(e, e.burnD * .4, 'burn'); if (e.dead) continue; } }
+      if (e.burn > 0) { e.burn -= dt; e.cd += dt; if (e.cd > .4) { e.cd -= .4; this.hit(e, e.burnD * .4, e.burnS); if (e.dead) continue; } }
       if (e.boss) { this.stepBoss(e, dt); this.touch(e); continue; }
       const dx = p.x - e.x, dz = p.z - e.z, ad = Math.abs(dz), S = e.def.spd * (e.elite ? .85 : 1);
       let tx = 0, tz = 0, k = 4;
@@ -477,10 +477,10 @@ export class Run {
   stepPools(dt) {
     const p = this.p;
     for (const q of this.pools) {
-      q.t += dt; q.z += (this.refV - (q.tar ? 11 : 4)) * dt; q.tick -= dt; if (q.t < 0) continue;
+      q.t += dt; q.z += (this.refV - (q.tar ? 11 : 4)) * dt; if (q.t < 0) continue; q.tick -= dt;
       const mine = Math.hypot(p.x - q.x, p.z - q.z) < q.r + .8 && p.y < 1;
       if (q.tar) { if (mine && !p.boosting) p.slow = .3; }
-      else if (q.tick <= 0) { q.tick = .2; if (q.evo && mine) p.hp = Math.min(p.max, p.hp + .8); for (const e of this.enemies) { const dx = e.x - q.x, dz = e.z - q.z; if (dx * dx + dz * dz < (q.r + e.r) ** 2) this.hit(e, q.dps * .2, q.src); } }
+      else if (q.tick <= 0) { q.tick = Math.max(q.tick, -.1) + .2; if (q.evo && mine) p.hp = Math.min(p.max, p.hp + .8); for (const e of this.enemies) { const dx = e.x - q.x, dz = e.z - q.z; if (dx * dx + dz * dz < (q.r + e.r) ** 2) this.hit(e, q.dps * .2, q.src); } }
     }
     this.pools = this.pools.filter(q => q.t < q.life && q.z > p.z - 45);
   }
@@ -489,10 +489,11 @@ export class Run {
     const p = this.p, R = this.rand;
     for (const c of this.traffic) {
       if (c.fly > 0) {
-        c.fly -= dt; c.vy -= 24 * dt; c.y += c.vy * dt; if (c.y < 0) { c.y = 0; c.vy = Math.abs(c.vy) * .45; } c.x += c.vx * dt; c.z += c.v * dt; c.spin += dt * 8; if (Math.abs(c.x) > ROAD - 1) c.vx *= -1;
+        c.fly -= dt; c.vy -= 24 * dt; c.y += c.vy * dt; if (c.y < 0) { c.y = 0; c.vy = Math.abs(c.vy) * .45; } c.x += c.vx * dt; c.z += c.v * dt; c.spin += dt * 8; if (Math.abs(c.x) > ROAD - 1) c.vx = -Math.sign(c.x) * Math.abs(c.vx);
         for (const e of this.enemies) if (!e.dead && Math.abs(e.x - c.x) < e.r + c.hx + .5 && Math.abs(e.z - c.z) < e.r + c.hz && !(c.seen ??= new Set()).has(e.id)) { c.seen.add(e.id); const was = this.kills; this.hit(e, 70 * this.legScale() * this.ram, 'launch', { k: 22, kx: R.range(-.6, .6), kz: 1 }); c.hits += this.kills - was; if (c.hits >= 5) this.ach('STRIKE'); }
         if (c.fly <= 0) { c.gone = 1; this.explode(c.x, c.z, 7, 55 * this.legScale(), 'launch', 1); } continue;
       }
+      if (c.v > 0) { let v = c.v0 ??= c.v; for (const o of this.traffic) if (o !== c && !(o.fly > 0) && Math.abs(o.x - c.x) < o.hx + c.hx && o.z > c.z && o.z - c.z < o.hz + c.hz + 14) v = Math.min(v, o.v + (o.z - c.z - o.hz - c.hz - 3) * 1.5); c.v = damp(c.v, Math.max(.01, v), 5, dt); } // nobody drives through a wreck
       c.z += c.v * dt; const dz = c.z - p.z, dx = c.x - p.x;
       if (dz < -40) { c.gone = 1; continue; }
       if (Math.abs(dz) > c.hz + 2.4) continue;

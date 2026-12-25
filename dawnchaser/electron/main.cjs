@@ -7,7 +7,7 @@ const first = app.requestSingleInstanceLock(); if (!first) app.quit(); app.on('s
 // One small JSON file, written atomically with a backup. Point Steam Cloud (Auto-Cloud) at this folder.
 const file = () => path.join(app.getPath('userData'), 'save.json');
 ipcMain.on('load', e => { for (const f of [file(), file() + '.bak']) try { const s = fs.readFileSync(f, 'utf8'); JSON.parse(s); e.returnValue = s; return; } catch { } e.returnValue = null; });
-ipcMain.on('save', (_, s) => { try { if (typeof s !== 'string' || s.length > 1e6) return; JSON.parse(s); const f = file(); fs.writeFileSync(f + '.tmp', s); if (fs.existsSync(f)) fs.copyFileSync(f, f + '.bak'); fs.renameSync(f + '.tmp', f); } catch (e) { console.error(e); } });
+ipcMain.on('save', (_, s) => { try { if (typeof s !== 'string' || s.length > 1e6) return; JSON.parse(s); const f = file(); const h = fs.openSync(f + '.tmp', 'w'); fs.writeSync(h, s); fs.fsyncSync(h); fs.closeSync(h); if (fs.existsSync(f)) fs.copyFileSync(f, f + '.bak'); fs.renameSync(f + '.tmp', f); } catch (e) { console.error(e); } });
 ipcMain.on('achieve', (_, id) => { try { if (/^[A-Z0-9_]+$/.test(id)) steam?.achievement.activate(id); } catch { } });
 ipcMain.on('quit', () => app.quit()); ipcMain.on('fullscreen', () => win.setFullScreen(!win.isFullScreen()));
 app.whenReady().then(() => {
