@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, Menu } = require('electron'); const path = require('path'), fs = require('fs');
+const { app, BrowserWindow, ipcMain, shell, Menu, session } = require('electron'); const path = require('path'), fs = require('fs');
 const root = path.join(__dirname, '..'); let win, steam = null;
 // Steam: put your App ID in steam_appid.txt next to the executable (or launch through Steam). Without Steam the game simply runs on its own.
 function initSteam() { try { const f = [path.join(path.dirname(process.execPath), 'steam_appid.txt'), path.join(root, 'steam_appid.txt')].find(fs.existsSync); const id = f ? Number(fs.readFileSync(f, 'utf8')) : undefined; const sw = require('steamworks.js'); steam = sw.init(id || undefined); sw.electronEnableSteamOverlay(); } catch (e) { steam = null; console.log('Steam not available:', e.message); } }
@@ -12,6 +12,7 @@ ipcMain.on('achieve', (_, id) => { try { if (/^[A-Z0-9_]+$/.test(id)) steam?.ach
 ipcMain.on('quit', () => app.quit()); ipcMain.on('fullscreen', () => win.setFullScreen(!win.isFullScreen()));
 app.whenReady().then(() => {
   if (!first) return;
+  session.defaultSession.setSpellCheckerEnabled(false); session.defaultSession.setSpellCheckerLanguages([]); // otherwise Chromium downloads a dictionary
   Menu.setApplicationMenu(null); win = new BrowserWindow({ width: 1600, height: 900, minWidth: 960, minHeight: 540, backgroundColor: '#05050c', title: 'DAWNCHASER', fullscreen: !process.argv.includes('--windowed'), show: false, icon: path.join(root, 'assets/icon.png'), webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, spellcheck: false } });
   win.loadFile(path.join(root, 'dist/index.html')); win.once('ready-to-show', () => win.show()); win.webContents.setWindowOpenHandler(({ url }) => { if (url.startsWith('https://')) shell.openExternal(url); return { action: 'deny' }; }); win.webContents.on('will-navigate', e => e.preventDefault());
   win.webContents.on('before-input-event', (e, i) => { if (i.type === 'keyDown' && (i.key === 'F11' || i.alt && i.key === 'Enter')) { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); } });
