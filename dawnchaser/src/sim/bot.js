@@ -10,10 +10,11 @@ export function botInput(run, skill = 1) {
     for (const o of run.orbs) { const dz = o.z - p.z; if (dz < -2 || dz > 18) continue; const t = Math.max(0, dz / Math.max(4, -o.rz)); if (Math.abs(o.x + o.vx * t - x) < 2.1) s -= 5 * skill; }
     for (const e of run.enemies) { const dz = e.z - p.z, dx = Math.abs(e.x - x); if (Math.abs(dz) < 14 && dx < e.r + 2) s -= (1.6 + e.def.dmg * .05) * (1 - Math.abs(dz) / 18) * skill; if (e.type === 'ox' && e.st && dz > 0 && dx < 3.6) s -= 10; }
     for (const q of run.pickups) { const dz = q.z - p.z; if (dz > -10 && dz < 45 && Math.abs(q.x - x) < run.radius * .7) s += (q.k === 'xp' ? .25 : q.k === 'chest' ? 5 : q.k === 'heal' ? (p.hp < p.max * .7 ? 5 : .5) : .5); }
+    for (const g of run.gates) { const dz = g.z - p.z; if (dz > 0 && dz < 70 && Math.abs(g.x - x) < 2) s += 3; } for (const c of run.traffic) if (c.gold && Math.abs(c.x - x) < 2) s += 3;
     if (s > bs) { bs = s; best = x; }
   }
   const d = best - p.x; let close = 0; for (const e of run.enemies) if (Math.hypot(e.x - p.x, e.z - p.z) < 9) close++;
-  return { x: clamp(d * .7, -1, 1), brake: false, nitro: p.nitro > (p.boosting ? 2 : 60) && (run.night < 160 || close > 3 || p.nitro > run.nitroMax * .95 || p.boosting), dash: skill > .6 && Math.abs(d) > 5 && bs > -8 && p.dashes > 0 && run.rand() < .05 };
+  return { x: clamp(d * .7, -1, 1), brake: false, nitro: run.heat >= 100 ? run.time % 1 > .5 : p.nitro > (p.boosting ? 2 : 60) && (run.night < 160 || close > 3 || p.nitro > run.nitroMax * .95 || p.boosting), dash: skill > .6 && Math.abs(d) > 5 && bs > -8 && p.dashes > 0 && run.rand() < .05 };
 }
 export function botChoose(run) {
   const p = run.pending;

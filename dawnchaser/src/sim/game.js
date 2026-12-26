@@ -10,7 +10,8 @@ export const ROAD = 13;              // half width of the driveable road
 export const KMH = 4;                // sim speed -> speedometer
 const EDGE = ROAD - 1.1, SLOTS = 5, CAP = 150, NIGHT_MAX = 340;
 const has = Object.prototype.hasOwnProperty;
-const SAVED = ['seed', 'carId', 'g', 'mid', 'daily', 'day', 'time', 'weapons', 'passives', 'relics', 'banished', 'evolved', 'level', 'xp', 'scrap', 'kills', 'ramKills', 'score', 'rerolls', 'banishes', 'revives', 'rage', 'dmgBy', 'bestCombo', 'topSpeed', 'taken', 'won', 'endless', 'flags', 'closeCalls', 'night', 'touched', 'leg', 'paid', 'paidKills', 'counted', 'wonCounted'];
+const SAVED = ['seed', 'carId', 'g', 'mid', 'daily', 'day', 'time', 'weapons', 'passives', 'relics', 'banished', 'evolved', 'level', 'xp', 'scrap', 'kills', 'ramKills', 'score', 'rerolls', 'banishes', 'revives', 'rage', 'dmgBy', 'bestCombo', 'topSpeed', 'taken', 'won', 'endless', 'flags', 'closeCalls', 'night', 'touched', 'leg', 'paid', 'paidKills', 'counted', 'wonCounted', 'heat', 'bestChain', 'perfects', 'ods'];
+export const CHAIN = [25, 50, 100, 200, 400];
 
 export class Run {
   constructor({ seed = 1, car = 'ember', garage = {}, midnight = 0, daily = false } = {}) {
@@ -24,6 +25,7 @@ export class Run {
     this.enemies = []; this.shots = []; this.orbs = []; this.zones = []; this.pools = []; this.pickups = []; this.traffic = [];
     this.uid = 1; this.dmgBy = {}; this.combo = 0; this.bestCombo = 0; this.topSpeed = 0; this.taken = 0; this.won = false; this.over = false;
     this.flags = {}; this.closeCalls = 0;
+    this.heat = 0; this.od = 0; this.chain = 0; this.chainT = 0; this.bestChain = 0; this.perfects = 0; this.ods = 0; this.event = null; this.eventT = 24; this.gates = [];
     this.p = { x: 0, z: 0, y: 0, vy: 0, vx: 0, v: 40, hp: 1, max: 1, nitro: 50, boosting: false, dash: 0, dashDir: 0, dashCd: 0, dashes: 1, inv: 0, hurtT: 9, brake: false, steer: 0, slow: 0, air: false, airKills: 0 };
     this.refV = 40; this.night = 220 + 60 * (garage.head | 0); this.touched = false; this.burnT = 0;
     this.addWeapon(this.car.weapon);
@@ -94,7 +96,7 @@ export class Run {
   }
   nChoices() { return 3 + (this.relic('fuzzy') ? 1 : 0); }
   // pending screens: level | chest | stop | win | dead
-  push(p) { if (this.pending) this.queue.push(p); else this.pending = p; }
+  push(p) { if (this.pending || this.od > 0 && (p.type === 'level' || p.type === 'chest')) this.queue.push(p); /* rewards wait, nothing interrupts an overdrive */ else this.pending = p; }
   resolve() {
     this.pending = this.queue.shift() || null;
     if (this.pending && this.pending.type === 'level') this.pending.options = this.options(this.nChoices());
@@ -141,14 +143,14 @@ export class Run {
   // ------------------------------------------------------------------ legs
   startLeg(i, route) {
     this.leg = i; this.def = LEGS[i % LEGS.length]; this.route = ROUTES[route]; this.routeId = route;
-    this.legStart = this.p.z; this.legT = 0; this.budget = 3; this.boss = null; this.bossDone = 0; this.nextElite = 45; this.wave = 0;
+    this.legStart = this.p.z; this.legT = 0; this.budget = i ? 6 : 13; this.event = null; this.gates = []; this.eventT = i ? 14 : 24; this.boss = null; this.bossDone = 0; this.nextElite = 45; this.wave = 0;
     this.trafficT = 1; this.rampT = 14; this.coinT = 6; this.healT = 40; this.bossHurt = 0;
     this.recalc(); this.emit('leg', { i });
   }
   get progress() { return clamp((this.p.z - this.legStart) / this.def.len, 0, 1); }
   // 0 at midnight, 1 at sunrise: drives the whole look of the game
   get dawn() { return this.leg >= LEGS.length ? 1 : (this.leg + this.progress) / LEGS.length; }
-  legScale() { const l = this.leg + this.progress * .8; return (1 + .9 * l + .65 * l * l) * (this.leg > 4 ? 1.35 ** (this.leg - 4) : 1); }
+  legScale() { const l = this.leg + this.progress * .8; return (1 + .9 * l + .78 * l * l) * (this.leg > 4 ? 1.35 ** (this.leg - 4) : 1); }
   hpScale() { return this.legScale() * (this.mid >= 1 ? 1.15 : 1) * (this.mid >= 8 ? 1.25 : 1); }
   dmgScale() { return (1 + .33 * this.leg) * (this.mid >= 4 ? 1.2 : 1); }
 
@@ -168,11 +170,12 @@ export class Run {
     this.stepPools(dt);
     this.stepTraffic(dt);
     this.stepPickups(dt);
+    this.stepFun(dt);
     if (this.bossDone > 0 && (this.bossDone -= dt) <= 0) this.endLeg();
   }
   momentum() { return clamp((this.p.v - 38) / 32, 0, 1.6); }
   dmgMul() {
-    const p = this.p; let m = this.power * (1 + this.momentum() * (this.relic('speedo') ? .9 : .6)) * (1 + this.rage);
+    const p = this.p; let m = this.power * (1 + this.momentum() * (this.relic('speedo') ? .9 : .6)) * (1 + this.rage) * (this.od > 0 ? 1.6 : 1);
     if (p.air && this.relic('moonroof')) m *= 2;
     if (this.car.mod.nightborn && this.night < 220) m *= 1.5;
     return m;
@@ -183,7 +186,7 @@ export class Run {
     // swerve
     if (p.dashes < this.maxDash && (p.dashCd -= dt) <= 0) { p.dashes++; p.dashCd = 2; }
     if (inp.dash && p.dash <= 0 && p.dashes > 0) {
-      p.dash = .24; p.dashDir = ix ? Math.sign(ix) : (p.x > 0 ? -1 : 1); if (p.dashes === this.maxDash) p.dashCd = 2; p.dashes--; p.inv = Math.max(p.inv, .38); this.emit('dash');
+      p.dash = .24; p.dashDir = ix ? Math.sign(ix) : (p.x > 0 ? -1 : 1); if (p.dashes === this.maxDash) p.dashCd = 2; p.dashes--; p.inv = Math.max(p.inv, .38); p.dashAt = this.time; p.perfect = 0; this.emit('dash');
     }
     if (p.dash > 0) { p.dash -= dt; p.vx = p.dashDir * 38; }
     else p.vx = damp(p.vx, ix * (19 + p.v * .07) * this.car.handling * (p.air ? .6 : 1) * (p.slow > 0 ? .6 : 1), 9, dt);
@@ -197,10 +200,11 @@ export class Run {
     // speed: gets to cruise fast, then momentum builds for as long as you stay clean
     p.brake = !!inp.brake && !this.relic('leadfoot'); p.slow = Math.max(0, p.slow - dt);
     const wasBoost = p.boosting;
-    if (inp.nitro && !p.brake && (p.boosting ? p.nitro > 0 : p.nitro >= 15)) { p.boosting = true; p.nitro = Math.max(0, p.nitro - 34 * dt); } else p.boosting = false;
+    if (inp.nitro && !this.nitroHeld && this.heat >= 100 && !(this.od > 0)) this.overdrive(); this.nitroHeld = !!inp.nitro;
+    if (this.od > 0) p.boosting = true; else if (inp.nitro && !p.brake && (p.boosting ? p.nitro > 0 : p.nitro >= 15)) { p.boosting = true; p.nitro = Math.max(0, p.nitro - 34 * dt); } else p.boosting = false;
     if (p.boosting && !wasBoost) this.emit('nitro');
     const top = p.slow > 0 ? this.top * .72 : this.top;
-    if (p.boosting) p.v = damp(p.v, this.top + 28, 2.6, dt);
+    if (p.boosting) p.v = damp(p.v, this.top + (this.od > 0 ? 36 : 28), 2.6, dt);
     else if (p.brake) p.v = Math.max(22, p.v - 42 * dt);
     else if (p.v > top) p.v = Math.max(top, p.v - 13 * dt);
     else p.v = Math.min(top, p.v + (p.v < 48 ? 11 : this.build) * dt * (this.night < 1 ? 2.2 : 1));
@@ -235,9 +239,9 @@ export class Run {
   heal(n) { const p = this.p, k = Math.min(p.max - p.hp, n * (this.mid >= 6 ? .5 : 1)); p.hp += k; if (k > .5) this.emit('heal', { n: k }); }
   gainScrap(n) { this.scrap += n * this.scrapMul; if (this.scrap >= 300) this.ach('RICH'); }
   hurt(d, why) {
-    const p = this.p; if (p.inv > 0 || this.over || p.boosting && why !== 'orb' && why !== 'zone') return false;
+    const p = this.p; if (p.inv > 0 || this.over || this.od > 0 || p.boosting && why !== 'orb' && why !== 'zone') return false;
     d = Math.max(1, d * this.dmgScale() - this.armor); if (this.relic('baby') && p.hp < p.max * .35) d *= .5;
-    p.hp -= d; p.inv = .55; p.hurtT = 0; this.taken += d; this.bossHurt += d; this.combo = 0;
+    p.hp -= d; p.inv = .55; p.hurtT = 0; this.taken += d; this.bossHurt += d; this.combo = 0; this.heat *= .75;
     p.v = Math.max(28, p.v * .9 - 1.5);
     if (this.relic('piggy')) this.drop('scrap', p.x, p.z + 12, 3);
     this.emit('hurt', { d, why }); if (p.hp <= 0) this.die(why); return true;
@@ -248,6 +252,53 @@ export class Run {
     p.hp = 0; this.over = true; this.cause = why; this.emit('dead', { why }); this.pending = { type: 'dead' };
   }
 
+  // ------------------------------------------------------------------ the fun part: risk fills the heat, heat buys overdrive
+  addHeat(n) { if (this.od > 0) return; const was = this.heat; this.heat = Math.min(100, was + n); if (was < 100 && this.heat >= 100) this.emit('odready'); }
+  overdrive() { this.heat = 0; this.od = 6; this.odT = 0; this.ods++; this.p.nitro = this.nitroMax; this.emit('od'); this.explode(this.p.x, this.p.z, 24, 60 * this.legScale(), 'overdrive', 2); }
+  // a swerve at the very last moment
+  perfect() {
+    const p = this.p; if (p.perfect) return; p.perfect = 1; this.perfects++; p.inv = Math.max(p.inv, .6); p.dashes = Math.min(this.maxDash, p.dashes + 1); this.nitro(25); this.addHeat(18); this.score += 100;
+    this.emit('perfect'); this.explode(p.x, p.z + 5, 17, 48 * this.legScale(), 'counter', 1.6);
+  }
+  chainReward(e) {
+    const n = this.chain, i = CHAIN.indexOf(n); if (i < 0 && !(n > 400 && n % 200 === 0)) return; this.emit('chain', { n, i: i < 0 ? 4 : i });
+    if (i === 0) this.drop('scrap', e.x, e.z, 4); else if (i === 1) { this.nitro(40); this.vacuum = 1; } else if (i === 2) { this.addHeat(35); this.vacuum = 1; } else this.drop('chest', e.x, e.z, 1);
+  }
+  startEvent() {
+    const p = this.p, R = this.rand, kinds = ['gold', 'gates', 'bowl'].filter(k => k !== this.lastEvent), type = this.lastEvent = R.pick(kinds), E = this.event = { type, n: 0, goal: { gold: 3, gates: 6, bowl: 8 }[type], t: { gold: 20, gates: 14, bowl: 17 }[type] };
+    if (type === 'gold') { this.addTraffic('truck', R.range(-7, 7), 90, p.v); Object.assign(this.traffic.at(-1), { gold: 1, hp: 3, tx: 0, turn: 0, wait: 0 }); p.nitro = Math.max(p.nitro, 70); }
+    else if (type === 'gates') { let x = p.x; for (let i = 0; i < E.goal; i++) { x = clamp(x + R.sign() * R.range(4, 8.5), -9.5, 9.5); this.gates.push({ x, z: p.z + 170 + i * 74, i, hit: 0 }); } }
+    else { const gap = R.int(6); for (let row = 0; row < 5; row++) for (let l = 0; l < 6; l++) if (l !== gap && (l + row) % 2 === 0) this.addTraffic(R() < .2 ? 'truck' : 'car', -10.5 + 4.2 * l, 190 + row * 13, 16); p.nitro = this.nitroMax; }
+    this.emit('event', { type });
+  }
+  eventWin() {
+    const E = this.event, p = this.p; if (!E || E.won) return; E.won = 1; E.t = Math.min(E.t, 2); this.emit('eventwin', { type: E.type }); this.addHeat(30); this.score += 1000; this.vacuum = 1;
+    if (E.type === 'gates') { this.gainScrap(20); p.nitro = this.nitroMax; this.heal(12); } else this.drop('chest', clamp(p.x, -9, 9), p.z + 16, 1);
+  }
+  stepFun(dt) {
+    const p = this.p, E = this.event;
+    if (this.od > 0 && (this.odT += dt) && (this.od -= dt) <= 0) { this.od = 0; p.inv = Math.max(p.inv, 1); this.emit('odend'); this.explode(p.x, p.z, 30, 80 * this.legScale(), 'overdrive', 2); }
+    if (this.chain && !this.boss && (this.chainT -= dt) <= 0) { if (this.chain >= CHAIN[0]) this.emit('chainend', { n: this.chain }); this.chain = 0; }
+    if (this.queue.length && !this.pending && !(this.od > 0)) this.resolve();
+    if (this.vacuum > 0) this.vacuum -= dt;
+    for (const g of this.gates) if (!g.past && p.z >= g.z) { g.past = 1; if (Math.abs(p.x - g.x) < 3.5) { g.hit = 1; if (E) E.n++; this.nitro(12); this.addHeat(5); this.emit('gate', { n: E?.n || 1, x: g.x, z: g.z }); } else this.emit('gatemiss'); }
+    this.gates = this.gates.filter(g => g.z > p.z - 30);
+    if (E) { if (E.n >= E.goal) this.eventWin(); if ((E.t -= dt) <= 0) { this.event = null; if (!E.won) this.emit('eventfail', { type: E.type }); } }
+    else if (!this.boss && !this.bossDone && this.progress < .84 && (this.eventT -= dt) <= 0) { this.eventT = this.rand.range(24, 34); this.startEvent(); }
+  }
+  // one car sent flying into another sends that one flying too
+  launch(c, v, ram, by) {
+    const e = this.nearest(c.x, c.z + 20, 30); c.hit = 1; c.fly = 2.2; c.vy = 7; c.v = v; c.vx = by ? clamp((c.x - by.x) * 5 + this.rand.range(-6, 6), -16, 16) : e ? clamp((e.x - c.x) * 1.6, -16, 16) : this.rand.range(-6, 6);
+    if (ram) { this.score += 50; this.addHeat(3); if (this.event?.type === 'bowl') this.event.n++; } this.emit('crash', { x: c.x, z: c.z, ram, by: !!by });
+  }
+  stepGold(c, dt) {
+    const p = this.p, R = this.rand, dz = c.z - p.z; c.wait -= dt; if ((c.turn -= dt) <= 0) { c.turn = R.range(.9, 1.7); c.tx = R.range(-9, 9); } c.x = damp(c.x, c.tx, 1.6, dt);
+    c.v = this.event?.type === 'gold' && !this.event.won ? damp(c.v, c.wait > 0 ? this.top + 40 : p.boosting ? this.top + 4 : p.v + clamp((27 - dz) * .8, -30, 30), 5, dt) : c.v + 40 * dt;
+    if (c.wait <= 0 && Math.abs(dz) < c.hz + 2.6 && Math.abs(c.x - p.x) < c.hx + 1.4 && p.y < 2) {
+      c.hp--; c.wait = .7; if (this.event?.type === 'gold') this.event.n++; for (let i = 0; i < 6; i++) this.drop('scrap', c.x + R.range(-3, 3), c.z + R.range(-1, 5), 2); this.emit('goldhit', { x: c.x, z: c.z, left: c.hp });
+      if (c.hp <= 0) { c.gone = 1; this.explode(c.x, c.z, 16, 120 * this.legScale(), 'barrel', 1.6); }
+    } else if (dz > 260) c.gone = 1;
+  }
   // ------------------------------------------------------------------ director
   spawn(type, x, z, elite = false) {
     const d = ENEMIES[type], hs = this.hpScale();
@@ -260,7 +311,7 @@ export class Run {
     if (this.bossDone > 0) return;
     // waves breathe: pressure swells and relents so there is room to feel powerful
     const breathe = .72 + .5 * Math.sin(this.legT * .22 - 1);
-    const rate = (2.4 + 1.5 * l + pr * (2.4 + l * .7)) * breathe * (this.route.spawn || 1) * (this.mid >= 5 ? 1.2 : 1) * (this.boss ? .3 : 1);
+    const rate = 1.25 * (2.4 + 1.5 * l + pr * (2.4 + l * .7)) * breathe * (this.route.spawn || 1) * (this.mid >= 5 ? 1.2 : 1) * (this.boss ? .3 : 1);
     this.budget += Math.max(.5, rate) * dt;
     const late = pr > .45 || this.leg > 4;
     if (this.budget > 0 && this.enemies.length < CAP) {
@@ -306,7 +357,8 @@ export class Run {
   kill(e, src) {
     if (e.dead) return; e.dead = true;
     if (e.boss) return this.bossDead(e);
-    this.kills++; this.score += e.def.xp * 5 * (e.elite ? 10 : 1);
+    this.kills++; this.score += e.def.xp * 5 * (e.elite ? 10 : 1) * (1 + Math.min(4, this.chain / 50)); this.addHeat(e.elite ? 8 : src === 'ram' ? .7 : .14); if (this.od > 0 && this.odT < 8) this.od = Math.min(6, this.od + .05); // kills stretch it, up to a point
+    this.chain++; this.chainT = Math.max(.9, 2.4 - this.chain * .006); this.bestChain = Math.max(this.bestChain, this.chain); this.chainReward(e);
     if (this.kills === 1) this.ach('FIRST_KILL'); if (this.kills === 1000) this.ach('KILL_1K');
     if (src === 'ram') { this.ramKills++; this.emit('ramkill'); if (this.relic('rage')) this.rage = Math.min(.4, this.rage + .01); if (this.ramKills === 100) this.ach('RAM_100'); }
     if (this.p.air) this.p.airKills++;
@@ -460,7 +512,7 @@ export class Run {
   }
   stepOrbs(dt) {
     const p = this.p;
-    for (const o of this.orbs) { o.life -= dt; o.x += o.vx * dt; o.z += (this.refV + o.rz) * dt; if (Math.abs(o.x) > 17 || o.z < p.z - 25) o.life = 0; if (Math.abs(o.x - p.x) < 1.15 + o.r * .5 && Math.abs(o.z - p.z) < 2 + o.r * .5 && p.y < 1.8) { if (p.dash > 0 || p.inv > 0) continue; o.life = 0; this.hurt(o.dmg, 'orb'); } }
+    for (const o of this.orbs) { o.life -= dt; o.x += o.vx * dt; o.z += (this.refV + o.rz) * dt; if (Math.abs(o.x) > 17 || o.z < p.z - 25) o.life = 0; if (Math.abs(o.x - p.x) < 1.15 + o.r * .5 && Math.abs(o.z - p.z) < 2 + o.r * .5 && p.y < 1.8) { if (p.dash > 0) { o.life = 0; this.perfect(); continue; } if (p.inv > 0) continue; o.life = 0; this.hurt(o.dmg, 'orb'); } }
     this.orbs = this.orbs.filter(o => o.life > 0);
   }
   stepZones(dt) {
@@ -468,9 +520,11 @@ export class Run {
     for (const z of this.zones) {
       z.t += dt; z.z += this.refV * dt; if (z.follow) z.z = p.z + z.follow;
       if (z.sweep && z.t > z.delay) { const f = (z.t - z.delay) / z.hold; z.x = z.x0 + (z.x1 - z.x0) * f; }
+      const near = z.dmg && (z.kind === 'lane' ? Math.abs(p.x - z.x) < z.w + .7 : Math.hypot(p.x - z.x, p.z - z.z) < z.r + .8); if (near) z.seen = this.time;
       const active = z.t >= z.delay && z.t < z.delay + (z.hold || .12);
       if (active && !z.on) { z.on = 1; if (!z.fake) this.emit('slam', { kind: z.kind, x: z.x, z: z.z, r: z.r, w: z.w, foot: z.foot, sweep: z.sweep }); }
-      if (active && z.dmg && p.y < 2.2) { const inside = z.kind === 'lane' ? Math.abs(p.x - z.x) < z.w + .7 : Math.hypot(p.x - z.x, p.z - z.z) < z.r + .8; if (inside) this.hurt(z.dmg, 'zone'); }
+      if (active && z.dmg && !z.dodged && p.dashAt > this.time - .4 && z.seen > this.time - .32) { z.dodged = 1; this.perfect(); }
+      if (active && near && p.y < 2.2) this.hurt(z.dmg, 'zone');
     }
     this.zones = this.zones.filter(z => z.t < z.delay + (z.hold || .35));
   }
@@ -491,8 +545,10 @@ export class Run {
       if (c.fly > 0) {
         c.fly -= dt; c.vy -= 24 * dt; c.y += c.vy * dt; if (c.y < 0) { c.y = 0; c.vy = Math.abs(c.vy) * .45; } c.x += c.vx * dt; c.z += c.v * dt; c.spin += dt * 8; if (Math.abs(c.x) > ROAD - 1) c.vx = -Math.sign(c.x) * Math.abs(c.vx);
         for (const e of this.enemies) if (!e.dead && Math.abs(e.x - c.x) < e.r + c.hx + .5 && Math.abs(e.z - c.z) < e.r + c.hz && !(c.seen ??= new Set()).has(e.id)) { c.seen.add(e.id); const was = this.kills; this.hit(e, 70 * this.legScale() * this.ram, 'launch', { k: 22, kx: R.range(-.6, .6), kz: 1 }); c.hits += this.kills - was; if (c.hits >= 5) this.ach('STRIKE'); }
+        if (c.y < 2.5) for (const o of this.traffic) if (o !== c && !o.hit && !o.gold && o.k !== 'ramp' && !o.gone && Math.abs(o.x - c.x) < o.hx + c.hx + .4 && Math.abs(o.z - c.z) < o.hz + c.hz) { if (o.k === 'barrel') { o.hit = o.gone = 1; this.explode(o.x, o.z, 11, 75 * this.legScale(), 'barrel', 1.4); } else this.launch(o, c.v * .9, 1, c); }
         if (c.fly <= 0) { c.gone = 1; this.explode(c.x, c.z, 7, 55 * this.legScale(), 'launch', 1); } continue;
       }
+      if (c.gold) { this.stepGold(c, dt); c.z += c.v * dt; continue; }
       if (c.v > 0) { let v = c.v0 ??= c.v; for (const o of this.traffic) if (o !== c && !(o.fly > 0) && Math.abs(o.x - c.x) < o.hx + c.hx && o.z > c.z && o.z - c.z < o.hz + c.hz + 14) v = Math.min(v, o.v + (o.z - c.z - o.hz - c.hz - 3) * 1.5); c.v = damp(c.v, Math.max(.01, v), 5, dt); } // nobody drives through a wreck
       c.z += c.v * dt; const dz = c.z - p.z, dx = c.x - p.x;
       if (dz < -40) { c.gone = 1; continue; }
@@ -502,11 +558,10 @@ export class Run {
       if (over < 0 && p.y < 1.9 && !c.hit) {
         c.hit = 1;
         if (c.k === 'barrel') { c.gone = 1; this.explode(c.x, c.z, 11, 75 * this.legScale(), 'barrel', 1.4); if (!p.boosting && p.dash <= 0) this.hurt(8, 'traffic'); continue; }
-        const ram = p.boosting || p.dash > 0; c.fly = 2.2; c.vy = 7; c.v = p.v + (ram ? 34 : 12); const e = this.nearest(c.x, c.z + 20, 30); c.vx = e ? clamp((e.x - c.x) * 1.6, -16, 16) : R.range(-6, 6);
-        this.emit('crash', { x: c.x, z: c.z, ram }); if (ram) this.score += 50; else { this.hurt(12, 'traffic'); p.v = Math.max(26, p.v * .72); }
+        const ram = p.boosting || p.dash > 0; this.launch(c, p.v + (ram ? 34 : 12), ram); if (!ram) { this.hurt(12, 'traffic'); p.v = Math.max(26, p.v * .72); }
       } else if (over >= 0 && over < 1.9 && !c.close && !c.hit && dz < .5) {
         c.close = 1; this.combo++; this.closeCalls++; this.bestCombo = Math.max(this.combo, this.bestCombo); if (this.combo === 10) this.ach('CLOSE_10');
-        this.nitro(11 + Math.min(8, this.combo)); p.v = Math.min(this.top + 6, p.v + 1.2); this.score += 20 * this.combo; this.emit('close', { n: this.combo, x: c.x, z: c.z });
+        this.nitro(11 + Math.min(8, this.combo)); this.addHeat(6 + Math.min(6, this.combo)); p.v = Math.min(this.top + 6, p.v + 1.2); this.score += 20 * this.combo; this.emit('close', { n: this.combo, x: c.x, z: c.z });
         if (this.relic('dashcam')) { const seen = new Set(); for (let i = 0; i < 4; i++) { const e = this.nearest(p.x, p.z, 45, seen); if (!e) break; seen.add(e.id); this.emit('arc', { x: p.x, y: 1.5, z: p.z, x2: e.x, y2: e.y + 1, z2: e.z }); this.hit(e, 38 * this.legScale() ** .8, 'dashcam'); } }
       }
     }
@@ -519,7 +574,7 @@ export class Run {
     for (const q of this.pickups) {
       q.t += dt; const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz * .6);
       const rad = this.radius * (q.k === 'xp' || q.k === 'scrap' ? 1 : 1.35);
-      if (q.pull || d < rad && Math.abs(q.y - 1 - p.y) < 3.5 || this.bossDone > 0 && !q.fix) { q.pull = (q.pull || 0) + dt; const s = 1 - Math.exp(-dt * (5 + q.pull * 22)); q.x += dx * s; q.z += dz * s + p.v * dt * (1 - s); q.y += (1 + p.y - q.y) * s; if (Math.abs(dx) < 1.6 && Math.abs(dz) < 3) { q.gone = 1; this.collect(q); } continue; }
+      if (q.pull || d < rad && Math.abs(q.y - 1 - p.y) < 3.5 || (this.bossDone > 0 || this.od > 0 || this.vacuum > 0) && !q.fix) { q.pull = (q.pull || 0) + dt; const s = 1 - Math.exp(-dt * (5 + q.pull * 22)); q.x += dx * s; q.z += dz * s + p.v * dt * (1 - s); q.y += (1 + p.y - q.y) * s; if (Math.abs(dx) < 1.6 && Math.abs(dz) < 3) { q.gone = 1; this.collect(q); } continue; }
       if (q.fix) { if (dz > 15) q.gone = 1; continue; }
       // loot slides towards you along the road; lining up with it is your job
       q.x = clamp(q.x + (q.vx || 0) * dt, -11.5, 11.5); q.vx = damp(q.vx || 0, 0, 3, dt);
@@ -532,15 +587,15 @@ export class Run {
     else if (q.k === 'heal') this.heal(22); else if (q.k === 'nitro') { this.nitro(45); this.emit('can'); }
     else if (q.k === 'chest') { const n = this.rand() < .1 * this.luck ? 3 : this.rand() < .25 * this.luck ? 2 : 1, items = []; for (let i = 0; i < n; i++) { const w = this.weapons.find(w => w.lvl >= MAXLVL && !w.evo && this.passives[WEAPONS[w.id].evo]), u = this.upgradable(), o = w ? { kind: 'evo', id: w.id } : u.length ? this.rand.pick(u) : { kind: 'heal', id: 'heal' }; this.apply(o); items.push(o); if (o.kind === 'heal') break; } this.gainScrap(12); this.emit('chest'); this.push({ type: 'chest', items }); }
   }
-  need() { const l = this.level; return Math.round(5 + l * 3.6 + l * l * .62); }
+  need() { const l = this.level; if (l < 3) return l * 4; return Math.round(5 + l * 3.6 + l * l * .62); }
   gainXp(n) { this.xp += n * this.xpMul; this.emit('xp'); while (this.xp >= this.need()) { this.xp -= this.need(); this.level++; this.emit('level'); const o = { type: 'level', n: this.level }; if (!this.pending) o.options = this.options(this.nChoices()); this.push(o); } }
 
   // ------------------------------------------------------------------ bosses
   startBoss() {
     const id = this.def.boss, b = BOSSES[id], again = Math.floor(this.leg / LEGS.length);
-    const hp = b.hp * (this.mid >= 1 ? 1.15 : 1) * (this.mid >= 8 ? 1.25 : 1) * (again ? 6 * 2.4 ** (this.leg - 5) * 170000 / b.hp : 1);
+    const hp = b.hp * 1.3 * (this.mid >= 1 ? 1.15 : 1) * (this.mid >= 8 ? 1.25 : 1) * (again ? 6 * 2.4 ** (this.leg - 5) * 170000 / b.hp : 1);
     this.boss = { id: this.uid++, boss: id, type: 'boss', def: { dmg: 20, cost: 99, xp: 0, fly: id === 'signal' }, x: 0, z: this.p.z + 130, y: 0, vx: 0, rz: 0, hp, max: hp, r: b.r, st: 'enter', t: 2.4, cd: 0, flash: 0, burn: 0, burnD: 0, age: 0, bite: 0, phase: 1, next: 2.5, q: [], home: 28, side: 1 };
-    this.enemies.push(this.boss); this.bossHurt = 0; this.emit('boss', { id });
+    this.enemies.push(this.boss); this.bossHurt = 0; this.event = null; this.gates = []; this.traffic = this.traffic.filter(c => !c.gold); this.emit('boss', { id });
   }
   stepBoss(b, dt) {
     const p = this.p, R = this.rand, id = b.boss;
