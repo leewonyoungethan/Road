@@ -1,0 +1,4 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { prism } from '../src/render/kit.js';
+// A closed solid whose faces all point outwards has a positive signed volume equal to its true volume.
+const vol = (g) => { const p = g.attributes.position; let v = 0; for (let i = 0; i < p.count; i += 3) { const [a, b, c] = [0, 1, 2].map((k) => [p.getX(i + k), p.getY(i + k), p.getZ(i + k)]); v += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6; } return v; };
+test('extruded shapes are solid from every side, whichever way they are drawn', () => { const sq = [[0, 0], [2, 0], [2, 1], [0, 1]], half = () => 0.5; for (const pts of [sq, [...sq].reverse()]) assert.ok(Math.abs(vol(prism(pts, half)) - 2) < 1e-6); const u = [[0, 0], [3, 0], [3, 2], [2, 2], [2, 1], [1, 1], [1, 2], [0, 2]]; assert.ok(Math.abs(vol(prism(u, half)) - 5) < 1e-6); });

@@ -1,0 +1,30 @@
+{
+  "name": "highbeam",
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Your headlights are the only weapon. Survive until dawn.",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "start": "npm run build && electron . --windowed",
+    "web": "npm run build && npx --yes serve dist",
+    "test": "node --test test/*.test.mjs",
+    "balance": "node tools/balance.mjs",
+    "package": "node tools/package.mjs"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.3",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  },
+  "dependencies": {
+    "steamworks.js": "^0.4.0"
+  },
+  "productName": "HIGHBEAM",
+  "private": true,
+  "steam": {
+    "appId": 0
+  }
+}
