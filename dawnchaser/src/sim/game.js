@@ -10,7 +10,7 @@ export const ROAD = 13;              // half width of the driveable road
 export const KMH = 4;                // sim speed -> speedometer
 const EDGE = ROAD - 1.1, SLOTS = 5, CAP = 150, NIGHT_MAX = 340;
 const has = Object.prototype.hasOwnProperty;
-const SAVED = ['seed', 'carId', 'g', 'mid', 'daily', 'day', 'time', 'weapons', 'passives', 'relics', 'banished', 'evolved', 'level', 'xp', 'scrap', 'kills', 'ramKills', 'score', 'rerolls', 'banishes', 'revives', 'rage', 'dmgBy', 'bestCombo', 'topSpeed', 'taken', 'won', 'endless', 'flags', 'closeCalls', 'night', 'touched', 'leg', 'paid', 'paidKills', 'counted', 'wonCounted', 'heat', 'bestChain', 'perfects', 'ods'];
+const SAVED = ['seed', 'carId', 'g', 'mid', 'daily', 'day', 'time', 'weapons', 'passives', 'relics', 'banished', 'evolved', 'level', 'xp', 'scrap', 'kills', 'ramKills', 'score', 'rerolls', 'banishes', 'revives', 'rage', 'dmgBy', 'bestCombo', 'topSpeed', 'taken', 'won', 'endless', 'flags', 'closeCalls', 'night', 'touched', 'leg', 'paid', 'paidKills', 'counted', 'wonCounted', 'heat', 'bestChain', 'perfects', 'ods', 'bestThrow', 'throws'];
 export const CHAIN = [25, 50, 100, 200, 400];
 
 export class Run {
@@ -25,7 +25,7 @@ export class Run {
     this.enemies = []; this.shots = []; this.orbs = []; this.zones = []; this.pools = []; this.pickups = []; this.traffic = [];
     this.uid = 1; this.dmgBy = {}; this.combo = 0; this.bestCombo = 0; this.topSpeed = 0; this.taken = 0; this.won = false; this.over = false;
     this.flags = {}; this.closeCalls = 0;
-    this.heat = 0; this.od = 0; this.chain = 0; this.chainT = 0; this.bestChain = 0; this.perfects = 0; this.ods = 0; this.event = null; this.eventT = 24; this.gates = [];
+    this.heat = 0; this.od = 0; this.chain = 0; this.chainT = 0; this.bestChain = 0; this.perfects = 0; this.ods = 0; this.bestThrow = 0; this.throws = 0; this.held = null; this.hookCd = 0; this.calm = 0; this.event = null; this.eventT = 24; this.gates = [];
     this.p = { x: 0, z: 0, y: 0, vy: 0, vx: 0, v: 40, hp: 1, max: 1, nitro: 50, boosting: false, dash: 0, dashDir: 0, dashCd: 0, dashes: 1, inv: 0, hurtT: 9, brake: false, steer: 0, slow: 0, air: false, airKills: 0 };
     this.refV = 40; this.night = 220 + 60 * (garage.head | 0); this.touched = false; this.burnT = 0;
     this.addWeapon(this.car.weapon);
@@ -96,7 +96,7 @@ export class Run {
   }
   nChoices() { return 3 + (this.relic('fuzzy') ? 1 : 0); }
   // pending screens: level | chest | stop | win | dead
-  push(p) { if (this.pending || this.od > 0 && (p.type === 'level' || p.type === 'chest')) this.queue.push(p); /* rewards wait, nothing interrupts an overdrive */ else this.pending = p; }
+  push(p) { if (this.pending || (this.od > 0 || this.held || this.calm > 0) && (p.type === 'level' || p.type === 'chest')) this.queue.push(p); /* rewards wait, nothing interrupts an overdrive */ else this.pending = p; }
   resolve() {
     this.pending = this.queue.shift() || null;
     if (this.pending && this.pending.type === 'level') this.pending.options = this.options(this.nChoices());
@@ -144,15 +144,15 @@ export class Run {
   startLeg(i, route) {
     this.leg = i; this.def = LEGS[i % LEGS.length]; this.route = ROUTES[route]; this.routeId = route;
     this.legStart = this.p.z; this.legT = 0; this.budget = i ? 6 : 13; this.event = null; this.gates = []; this.eventT = i ? 14 : 24; this.boss = null; this.bossDone = 0; this.nextElite = 45; this.wave = 0;
-    this.trafficT = 1; this.rampT = 14; this.coinT = 6; this.healT = 40; this.bossHurt = 0;
+    this.held = null; this.trafficT = 1; this.rampT = 14; this.coinT = 6; this.healT = 40; this.bossHurt = 0;
     this.recalc(); this.emit('leg', { i });
   }
   get progress() { return clamp((this.p.z - this.legStart) / this.def.len, 0, 1); }
   // 0 at midnight, 1 at sunrise: drives the whole look of the game
   get dawn() { return this.leg >= LEGS.length ? 1 : (this.leg + this.progress) / LEGS.length; }
   legScale() { const l = this.leg + this.progress * .8; return (1 + .9 * l + .78 * l * l) * (this.leg > 4 ? 1.35 ** (this.leg - 4) : 1); }
-  hpScale() { return this.legScale() * (this.mid >= 1 ? 1.15 : 1) * (this.mid >= 8 ? 1.25 : 1); }
-  dmgScale() { return (1 + .33 * this.leg) * (this.mid >= 4 ? 1.2 : 1); }
+  hpScale() { return 1.6 * this.legScale() * (this.mid >= 1 ? 1.15 : 1) * (this.mid >= 8 ? 1.25 : 1); }
+  dmgScale() { return 1.4 * (1 + .33 * this.leg) * (this.mid >= 4 ? 1.2 : 1); }
 
   // ------------------------------------------------------------------ step
   step(dt, inp) {
@@ -168,6 +168,7 @@ export class Run {
     this.stepOrbs(dt);
     this.stepZones(dt);
     this.stepPools(dt);
+    this.stepHook(dt, inp);
     this.stepTraffic(dt);
     this.stepPickups(dt);
     this.stepFun(dt);
@@ -253,7 +254,7 @@ export class Run {
   }
 
   // ------------------------------------------------------------------ the fun part: risk fills the heat, heat buys overdrive
-  addHeat(n) { if (this.od > 0) return; const was = this.heat; this.heat = Math.min(100, was + n); if (was < 100 && this.heat >= 100) this.emit('odready'); }
+  addHeat(n) { if (this.od > 0) return; const was = this.heat; this.heat = Math.min(100, was + n * .36); if (was < 100 && this.heat >= 100) this.emit('odready'); }
   overdrive() { this.heat = 0; this.od = 6; this.odT = 0; this.ods++; this.p.nitro = this.nitroMax; this.emit('od'); this.explode(this.p.x, this.p.z, 24, 60 * this.legScale(), 'overdrive', 2); }
   // a swerve at the very last moment
   perfect() {
@@ -279,7 +280,7 @@ export class Run {
     const p = this.p, E = this.event;
     if (this.od > 0 && (this.odT += dt) && (this.od -= dt) <= 0) { this.od = 0; p.inv = Math.max(p.inv, 1); this.emit('odend'); this.explode(p.x, p.z, 30, 80 * this.legScale(), 'overdrive', 2); }
     if (this.chain && !this.boss && (this.chainT -= dt) <= 0) { if (this.chain >= CHAIN[0]) this.emit('chainend', { n: this.chain }); this.chain = 0; }
-    if (this.queue.length && !this.pending && !(this.od > 0)) this.resolve();
+    if (this.queue.length && !this.pending && !(this.od > 0 || this.held || this.calm > 0)) this.resolve();
     if (this.vacuum > 0) this.vacuum -= dt;
     for (const g of this.gates) if (!g.past && p.z >= g.z) { g.past = 1; if (Math.abs(p.x - g.x) < 3.5) { g.hit = 1; if (E) E.n++; this.nitro(12); this.addHeat(5); this.emit('gate', { n: E?.n || 1, x: g.x, z: g.z }); } else this.emit('gatemiss'); }
     this.gates = this.gates.filter(g => g.z > p.z - 30);
@@ -294,10 +295,48 @@ export class Run {
   stepGold(c, dt) {
     const p = this.p, R = this.rand, dz = c.z - p.z; c.wait -= dt; if ((c.turn -= dt) <= 0) { c.turn = R.range(.9, 1.7); c.tx = R.range(-9, 9); } c.x = damp(c.x, c.tx, 1.6, dt);
     c.v = this.event?.type === 'gold' && !this.event.won ? damp(c.v, c.wait > 0 ? this.top + 40 : p.boosting ? this.top + 4 : p.v + clamp((27 - dz) * .8, -30, 30), 5, dt) : c.v + 40 * dt;
-    if (c.wait <= 0 && Math.abs(dz) < c.hz + 2.6 && Math.abs(c.x - p.x) < c.hx + 1.4 && p.y < 2) {
+    if (c.wait <= 0 && Math.abs(dz) < c.hz + 2.6 && Math.abs(c.x - p.x) < c.hx + 1.4 && p.y < 2) this.goldHit(c); else if (dz > 260) c.gone = 1;
+  }
+  goldHit(c) {
+    const R = this.rand; {
       c.hp--; c.wait = .7; if (this.event?.type === 'gold') this.event.n++; for (let i = 0; i < 6; i++) this.drop('scrap', c.x + R.range(-3, 3), c.z + R.range(-1, 5), 2); this.emit('goldhit', { x: c.x, z: c.z, left: c.hp });
       if (c.hp <= 0) { c.gone = 1; this.explode(c.x, c.z, 16, 120 * this.legScale(), 'barrel', 1.6); }
-    } else if (dz > 260) c.gone = 1;
+    }
+  }
+  // ------------------------------------------------------------------ the hook: grab a car, swing it, throw it
+  hookable(c) { return !c.held && !c.hit && !c.gold && !c.gone && !(c.fly > 0) && c.k !== 'ramp'; }
+  hookTarget() { const p = this.p; let b = null, bs = 1e9; for (const c of this.traffic) { const dz = c.z - p.z; if (!this.hookable(c) || dz < -6 || dz > 62) continue; const s = Math.abs(dz) + Math.abs(c.x - p.x) * 1.4; if (s < bs) { bs = s; b = c; } } return b; }
+  // where a throw goes: the boss, else whatever is worth the most ahead, nudged by the wheel
+  aim() { if (this.boss && !this.boss.hidden) return this.boss; const p = this.p; let b = null, bs = -1e9; for (const e of this.enemies) { const dz = e.z - p.z; if (e.dead || e.hidden || dz < 8 || dz > 105) continue; let s = -Math.abs(e.x - p.x - p.steer * 9) * .5 - dz * .03 + (e.elite ? 12 : 0); for (const o of this.enemies) if (Math.abs(o.x - e.x) < 6 && Math.abs(o.z - e.z) < 9) s++; if (s > bs) { bs = s; b = e; } } return b; }
+  hookDmg(h) { return this.legScale() * this.ram * (1 + this.level * .02) * (1 + .22 * (h.load - 1)); }
+  stepHook(dt, inp) {
+    const p = this.p; this.calm = Math.max(0, this.calm - dt); this.hookCd = Math.max(0, this.hookCd - dt); const h = this.held, on = !!inp.hook, edge = on && !this.hookWas; this.hookWas = on; this.target = h ? null : this.hookTarget();
+    if (!h) {
+      if (on && this.hookCd <= 0) { const c = this.target; if (c) { const dx = c.x - p.x, dz = c.z - p.z - 2; c.held = 1; this.held = { c, a: Math.atan2(dx, dz), d: Math.hypot(dx, dz), w: 3, dir: dx > 0 ? -1 : 1, t: 0, load: 1, hits: 0, cd: new Map() }; this.emit('grab', { x: c.x, z: c.z }); } else if (edge) this.emit('hookmiss'); }
+      return;
+    }
+    const c = h.c, R = 7 + (h.load - 1) * .7 + (c.k === 'truck' ? 1.2 : 0), was = h.a; h.t += dt; h.d = damp(h.d, R, 11, dt); if (h.d < R + 5) h.w = damp(h.w, 12.5, 2.4, dt); h.a += h.w * h.dir * dt;
+    c.x = p.x + Math.sin(h.a) * h.d; c.z = p.z + 2 + Math.cos(h.a) * h.d * .92; c.y = p.y + .5 + Math.min(1, h.t) * .5; c.spin = h.a; h.charge = Math.min(1, h.t / 1.2); if (h.charge === 1 && !h.full) { h.full = 1; this.emit('charged'); }
+    h.front = Math.cos(h.a) > .72; if (Math.floor(h.a / 6.283) !== Math.floor(was / 6.283)) this.emit('swing', { w: h.w });
+    const reach = 1.6 + h.load * .45, D = this.hookDmg(h);
+    if (h.d < R + 9) {
+      for (const e of this.enemies) if (!e.dead && Math.abs(e.x - c.x) < e.r + reach && Math.abs(e.z - c.z) < e.r + reach + .6 && !(h.cd.get(e.id) > this.time)) { h.cd.set(e.id, this.time + .3); const k = this.kills; this.hit(e, 9 * D * (.6 + .6 * h.charge), 'hook', { k: 26, kx: Math.sin(h.a), kz: Math.cos(h.a) }); h.hits += this.kills - k; this.addHeat(.2); this.emit('swinghit', { x: e.x, z: e.z, r: e.r }); }
+      for (const o of this.traffic) { if (o === c || Math.abs(o.x - c.x) > o.hx + reach + .4 || Math.abs(o.z - c.z) > o.hz + reach + .4) continue; if (o.gold) { if (o.wait <= 0) this.goldHit(o); } else if (this.hookable(o)) { if (h.load < 6) { o.gone = 1; h.load++; this.addHeat(2); if (this.event?.type === 'bowl') this.event.n++; this.emit('grow', { n: h.load, x: o.x, z: o.z }); } else this.launch(o, p.v + 34, 1, c); } }
+      for (const o of this.orbs) if (Math.hypot(o.x - c.x, o.z - c.z) < 2.6 + h.load * .2) o.life = 0; // a car on a chain stops bullets
+    }
+    if ((!on && h.d < R + 6) || h.t > 4.5) this.throwCar();
+  }
+  throwCar() {
+    const h = this.held, p = this.p, c = h.c, perfect = !!h.front && h.t > .45; this.held = null; this.hookCd = .25; this.calm = .9; this.throws++; const tgt = this.aim(); // aim before the load leaves the chain
+    Object.assign(c, { held: 0, thrown: 1, hit: 1, fly: 1.5, tgt, load: h.load, dmg: 21 * this.hookDmg(h) * (.6 + h.charge * 1.1) * (perfect ? 1.6 : 1), k0: h.hits, perfect, charge: h.charge, seen: new Set(), vy: 0, dx: 0, dz: 1 }); if (perfect) this.addHeat(6); this.emit('throw', { x: c.x, z: c.z, perfect, n: h.load });
+  }
+  stepThrown(c, dt) {
+    const p = this.p, sp = 105; c.fly -= dt; c.spin += dt * 16; let q = c.tgt; if (q && !q.dead && !q.hidden && !c.seen.has(q.id)) { const dx = q.x - c.x, dz = q.z + (q.rz || 0) * .02 - c.z, d = Math.hypot(dx, dz) || 1, m = Math.min(1, dt * 16); c.dx += (dx / d - c.dx) * m; c.dz += (dz / d - c.dz) * m; }
+    c.x += c.dx * sp * dt; c.z += (p.v + c.dz * sp) * dt; c.y = damp(c.y, 1, 5, dt); if (Math.abs(c.x) > ROAD + 3) c.dx *= -.6; const w = 1.4 + c.load * .55; let end = c.fly <= 0;
+    for (const e of this.enemies) if (!e.dead && !c.seen.has(e.id) && Math.abs(e.x - c.x) < e.r + w && Math.abs(e.z - c.z) < e.r + w + 1.6) { c.seen.add(e.id); const k = this.kills; this.hit(e, e.boss ? Math.max(c.dmg, e.max * .004 * (1 + c.charge) * (c.perfect ? 1.6 : 1) * (1 + .3 * (c.load - 1))) : c.dmg, 'hook', { k: 34, kx: this.rand.range(-.7, .7), kz: 1 }); c.k0 += this.kills - k; this.emit('swinghit', { x: e.x, z: e.z, r: e.r }); if (e.boss || e.elite || e === c.tgt) end = 1; }
+    for (const o of this.traffic) if (o !== c && !o.held && !o.thrown && !o.hit && !o.gone && o.k !== 'ramp' && Math.abs(o.x - c.x) < o.hx + w && Math.abs(o.z - c.z) < o.hz + w + 1) { if (o.gold) { if (o.wait <= 0) this.goldHit(o); end = 1; } else if (o.k === 'barrel') { o.hit = o.gone = 1; const k = this.kills; this.explode(o.x, o.z, 11, 75 * this.legScale(), 'barrel', 1.4); c.k0 += this.kills - k; } else this.launch(o, p.v + 40, 1, c); }
+    if (!end) return; c.gone = 1; const k = this.kills; this.explode(c.x, c.z, (c.k === 'barrel' ? 14 : 9) + 5 * c.charge + c.load * 1.4, c.dmg * .6, 'hook', 1.8); const n = c.k0 + this.kills - k; this.bestThrow = Math.max(this.bestThrow, n); this.score += n * n * 10; this.addHeat(n * .4); if (n >= 5) this.nitro(20); if (n >= 9) this.drop('scrap', c.x, c.z, n >> 1); if (n >= 14) this.vacuum = 1;
+    this.emit('thrown', { x: c.x, z: c.z, n, load: c.load, perfect: c.perfect });
   }
   // ------------------------------------------------------------------ director
   spawn(type, x, z, elite = false) {
@@ -311,7 +350,7 @@ export class Run {
     if (this.bossDone > 0) return;
     // waves breathe: pressure swells and relents so there is room to feel powerful
     const breathe = .72 + .5 * Math.sin(this.legT * .22 - 1);
-    const rate = 1.25 * (2.4 + 1.5 * l + pr * (2.4 + l * .7)) * breathe * (this.route.spawn || 1) * (this.mid >= 5 ? 1.2 : 1) * (this.boss ? .3 : 1);
+    const rate = 1.6 * (2.4 + 1.5 * l + pr * (2.4 + l * .7)) * breathe * (this.route.spawn || 1) * (this.mid >= 5 ? 1.2 : 1) * (this.boss ? .3 : 1);
     this.budget += Math.max(.5, rate) * dt;
     const late = pr > .45 || this.leg > 4;
     if (this.budget > 0 && this.enemies.length < CAP) {
@@ -328,7 +367,8 @@ export class Run {
       this.nextElite += 48 / ((this.route.elites || 1) * (this.mid >= 2 ? 1.4 : 1));
       const e = this.spawn(R.pick(this.def.pool.filter(t => t !== 'moth' && t !== 'ox')), R.range(-6, 6), p.z + 110, true); this.emit('elite', { id: e.id });
     }
-    // the road itself
+    // the road itself: there is always something to throw
+    if ((this.preyT = (this.preyT || 0) - dt) <= 0) { this.preyT = .35; let n = 0; for (const c of this.traffic) if (this.hookable(c) && c.z > p.z + 30) n++; if (n < 5) this.trafficT = Math.min(this.trafficT, .2); }
     if ((this.trafficT -= dt * p.v / 50) <= 0) {
       this.trafficT = R.range(1.1, 2.6) / (this.route.traffic || 1) * (this.boss ? 2 : 1);
       const r = R(), x = -10.5 + 4.2 * R.int(6);
@@ -345,7 +385,7 @@ export class Run {
   // ------------------------------------------------------------------ damage
   hit(e, dmg, src, o = {}) {
     if (e.dead || e.hidden) return;
-    const p = this.p; dmg *= this.dmgMul();
+    const p = this.p; dmg *= this.dmgMul() * (src === 'hook' ? 1 : 1.3);
     if (this.relic('rear') && e.z < p.z) dmg *= 1.45;
     const crit = this.rand() < this.crit * (o.crit || 1); if (crit) dmg *= o.critX || 2;
     e.hp -= dmg; e.flash = 1; this.dmgBy[src] = (this.dmgBy[src] || 0) + dmg;
@@ -542,6 +582,7 @@ export class Run {
   stepTraffic(dt) {
     const p = this.p, R = this.rand;
     for (const c of this.traffic) {
+      if (c.held) continue; if (c.thrown) { this.stepThrown(c, dt); continue; }
       if (c.fly > 0) {
         c.fly -= dt; c.vy -= 24 * dt; c.y += c.vy * dt; if (c.y < 0) { c.y = 0; c.vy = Math.abs(c.vy) * .45; } c.x += c.vx * dt; c.z += c.v * dt; c.spin += dt * 8; if (Math.abs(c.x) > ROAD - 1) c.vx = -Math.sign(c.x) * Math.abs(c.vx);
         for (const e of this.enemies) if (!e.dead && Math.abs(e.x - c.x) < e.r + c.hx + .5 && Math.abs(e.z - c.z) < e.r + c.hz && !(c.seen ??= new Set()).has(e.id)) { c.seen.add(e.id); const was = this.kills; this.hit(e, 70 * this.legScale() * this.ram, 'launch', { k: 22, kx: R.range(-.6, .6), kz: 1 }); c.hits += this.kills - was; if (c.hits >= 5) this.ach('STRIKE'); }
@@ -593,7 +634,7 @@ export class Run {
   // ------------------------------------------------------------------ bosses
   startBoss() {
     const id = this.def.boss, b = BOSSES[id], again = Math.floor(this.leg / LEGS.length);
-    const hp = b.hp * 1.3 * (this.mid >= 1 ? 1.15 : 1) * (this.mid >= 8 ? 1.25 : 1) * (again ? 6 * 2.4 ** (this.leg - 5) * 170000 / b.hp : 1);
+    const hp = b.hp * 3.6 * (this.mid >= 1 ? 1.15 : 1) * (this.mid >= 8 ? 1.25 : 1) * (again ? 6 * 2.4 ** (this.leg - 5) * 170000 / b.hp : 1);
     this.boss = { id: this.uid++, boss: id, type: 'boss', def: { dmg: 20, cost: 99, xp: 0, fly: id === 'signal' }, x: 0, z: this.p.z + 130, y: 0, vx: 0, rz: 0, hp, max: hp, r: b.r, st: 'enter', t: 2.4, cd: 0, flash: 0, burn: 0, burnD: 0, age: 0, bite: 0, phase: 1, next: 2.5, q: [], home: 28, side: 1 };
     this.enemies.push(this.boss); this.bossHurt = 0; this.event = null; this.gates = []; this.traffic = this.traffic.filter(c => !c.gold); this.emit('boss', { id });
   }
