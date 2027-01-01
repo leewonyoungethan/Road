@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16385a"/><stop offset="1" stop-color="#050d18"/></linearGradient>
+    <linearGradient id="b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff6da"/><stop offset=".5" stop-color="#ffcf78"/><stop offset="1" stop-color="#ffb04a" stop-opacity=".1"/></linearGradient><clipPath id="c"><rect width="256" height="256" rx="52"/></clipPath></defs><g clip-path="url(#c)">
+    <rect width="256" height="256" rx="52" fill="url(#s)"/><path d="M92 74 256 14V134L92 90Z" fill="url(#b)"/><path d="M0 74 72 76V88L0 104Z" fill="#ffcf78" opacity=".3"/>
+    <path d="M58 104H106L120 222H44Z" fill="#fff1dc"/><path d="M55.6 124H108.4L111.7 152H52.3ZM48.8 181H115.2L118.5 209H45.5Z" fill="#e2472f"/>
+    <rect x="48" y="96" width="68" height="11" rx="4" fill="#d9a441"/><rect x="62" y="66" width="40" height="31" fill="#fff8e2"/><path d="M54 68 82 38 110 68Z" fill="#e2472f"/>
+    <path d="M0 214Q32 200 64 214T128 214T192 214T256 214V256H0Z" fill="#1c6f86"/></g></svg>

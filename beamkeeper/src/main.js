@@ -12,8 +12,8 @@ const KEY = 'beamkeeper.v1', bridge = window.steamBridge || null;
 // ------------------------------------------------------------------ saved state
 const blankMeta = () => ({ lv: 0, xp: 0, runs: 0, wins: 0, best: 0, bestNight: 0, kills: 0, ships: 0, ach: {}, seenE: {}, seenR: {}, flags: {}, keeperWins: {}, tide: 0, tips: {}, daily: {} });
 const S = { set: { lang: (navigator.language || 'ko').startsWith('ko') ? 0 : 1, master: 0.8, music: 0.7, sfx: 0.8, quality: 2, shake: 1, flash: 1, nums: 1, toggle: 0 }, meta: blankMeta(), run: null };
-try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { Object.assign(S.set, d.set); S.meta = Object.assign(blankMeta(), d.meta); S.run = d.run || null; } } catch { /* a damaged save starts fresh */ }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage may be unavailable */ } };
+try { const d = JSON.parse((bridge?.load ? bridge.load() : localStorage.getItem(KEY)) || 'null'); if (d) { Object.assign(S.set, d.set); S.meta = Object.assign(blankMeta(), d.meta); S.run = d.run || null; } } catch { /* a damaged save starts fresh */ }
+const save = () => { try { const t = JSON.stringify(S); if (bridge?.store) bridge.store(t); else localStorage.setItem(KEY, t); } catch { /* storage may be unavailable */ } };
 const L = (a) => a[S.set.lang] ?? a[0];
 const T = (k, v) => { let s = L(TX[k]); if (v) for (const q in v) s = s.replace(`{${q}}`, v[q]); return s; };
 const opticDesc = (id, lv) => { const v = OPTICS[id].v[lv - 1]; return L(OPTICS[id].desc).replace('{a}', v.a).replace('{b}', v.b); };
@@ -390,6 +390,7 @@ function loop(now) {
   if (screen === 'night' && !paused) { slowN = raw > 0.034 ? slowN + 1 : Math.max(0, slowN - 2); if (slowN > 150 && S.set.quality > 0 && !S.set.manualq) { S.set.quality--; world.quality(S.set.quality); slowN = 0; save(); } }
 }
 document.documentElement.lang = S.set.lang ? 'en' : 'ko';
+for (const id in S.meta.ach) bridge?.achieve?.(id); // catch up on anything earned while Steam was offline
 title(); world.dawn = 0; world.title = 1; world.dawnTo = 0;
-window.__bk = { S, get g() { return g; }, set g(v) { g = v; }, world, go, toBuild, startNight, finish, victory, get screen() { return screen; }, mouse, set paused(v) { paused = v; }, renderBuild, begin, audio };
+window.__bk = { S, SLOTS, get g() { return g; }, set g(v) { g = v; }, world, go, toBuild, startNight, finish, victory, get screen() { return screen; }, mouse, set paused(v) { paused = v; }, renderBuild, begin, audio };
 requestAnimationFrame((t) => { last = t; loop(t); $('#boot')?.remove(); });

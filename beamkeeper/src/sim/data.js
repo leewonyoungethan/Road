@@ -243,13 +243,13 @@ export const KEEPERS = {
   },
   merchant: {
     name: ['밀수꾼 도윤', 'Doyun, the Smuggler'], start: [['lens', 1]], look: [0.45, 0.9, 0.6],
-    desc: ['진주 12개로 시작하고 밤마다 배가 1척 더 온다. 최대 내구도 65.', 'Starts with 12 pearls and one more ship each night. Max health 65.'],
-    s: { hp: -35 }, pearls: 12, unlock: ['한 판에서 배 5척 구조하기', 'Rescue 5 ships in one run'], need: 'ships5',
+    desc: ['진주 12개로 시작하고 밤마다 배가 1척 더 온다. 최대 내구도 65, 빛의 위력 -15%.', 'Starts with 12 pearls and one more ship each night. Max health 65, 15% less power.'],
+    s: { hp: -35, mult: -0.15 }, pearls: 12, unlock: ['한 판에서 배 5척 구조하기', 'Rescue 5 ships in one run'], need: 'ships5',
   },
   storm: {
     name: ['폭풍술사 이네스', 'Ines, the Stormcaller'], start: [['topaz', 1]], look: [0.55, 0.8, 1],
-    desc: ['섬광 대기시간 -50%, 섬광이 적 8마리에게 벼락을 내린다. 등유 -40%.', 'Flare recharges 50% faster and strikes 8 foes with lightning. 40% less oil.'],
-    s: { flareCd: 0.5, oil: -0.4 }, unlock: ['10번째 밤 넘기기', 'Survive night 10'], need: 'night10',
+    desc: ['섬광 대기시간 -50%, 섬광이 적 8마리에게 벼락을 내린다. 빛의 위력 +25%, 등유 -40%.', 'Flare recharges 50% faster and strikes 8 foes with lightning. 25% more power, 40% less oil.'],
+    s: { flareCd: 0.5, oil: -0.4, mult: 0.25 }, unlock: ['10번째 밤 넘기기', 'Survive night 10'], need: 'night10',
   },
   twins: {
     name: ['쌍둥이 봄과 가을', 'Bom and Gaeul, the Twins'], start: [['splitter', 1]], look: [1, 0.6, 0.4],
@@ -257,9 +257,9 @@ export const KEEPERS = {
     s: {}, unlock: ['15번째 밤을 넘겨 승리하기', 'Win a run'], need: 'win',
   },
   automaton: {
-    name: ['자동인형 CR-7', 'Clockwork No. 7'], start: [['ember', 1]], look: [0.8, 0.85, 0.9],
-    desc: ['빛이 스스로 돈다. 클릭하면 방향이 바뀐다. 위력 +110%, 집중 불가.', 'The beam turns by itself; click to reverse. Power +110%, no Focus.'],
-    s: { mult: 1.1 }, unlock: ['조류 3단계에서 승리하기', 'Win at Tide 3'], need: 'tide3',
+    name: ['자동인형 7호', 'Clockwork No. 7'], start: [['ember', 1]], look: [0.8, 0.85, 0.9],
+    desc: ['빛이 스스로 돈다. 클릭하면 방향이 바뀐다. 위력 +125%, 집중 불가.', 'The beam turns by itself; click to reverse. Power +125%, no Focus.'],
+    s: { mult: 1.25 }, unlock: ['조류 3단계에서 승리하기', 'Win at Tide 3'], need: 'tide3',
   },
 };
 

@@ -41,7 +41,7 @@ export function litMaterial(extra = {}) {
         vec3 N=normalize(vN); vec3 V=normalize(cameraPosition-vW);
         if(dot(N,V)<0.) N=-N;
         vec3 alb=vC.rgb; float emi=vC.a;
-        vec3 l0=lm(vW.xz).rgb;
+        vec3 l0=lm(vW.xz).rgb; l0/=1.+.22*dot(l0,vec3(.33));
         float e=.7;
         float gx=dot(lm(vW.xz+vec2(e,0)).rgb-lm(vW.xz-vec2(e,0)).rgb,vec3(.4));
         float gz=dot(lm(vW.xz+vec2(0,e)).rgb-lm(vW.xz-vec2(0,e)).rgb,vec3(.4));
@@ -210,14 +210,16 @@ export class BeamBatch {
     Object.assign(this, instanced(max, { aA: 3, aB: 3, aCol: 4, aPar: 4 }));
     this.max = max; this.n = 0;
     this.mesh = new THREE.Mesh(this.g, new THREE.ShaderMaterial({
-      uniforms: { ...U }, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { ...U }, side: THREE.DoubleSide, transparent: true, depthWrite: false,
+      // Screen blending: overlapping beams saturate toward a ceiling instead of summing to white.
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor,
       vertexShader: /* glsl */`
         attribute vec3 aA,aB; attribute vec4 aCol,aPar; varying vec2 vU; varying vec4 vC,vP; varying float vL;
         void main(){
           vec3 d=aB-aA; float L=length(d); d/=max(L,1e-4);
           float pad=aPar.x*.35; vec3 a=aA-d*pad, b=aB+d*pad*(1.-aPar.y);
           vec3 p=mix(a,b,position.x); vec3 v=normalize(cameraPosition-p); vec3 s=normalize(cross(d,v));
-          p+=s*position.y*aPar.x; vU=vec2(position.x,position.y); vL=L; vC=aCol; vP=aPar;
+          p+=s*position.y*aPar.x; vU=vec2(position.x,position.y); vL=L; vC=aCol; vP=vec4(aPar.xyz,pad);
           gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
         }`,
       fragmentShader: /* glsl */`
@@ -230,7 +232,8 @@ export class BeamBatch {
           float dust=smoothstep(.72,.95,vn(vec2(x*3.2-uTime*1.5,vU.y*7.+vP.z*9.)));
           float core=exp(-v*v*70.), mid=exp(-v*v*13.), halo=exp(-v*v*4.)*smoothstep(1.,.6,v);
           vec3 tc=vC.rgb*vC.rgb; vec3 c=tc*(mid*(.4+.3*flow)+halo*.13+dust*mid*.8)+mix(tc,vec3(1.),.42)*core*.95;
-          gl_FragColor=vec4(c*vC.a*fade,1.);
+          float e=vP.w*2.2; fade*=smoothstep(0.,e,vU.x*vL+vP.w*.1)*mix(smoothstep(0.,e,(1.-vU.x)*vL+vP.w*.1),1.,vP.y);
+          c*=vC.a*fade; gl_FragColor=vec4(.76*(1.-exp(-c*1.25)),1.);
         }`,
     }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 10;

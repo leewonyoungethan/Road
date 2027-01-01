@@ -1,0 +1,38 @@
+name: BEAMKEEPER desktop builds
+on:
+  workflow_dispatch:
+  push:
+    tags: ['beamkeeper-v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, platform: win32 }
+          - { os: macos-latest, platform: darwin }
+          - { os: ubuntu-latest, platform: linux }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: beamkeeper
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: beamkeeper/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run package -- ${{ matrix.platform }}
+      # tar keeps the executable bit and macOS links that artifact zips drop
+      - run: tar -czf BEAMKEEPER-${{ matrix.platform }}.tar.gz -C release .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BEAMKEEPER-${{ matrix.platform }}
+          path: beamkeeper/BEAMKEEPER-${{ matrix.platform }}.tar.gz
+          if-no-files-found: error

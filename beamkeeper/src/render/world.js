@@ -122,8 +122,11 @@ export class World {
 
   // ------------------------------------------------------------ beams
   lightSegs(segs, k = 1) {
+    // Exposure: the more light a build throws around, the dimmer each beam is drawn, so foes stay readable.
+    let sum = 0; for (const s of segs) sum += s.L * (s.w * 2.1 + 0.42);
+    const want = min(1, (50 / max(1, sum)) ** 0.66); this.expo = (this.expo ?? want) + (want - (this.expo ?? want)) * 0.12; k *= this.expo;
     for (let i = 0; i < segs.length; i++) {
-      const s = segs[i], I = min(2.1, 0.5 + 0.24 * log2(1 + s.P / 14)) * k, ex = s.x + s.dx * s.L, ez = s.z + s.dz * s.L, root = s.from < 0, c = s.c;
+      const s = segs[i], I = min(2.1, 0.5 + 0.24 * log2(1 + s.P / 14)) * k * min(1, (0.7 / s.w) ** 0.95), ex = s.x + s.dx * s.L, ez = s.z + s.dz * s.L, root = s.from < 0, c = s.c;
       const y0 = root ? LAMP_Y - 0.1 : BY, vis = s.w * 2.1 + 0.42, sx = s.x, sz = s.z;
       if (root && s.L > 11) { const mx = sx + s.dx * 11, mz = sz + s.dz * 11; this.beams.add(sx, y0, sz, mx, 0.45, mz, vis, c[0], c[1], c[2], I * 0.66, 0, i); this.beams.add(mx, 0.45, mz, ex, 0.45, ez, vis, c[0], c[1], c[2], I * 0.66, s.end ? 1 : 0, i); } else this.beams.add(sx, y0, sz, ex, BY, ez, vis, c[0], c[1], c[2], I * 0.66, s.end ? 1 : 0, i * 0.37);
       const a = root ? 2.4 : 0; if (s.L > a) this.lm.line(s.x + s.dx * a, s.z + s.dz * a, ex, ez, s.w * 1.15 + 0.12, c[0] * I * 1.15, c[1] * I * 1.15, c[2] * I * 1.15, 0, s.end ? 1 : 0);
@@ -153,7 +156,7 @@ export class World {
     lm.point(0, 0, 5.2, 0.5 * night + 0.05, 0.34 * night + 0.03, 0.16 * night + 0.02); lm.point(2.9, 1.7, 1.6, 0.4 * night, 0.24 * night, 0.08 * night);
     this.glares = this.glares.filter((q) => { q.t -= dt; if (q.t <= 0) return false; const a = (q.t / q.T) ** 1.5; lm.point(q.x, q.z, q.r, q.R * a, q.G * a, q.B * a); return true; });
 
-    if (segs) this.lightSegs(segs, lerp(1, 0.8, d));
+    if (segs) this.lightSegs(segs, lerp(1, 0.5, d));
     this.island.userData.lens.rotation.y = -(g ? g.aim : t * 0.5);
     this.island.userData.lens.material.uniforms.uGlow.value = g && g.focusing ? 1.6 : 0.5;
     if (g) { this.syncOptics(g, segs, dt); this.syncShips(g, dt); this.syncFoes(g, dt); this.syncInk(g); }

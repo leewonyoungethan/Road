@@ -31,7 +31,7 @@ export function makeSea() {
         vec3 H=normalize(uSunDir+V); float nh=max(dot(N,H),0.);
         float gk=mix(.2,.5,uDawn); c+=uSunCol*(pow(nh,340.)*1.5+pow(nh,40.)*.06)*gk;
         // the lights
-        vec2 off=N.xz*1.1; vec4 L=lm(p+off*.55); vec4 L2=lm(p+off*1.6);
+        vec2 off=N.xz*1.1; vec4 L=lm(p+off*.55); vec4 L2=lm(p+off*1.6); L.rgb/=1.+.5*dot(L.rgb,vec3(.33)); L2.rgb/=1.+.5*dot(L2.rgb,vec3(.33));
         float gl=pow(clamp(vn(p*5.3+vec2(uTime*1.3,-uTime))*.6+vn(p*9.7-uTime*1.1)*.5,0.,1.),5.);
         float crest=smoothstep(.45,.85,h);
         vec3 wt=vec3(.16,.34,.38);

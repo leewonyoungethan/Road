@@ -11,15 +11,24 @@
     "dev": "node build.mjs --serve",
     "test": "node tools/test-sim.mjs",
     "balance": "node tools/balance.mjs",
-    "playtest": "node tools/playtest.mjs"
+    "playtest": "node tools/playtest.mjs",
+    "font": "python3 tools/fonts.py",
+    "screens": "node tools/screens.mjs",
+    "desktop": "npm run build && electron .",
+    "package": "npm run build && node tools/package.mjs"
   },
-  "dependencies": {
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "@fontsource/cinzel": "^6.0.1",
+    "@fontsource/gowun-batang": "^6.0.1",
+    "@fontsource/gowun-dodum": "^6.0.1",
+    "electron": "^45.8.3",
     "esbuild": "^0.28.2",
     "three": "^0.188.0"
   },
-  "devDependencies": {
-    "@fontsource/cinzel": "^6.0.1",
-    "@fontsource/gowun-batang": "^6.0.1",
-    "@fontsource/gowun-dodum": "^6.0.1"
-  }
+  "author": "",
+  "optionalDependencies": {
+    "steamworks.js": "^0.4.0"
+  },
+  "steamAppId": 0
 }

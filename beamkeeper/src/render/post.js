@@ -24,7 +24,7 @@ export class Post {
         vec3 c=vec3(texture2D(t,vU+o).r,texture2D(t,vU).g,texture2D(t,vU-o).b);
         c+=texture2D(b,vU).rgb*bloom; c*=bright*(1.+flash*2.5);
         c+=flash*vec3(1.,.85,.6)*.35;
-        c=aces(c*1.12);
+        float m=max(c.r,max(c.g,c.b)); if(m>.8){ float n=.8+.55*log(1.+(m-.8)/.55*.8); c*=n/m; } c=aces(c*1.12);
         float l=dot(c,vec3(.3,.59,.11));
         c=mix(vec3(l),c,1.12);
         c=mix(c,c*vec3(.93,1.,1.06)+vec3(0.,.003,.009),(1.-dawn));
