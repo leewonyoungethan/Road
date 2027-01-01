@@ -40,3 +40,9 @@ npx serve .        # 또는: python3 -m http.server
 - `src/car.js` — 차량 모델과 아케이드 주행 물리, 자동 주행(Pure Pursuit + 곡률 기반 감속)
 - `src/audio.js` — 합성 엔진음 / 바람 소리
 - `src/main.js` — 렌더러, 포스트 프로세싱(블룸·ACES·비네트), 카메라, 입력, HUD
+
+## 우리 마을은 (`town/`)
+
+빈 만화 칸에 장면과 인물을 놓아 제목대로 이야기를 완성하는 퍼즐 게임. `town/index.html` 을 열면 되고, 퍼즐 검증은 `node town/test.js`.
+
+- `engine.js` 이야기 규칙 계산 · `levels.js` 마을 8곳, 이야기 27개 · `art.js` SVG 그림 · `sound.js` 합성 소리 · `game.js` 화면과 조작
