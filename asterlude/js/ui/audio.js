@@ -85,6 +85,10 @@ export class Audio_ {
   deny() { if (this.ok) { const g = this.ctx.createGain(); this._env(g, this.now, 0.004, 0.16, 0.14); g.connect(this.sfx); this._osc('triangle', 130, this.now, 0.2, g); this._osc('triangle', 138, this.now, 0.2, g); } }
   coin(i = 0) { if (this.ok) { const t = this.now; this.voice(2, 84 + Math.min(i, 8), t, 0.16, 0, this.sfx); this.voice(2, 91 + Math.min(i, 8), t + 0.06, 0.16, 0, this.sfx); } }
   card() { if (this.ok) { const t = this.now; this._noise(t, 0.14, 0.13, 900, 'bandpass', this.sfx, 2600); this.voice(1, this.S.root + 31, t + 0.03, 0.22, 0, this.sfx); } }
+  spirit(i) { if (!this.ok) return; const t = this.now, S = this.S, up = [[0, 2, 4], [0, 1, 2, 3, 4, 6], [4, 2, 5], [0, 3, 1, 4], [0, 2, 3, 5], [-5, -3, 0, 2], [3, 4, 2, 5], [4, 5, 6, 7], [0, 2, 4, 5, 7, 9]][i] || [0, 2, 4]; up.forEach((n, k) => this.voice([2, 0, 3, 0, 2, 4, 3, 4, 2][i], S.root + 24 + S.sc[((n % 5) + 5) % 5] + 12 * Math.floor(n / 5), t + k * 0.085, 0.26, (k / up.length - 0.5) * 0.8, this.sfx)); this._noise(t, 0.9, 0.05, 1200, 'bandpass', this.sfx, 5200); }
+  whoosh() { if (this.ok) this._noise(this.now, 1.1, 0.07, 900, 'bandpass', this.sfx, 3600); }
+  wish() { if (!this.ok) return; const t = this.now, S = this.S; for (let i = 0; i < 6; i++) this.voice(2, S.root + 36 + S.sc[i % 5] + 12 * Math.floor(i / 5), t + i * 0.055, 0.24, Math.sin(i), this.sfx); }
+  shatter() { if (!this.ok) return; const t = this.now; this.boom(1); this._noise(t, 1.6, 0.34, 3800, 'bandpass', this.sfx, 700); this._noise(t + 0.05, 2.4, 0.3, 120, 'lowpass', this.sfx, 60); }
   curse() { if (this.ok) { const t = this.now; this._noise(t, 1.8, 0.2, 160, 'lowpass', this.sfx, 500); [0, 1, 6].forEach((n, i) => this.voice(3, this.S.root + n, t + i * 0.1, 0.45, (i - 1) * 0.5, this.sfx)); } }
   destroy_() { if (this.ok) { const t = this.now; this._noise(t, 0.5, 0.2, 4200, 'highpass'); this.voice(0, 52, t, 0.22, 0, this.sfx); } }
 }

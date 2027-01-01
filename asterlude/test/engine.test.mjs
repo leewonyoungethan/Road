@@ -1,4 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
+import { SPIRITS, pose } from '../js/core/spirits.js';
 import { Run } from '../js/core/engine.js'; import { MYTHS, MYTH } from '../js/core/myths.js'; import { COMETS, CHARTS, TOOLS, ITEM } from '../js/core/items.js'; import { BOSSES, FINALS } from '../js/core/bosses.js'; import { PAT, PATTERNS, DECKS, TYPE_IDS } from '../js/core/data.js'; import { segHit, inside } from '../js/core/geom.js';
 
 // A night with hand-placed stars: [x, y, colour, value, type]
@@ -52,3 +53,13 @@ test('every deck starts; a full journey can be won and continued endlessly', () 
 });
 test('locked myths never appear', () => { const locked = MYTHS.filter(m => m.r >= 2).map(m => m.id), r = Run.create({ seed: 'L', locked }); for (let i = 0; i < 500; i++) assert.ok(!locked.includes(r.rollMyth(r.rng('market')))); });
 test('text is complete in both languages', () => { for (const o of [...MYTHS, ...COMETS, ...CHARTS, ...TOOLS, ...BOSSES, ...FINALS, ...DECKS, ...PATTERNS]) for (const k of ['name', 'desc']) { assert.equal(o[k].length, 2, o.id); assert.ok(o[k][0] && o[k][1]); assert.ok(/[가-힣]/.test(o[k][0]), o.id); assert.ok(!/[가-힣]/.test(o[k][1]), o.id); for (const t of o[k]) assert.equal((t.match(/<\w+>/g) || []).length, (t.match(/<\/\w+>/g) || []).length, o.id); } });
+
+test('spirits wake, help later casts, and leave at dawn', () => {
+  const r = Run.create({ seed: 'SP' }); r.startNight(); const S = r.S; S.target = 1e12; const ids = S.sky.slice(0, 2), plain = r.evaluate(ids, false).total;
+  S.spirits = [PAT.crown]; assert.equal(r.evaluate(ids, false).res, 4); S.spirits = [PAT.spark]; assert.equal(r.evaluate(ids, false).light, plain + 15); const th = r.threadMax; S.spirits = [PAT.river]; assert.equal(r.threadMax, th + 250);
+  S.spirits = [PAT.wheel]; r.addMyth('piper'); assert.equal(r.evaluate(ids, false).res, 1.3 * 1.3); S.spirits = []; const d = S.dust; S.spirits = [PAT.triangle]; r.cast(ids, false); assert.equal(S.dust, d + 2); assert.deepEqual(S.spirits, [PAT.triangle, PAT.spark]);
+  r.addMyth('ark'); r.startNight(); assert.deepEqual(S.spirits, [PAT.spark]); S.myths = []; r.startNight(); assert.deepEqual(S.spirits, []);
+  for (const q of SPIRITS) { assert.equal(PATTERNS[SPIRITS.indexOf(q)].id, q.pat); for (const t of [0, 0.7, 3]) assert.ok(pose(q, t).every(p => p.every(Number.isFinite))); for (const [a, b] of q.e) assert.ok(q.n[a] && q.n[b], q.id); }
+});
+test('shooting stars: two gifts a night, and the hunter grows', () => { const r = Run.create({ seed: 'W' }); r.startNight(); const m = r.addMyth('catcher'); assert.ok(r.catchWish()); assert.ok(r.catchWish()); assert.equal(r.catchWish(), null); assert.equal(Math.round(m.n * 100), 130); });
+test('saves from before spirits still load', () => { const r = Run.create({ seed: 'OLD' }); r.startNight(); const o = r.save(); delete o.spirits; delete o.wishes; const q = Run.load(o); assert.equal(q.catchWish(), null); q.S.target = 1e12; assert.ok(q.cast(q.S.sky.slice(0, 3), false)); });

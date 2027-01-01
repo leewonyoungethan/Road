@@ -11,6 +11,7 @@ import { MYTHS, MYTH, RARITY } from '../core/myths.js';
 import { ITEM, PACK, TOOL, TOOLS, COMETS, CHARTS } from '../core/items.js';
 import { BOSS, BOSSES, FINALS } from '../core/bosses.js';
 import { ACH, lockedMyths } from './save.js';
+import { SPIRITS } from '../core/spirits.js';
 import { Tutorial } from './tutorial.js';
 
 const $ = s => document.querySelector(s);
@@ -23,7 +24,9 @@ export class App {
     this.meta = Save.loadMeta(); this.set = this.meta.settings; setLang(this.set.lang);
     this.r = new Renderer($('#gl')); this.r.quality = this.set.quality;
     this.sky = new Sky(this.r, { labels: $('#labels'), svg: $('#fill'), fx: $('#fx') }, () => this.set);
-    this.sky.onchange = () => { this.renderPreview(); this.tut?.poke(); }; this.sky.onhover = id => id ? this.starTip(id) : this.hideTip();
+    this.sky.onchange = () => { this.renderPreview(); this.tut?.poke(); }; this.sky.onwish = (x, y) => { const g = this.run?.catchWish(); if (!g) return; this.meta.totals.wishes = (this.meta.totals.wishes || 0) + 1; this.sky.pop(x, y - 50, g.turn ? L('하늘 돌리기 +1', '+1 Turn') : `<d>+${g.dust}</d>`, 'big', 1300); this.hud(); this.save(); this.saveMeta(); };
+    this.sky.onwishcome = () => { if (!((this.meta.totals.wishes || 0) > 2)) this.sky.pop(960, 140, `<b>${L('별똥별이다!', 'A shooting star!')}</b>${this.nav.on ? L('RT를 눌러 잡으세요', 'Press RT to catch it') : L('눌러서 잡으세요', 'Click it to catch it')}`, 'harm', 2600); };
+    this.sky.onhover = id => id ? this.starTip(id) : this.hideTip();
     this.sky.onrefuse = (why, s) => this.toast({ length: L('실이 모자라요', 'Not enough thread'), obstacle: L('실이 지나갈 수 없어요', 'The thread cannot pass'), cutter: L('앞선 별자리를 가로지를 수 없어요', 'You cannot cross earlier constellations'), closed: L('이미 닫힌 고리예요', 'The loop is already closed') }[why] || '', s);
     this.nav = new Nav(this); this.acts = this.actions(); this.modals = [];
   }
@@ -74,6 +77,7 @@ export class App {
     const [k, a, b] = key.split(':'), S = this.run?.S, rar = d => `<em style="color:${RARITY[d.r].hex}">${L(RARITY[d.r].name)}</em>`;
     const box = (n, desc, sub = '', art = '') => `${art ? `<div class="tart">${art}</div>` : ''}<h4>${n}</h4>${sub}<p>${desc}</p>`;
     if (k === 'myth') { const d = MYTH[a], m = b && S?.myths.find(m => m.uid === +b); return box(L(d.name), L(d.desc), rar(d)) + (m && d.show ? `<p class="now">${L('지금', 'Now')}: ${L(d.show(m))}</p>` : '') + (S?.muted && m?.uid === S.muted ? `<p class="bad">${L('잠들어 있어요', 'Asleep this cast')}</p>` : ''); }
+    if (k === 'spirit') return box(L(SPIRITS[a].name), L(SPIRITS[a].desc), `<em>${L('정령 · 밤이 끝나면 떠난다', 'Spirit · leaves when the night ends')}</em>`);
     if (k === 'item') return box(L(ITEM[a].name), L(ITEM[a].desc), `<em>${ITEM[a].kind === 'chart' ? L('성도', 'Chart') : L('혜성', 'Comet')}</em>`);
     if (k === 'tool') return box(L(TOOL[a].name), L(TOOL[a].desc), `<em>${L('기구 · 여정 내내 이어진다', 'Instrument · lasts all journey')}</em>`); if (k === 'pack') return box(L(PACK[a].name), L(PACK[a].desc));
     if (k === 'boss') return box(L(BOSS[a].name), L(BOSS[a].desc), `<em class="bad">${L('식(蝕)', 'Eclipse')}</em>`); if (k === 'omen') { const o = OMENS.find(o => o.id === a); return box(L(o.name), L(o.desc), `<em>${L('징조 · 밤을 건너뛰면 얻는다', 'Omen · yours if you skip the night')}</em>`); }
@@ -107,10 +111,10 @@ export class App {
 
   // ── title
   title() {
-    this.closeAll(); this.run = null; this.tut?.end(); this.tut = null; this.sky.clear(); this.sky.show = false; this.sky.enabled = false; this.screen = 'title'; $('#hud').hidden = true; this.r.setPalette(0); this.sky.litT = 0.75; this.sky.demo = {}; this.r.u.sat = 1; this.r.u.hurt = 0; this.r.u.boatX = 1330; audio.scene(0, 'title'); const has = Save.read('run'), ok = has?.ver === VERSION; const d = this.meta.daily[today()];
+    this.closeAll(); this.run = null; this.tut?.end(); this.tut = null; this.sky.clear(); this.sky.show = false; this.sky.enabled = false; this.screen = 'title'; $('#hud').hidden = true; this.r.setPalette(0); this.sky.litT = 0.75; this.sky.demo = {}; this.r.u.sat = 1; this.r.u.hurt = 0; this.r.u.dawnT = 0; this.r.u.boatX = 1330; audio.scene(0, 'title'); const has = Save.read('run'), ok = has?.ver === VERSION; const d = this.meta.daily[today()];
     this.center(`<div class="logo"><h1>ASTERLUDE</h1><p>${L('별을 이어, 밤을 연주하다', 'Thread the stars. Play the night.')}</p></div><nav class="menu">
       ${ok ? btn('continue', `${L('이어하기', 'Continue')}<small>${L(ACTS[(has.act - 1) % 8].name)} · ${L(NIGHTS[has.night])}</small>`, 'mi main') : ''}${btn('setup', L('새 여정', 'New journey'), 'mi' + (ok ? '' : ' main'))}${btn('daily', `${L('오늘의 하늘', 'Daily sky')}<small>${d ? `${L('최고', 'Best')} ${num(d.best)}` : L('모두가 같은 별을 본다', 'Everyone sees the same stars')}</small>`, 'mi')}
-      ${btn('atlas', L('별자리첩', 'Atlas'), 'mi')}${btn('codex', L('도감', 'Codex'), 'mi')}${btn('achs', L('업적', 'Achievements'), 'mi')}${btn('settings', L('설정', 'Settings'), 'mi')}${window.asterNative ? btn('quit', L('끝내기', 'Quit'), 'mi') : ''}</nav><footer class="ver">v1.0</footer>`, 'title');
+      ${btn('atlas', L('별자리첩', 'Atlas'), 'mi')}${btn('codex', L('도감', 'Codex'), 'mi')}${btn('achs', L('업적', 'Achievements'), 'mi')}${btn('settings', L('설정', 'Settings'), 'mi')}${window.asterNative ? btn('quit', L('끝내기', 'Quit'), 'mi') : ''}</nav><footer class="ver">v1.1</footer>`, 'title');
   }
   // ── new run
   setup() {
@@ -121,10 +125,10 @@ export class App {
     if (this.modals.at(-1)?.cls === 'setup') this.redraw(html); else this.open(html, { cls: 'setup' });
   }
   deckArt(i) { return `<svg viewBox="0 0 100 100">${Art.figure(['50,8 62,24 58,24 64,84 36,84 42,24 38,24 p|28,84 72,84|50,14 20,4|50,14 80,4|42,44 58,44|40,62 60,62', '10,84 34,30 50,54 64,20 90,84 p|40,84 50,64 60,84 p', 'o 50,50,34|50,16 50,84|16,50 84,50|26,26 74,74|74,26 26,74|o 50,50,8', '20,90 20,46 50,14 80,46 80,90 p|50,14 50,2|44,8 56,8|42,90 42,62 58,62 58,90 p', '14,88 14,48 50,16 86,48 86,88 p|14,48 86,48|38,40 38,88|62,40 62,88', '12,80 18,46 50,20 82,46 88,80 p|50,20 50,80|18,46 82,46|30,80 50,20 70,80', '20,62 70,24 82,44 32,80 p|50,58 40,94|54,58 66,94|60,20 74,54', '20,88 20,50 80,50 80,88 p|10,52 50,18 90,52 p|44,88 44,66 58,66 58,88 p'][i], [210, 45, 285, 5, 160, 195, 320, 30][i])}</svg>`; }
-  start(opt) { this.closeAll(); Save.remove('run'); this.meta.totals.runs++; this.saveMeta(); this.begin(Run.create({ locked: lockedMyths(this.meta), ...opt })); if (!this.meta.tutorial) { this.tut = new Tutorial(this); } }
+  start(opt) { this.closeAll(); Save.remove('run'); this.meta.totals.runs++; this.saveMeta(); this.begin(Run.create({ locked: lockedMyths(this.meta), ...opt })); if (!this.meta.tutorial) { this.tut = new Tutorial(this); this.run.startNight(); this.enter(); } }
   begin(run) { this.run = run; window.run = run; this.sky.demo = null; this.sky.attach(run); this.screen = 'run'; this.r.u.boatX = 560; this.r.u.sat = 1; $('#hud').hidden = false; this.r.setPalette((run.S.act - 1) % 8); this.enter(); }
   enter() {
-    const S = this.run.S; this.save(); this.sky.show = S.phase === 'night'; $('#hud').className = 'in-' + S.phase; this.busy = false; this.r.setPalette((S.act - 1) % 8); this.r.u.hurt = 0; this.r.u.boatX = S.phase === 'night' ? 560 : 400;
+    const S = this.run.S; this.r.u.dawnT = ['reward', 'won'].includes(S.phase) ? 1 : 0; this.save(); this.sky.show = S.phase === 'night'; $('#hud').className = 'in-' + S.phase; this.busy = false; this.r.setPalette((S.act - 1) % 8); this.r.u.hurt = 0; this.r.u.boatX = S.phase === 'night' ? 560 : 400;
     if (S.phase !== 'night') { this.sky.enabled = false; this.sky.clear(); } this.hud();
     ({ select: () => this.select(), night: () => this.night(), reward: () => this.reward(), market: () => this.market(true), won: () => this.ending(true), over: () => this.ending(false) })[S.phase]();
     if (S.pack) this.packModal();
@@ -138,6 +142,7 @@ export class App {
       ${cur.map(b => `<div class="curse ${this.run.has('nocurse') ? 'off' : ''}" data-tip="boss:${b}">${Art.bossIcon(b, BOSS[b].hue)}<div><b>${L(BOSS[b].name)}</b><p>${L(BOSS[b].desc)}${b === 'blight' && S.curseColor >= 0 ? ` <c${S.curseColor}>(${L(COLORS[S.curseColor].name)})</c${S.curseColor}>` : ''}</p></div></div>`).join('')}
       ${n || S.phase === 'reward' ? `<div class="score"><span>${L('모은 빛', 'Light gathered')}</span><strong id="sc">${num(score)}</strong><div class="bar"><i id="sbar" style="width:${Math.min(100, score / S.target * 100)}%"></i></div><small>${L('목표', 'Target')} <b>${num(tgt)}</b></small></div>` : ''}
       ${n ? `<div class="counts"><div data-tip="text:casts"><b>${S.casts}</b><span>${L('그리기', 'Casts')}</span></div><div data-tip="text:turns"><b>${S.drifts}</b><span>${L('돌리기', 'Turns')}</span></div></div>` : ''}
+      ${n && this.run.awake.length ? `<div class="spirits">${S.spirits.map(p => `<i data-tip="spirit:${p}">${Art.spiritArt(p)}</i>`).join('')}</div>` : ''}
       <div class="purse" data-tip="text:interest">${D(S.dust)}<span>${L('별가루', 'Stardust')}</span></div>
       ${S.tools.length ? `<div class="tools">${S.tools.map(t => `<i data-tip="tool:${t}">${Art.toolArt(TOOL[t])}</i>`).join('')}</div>` : ''}
       <div class="lbtns">${btn('deck', `${L('내 별', 'Stars')} <small>${S.stars.length}</small>`, 'sm')}${btn('patterns', L('문양', 'Patterns'), 'sm')}${btn('pause', L('쉼', 'Menu'), 'sm')}</div>`;
@@ -152,7 +157,7 @@ export class App {
     let mid = `<div class="pv idle"><p>${S.castNo ? L('별을 이어 다음 별자리를 그리세요', 'Thread stars for your next constellation') : L('별을 눌러 실을 거세요', 'Press a star to begin your thread')}</p></div>`;
     if (p.length) {
       const r = run.evaluate(p, sk.closed), P = PATTERNS[r.pid], hid = p.some(i => S.hidden.includes(i)); let base = r.ev[0]; for (const e of r.ev) if (['pattern', 'harm', 'weave'].includes(e.k)) base = e; const l = this.set.exact && !hid ? r.light : base.light, q = this.set.exact && !hid ? r.res : base.res;
-      const chips = [...(hid ? [] : Object.keys(r.harm).map(k => `<i>${L(HARMONIES[k].name)}</i>`)), r.weaveX.length ? `<i>${L('엮기', 'Weave')} ×${r.weaveX.length}</i>` : '', r.enc.length ? `<i>${L('가둔 별', 'Enclosed')} ${r.enc.length}</i>` : '', r.void ? `<i class="bad">${L('빛나지 않음', 'Will not shine')}</i>` : ''].join('');
+      const chips = [...(hid ? [] : Object.keys(r.harm).map(k => `<i>${L(HARMONIES[k].name)}</i>`)), r.weaveX.length ? `<i>${L('엮기', 'Weave')} ×${r.weaveX.length}</i>` : '', r.enc.length ? `<i>${L('가둔 별', 'Enclosed')} ${r.enc.length}</i>` : '', `<i class="sp" style="--h:${SPIRITS[r.pid].hue}">${Art.spiritArt(r.pid)}${L(SPIRITS[r.pid].name)}</i>`, r.void ? `<i class="bad">${L('빛나지 않음', 'Will not shine')}</i>` : ''].join('');
       mid = `<div class="pv"><div class="pname">${Art.patternIcon(r.pid)}<b>${L(P.name)}</b><small>${L('단계', 'Lv')} ${S.levels[r.pid]}</small>${chips}</div><div class="eq"><span class="lt" id="pl">${rnum(l)}</span><em>×</em><span class="rs" id="pr">${rnum(q)}</span>${this.set.exact && !hid ? `<em>=</em><span class="tt">${num(r.total)}</span>` : ''}</div></div>`;
     }
     const keep = p.length, ready = p.length > 0;
@@ -161,13 +166,19 @@ export class App {
 
   // ── phases
   select() {
-    const S = this.run.S, run = this.run; this.sky.litT = 0.25; audio.scene(S.act - 1, 'night');
+    const S = this.run.S, run = this.run; this.sky.litT = 0.55; audio.scene(S.act - 1, 'night');
     this.center(`<header class="acth"><span>${L(ACTS[(S.act - 1) % 8].sub)}</span><h1>${L(ACTS[(S.act - 1) % 8].name)}</h1></header><div class="nights">${[0, 1, 2].map(n => { const i = run.nightInfo(n), st = n < S.night ? 'done' : n === S.night ? 'now' : 'later', om = OMENS.find(o => o.id === i.omen); return `<section class="night panel ${st} ${n === 2 ? 'ecl' : ''}"><h3>${L(NIGHTS[n])}</h3>${n === 2 ? i.bosses.map(b => `<div class="bossc" data-tip="boss:${b}">${Art.bossIcon(b, BOSS[b].hue)}<b>${L(BOSS[b].name)}</b><p>${L(BOSS[b].desc)}</p></div>`).join('') : `<div class="moonph p${n}"></div>`}<div class="tg"><small>${L('목표 빛', 'Target light')}</small><strong>${num(i.target)}</strong></div><div class="rw">${L('보상', 'Reward')} ${D(i.reward)}</div>${st === 'now' ? btn('begin', L('밤을 맞는다', 'Face the night'), 'main') : `<div class="stt">${st === 'done' ? L('지나간 밤', 'Passed') : L('다가올 밤', 'To come')}</div>`}${n < 2 && st !== 'done' ? `<button class="omen" data-act="skip" data-tip="omen:${om.id}" ${st === 'now' ? '' : 'disabled'}>${Art.omenArt(om.id)}<span><small>${L('건너뛰면', 'Skip for')}</small>${L(om.name)}</span></button>` : ''}</section>`; }).join('')}</div>`, 'select');
   }
   night() {
     const S = this.run.S, boss = S.curses.length && !this.run.has('nocurse'); this.center(''); this.sky.clear(); this.sky.show = true; this.sky.litT = this.sky.litFor(S.score); audio.scene(S.act - 1, S.night === 2 ? 'boss' : 'night'); for (const o of S.old) audio.addPhrase(o);
-    this.sky.spawn(S.sky); this.sky.enabled = true; this.hud(); this.tut?.poke();
+    this.sky.spawn(S.sky); S.spirits?.forEach(p => this.sky.wake(p, 960, 300)); this.sky.hint = this.tut && S.castNo === 0 && S.act === 1 && S.night === 0 ? this.firstLoop() : null; this.sky.enabled = true; this.hud(); this.tut?.poke();
     if (S.night === 2 && S.castNo === 0) { audio.curse(); this.r.u.hurt = boss ? 0.5 : 0; setTimeout(() => { this.r.u.hurt = 0; }, 1500); const e = document.createElement('div'); e.className = 'banner'; e.innerHTML = S.curses.map(b => `<div>${Art.bossIcon(b, BOSS[b].hue)}<h1>${L(BOSS[b].name)}</h1><p>${L(BOSS[b].desc)}</p></div>`).join(''); $('#fx').append(e); setTimeout(() => e.remove(), 2900); }
+  }
+  // The loop the guide lights up on a player's very first night: pretty, strong, but not enough to win alone.
+  firstLoop() {
+    const S = this.run.S; let best = null; const st = S.sky.map(i => this.run.byId.get(i));
+    for (const o of st) for (const n of [5, 4]) { const P = st.slice().sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y)).slice(0, n), mx = P.reduce((a, s) => a + s.x, 0) / n, my = P.reduce((a, s) => a + s.y, 0) / n; P.sort((a, b) => Math.atan2(a.y - my, a.x - mx) - Math.atan2(b.y - my, b.x - mx)); const ids = P.map(s => s.id); let ok = ids.every((id, i) => !i || !this.run.canLink(ids.slice(0, i), id)) && !this.run.canLink(ids, ids[0]); if (!ok) continue; const r = this.run.evaluate(ids, true), v = r.total < S.target ? r.total : 0; if (!r.selfX.length && v && (!best || v > best.v)) best = { v, ids }; }
+    return best?.ids || null;
   }
   async cast() {
     if (this.busy || !this.sky.enabled || !this.sky.path.length) return; const path = this.sky.path.slice(), closed = this.sky.closed; const out = this.run.cast(path, closed); if (!out) return; this.busy = true; this.save(); this.hideTip(); const S = this.run.S;
@@ -177,8 +188,9 @@ export class App {
       setLR: (l, r, k) => { const a = $('#pl'), b = $('#pr'); if (!a) return; a.textContent = rnum(l); b.textContent = rnum(r); const e = k ? b : a; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = `bump${k === 2 ? 'X' : ''} .28s`; },
       bump: uid => { const e = document.querySelector(`.mrow[data-uid="${uid}"]`); if (!e) return null; e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); const r = e.getBoundingClientRect(); return { x: (r.left - this.ox) / this.k - 46, y: (r.top + r.height / 2 - this.oy) / this.k }; },
       total: (t, name, x, y) => { const e = $('.pv.play .eq'); if (e) e.innerHTML = `<span class="tt slam">${num(t)}</span>`; this.sky.pop(Math.max(680, Math.min(1270, x)), Math.max(130, y - 30), `<b>${name}</b>`, 'cname', 2300); }, voided: why => { const e = $('.pv.play .eq'); if (e) e.innerHTML = `<span class="tt bad">${L('빛나지 못했다', 'It did not shine')}</span>`; this.toast(L(BOSS[why].desc)); }, score: (a, b) => this.countScore(a, b), refresh: () => { if (this.run === run0) { this.renderLeft(Math.min(S.score, S.score)); this.renderRight(); } } };
+    this.sky.hint = null; ui.woke = pid => { const w = this.meta.spirits ||= {}; w[pid] = (w[pid] || 0) + 1; this.renderLeft(); if (Object.keys(w).length >= SPIRITS.length) this.ach('menagerie'); if (out.r.total >= S.target * 2) this.ach('supernova'); };
     await this.sky.play(out, ui); if (this.run !== run0) return; this.checkRun(out); this.saveMeta();
-    if (out.outcome === 'win') { this.sky.litT = 1.15; audio.win(); for (let i = 0; i < 7; i++) setTimeout(() => { const x = 400 + Math.random() * 1100, y = 180 + Math.random() * 450; this.sky.burst(x, y, COLORS[i % 5].rgb, 40, 420); this.sky.wave(x, y, 0.4); }, i * 130); $('#bottom').innerHTML = `<div class="pv"><div class="eq"><span class="tt">${S.night === 2 ? L('식이 걷혔다', 'The eclipse has passed') : L('밤이 밝았다', 'The night shines again')}</span></div></div>`; await this.sky.wait(1900); if (this.run !== run0) return; return this.enter(); }
+    if (out.outcome === 'win') { this.sky.litT = 1.15; this.sky.shatter(); this.r.u.dawnT = 1; this.sky.farewell(); audio.win(); for (let i = 0; i < 7; i++) setTimeout(() => { const x = 400 + Math.random() * 1100, y = 180 + Math.random() * 450; this.sky.burst(x, y, COLORS[i % 5].rgb, 40, 420); this.sky.wave(x, y, 0.4); }, i * 130); $('#bottom').innerHTML = `<div class="pv"><div class="eq"><span class="tt">${S.night === 2 ? L('식이 걷혔다', 'The eclipse has passed') : L('밤이 밝았다', 'The night shines again')}</span></div></div>`; await this.sky.wait(2100); if (this.run !== run0) return; return this.enter(); }
     if (out.outcome === 'lose') { audio.lose(); this.r.u.hurt = 0.7; this.sky.litT = 0; await this.sky.wait(1600); if (this.run !== run0) return; return this.enter(); }
     this.sky.spawn(out.added || []); this.sky.relabel(); this.busy = false; this.sky.enabled = true; this.hud(); this.tut?.poke();
   }
@@ -189,7 +201,7 @@ export class App {
     setTimeout(() => { if (this.run !== run0) return; this.sky.spawn(r.added, 'turn'); this.sky.relabel(); this.sky.enabled = true; this.busy = false; this.renderPreview(); this.save(); this.tut?.poke(); }, 420);
   }
   reward() {
-    const S = this.run.S, R = S.reward, tot = R.reduce((a, l) => a + l.n, 0), nm = l => ({ base: L('밤을 밝힌 값', 'For lighting the night'), casts: L(`남은 그리기 ${l.k}`, `${l.k} casts left`), interest: L('이자', 'Interest'), myth: l.myth && L(MYTH[l.myth].name), enchant: l.star && L(`별 하나가 ${TYPES[l.star.t].name[0]}이 되었다`, `A star became a ${TYPES[l.star.t].name[1]}`) })[l.id]; this.sky.litT = 1;
+    const S = this.run.S, R = S.reward, tot = R.reduce((a, l) => a + l.n, 0), nm = l => ({ base: L('밤을 밝힌 값', 'For lighting the night'), casts: L(`남은 그리기 ${l.k}`, `${l.k} casts left`), interest: L('이자', 'Interest'), over: L(`목표의 ${l.k}배로 빛났다`, `${l.k}× the target`), myth: l.myth && L(MYTH[l.myth].name), enchant: l.star && L(`별 하나가 ${TYPES[l.star.t].name[0]}이 되었다`, `A star became a ${TYPES[l.star.t].name[1]}`) })[l.id]; this.sky.litT = 1;
     this.center(`<div class="panel rewardp"><h1>${S.night === 2 ? L('식이 걷혔다', 'The eclipse has passed') : L('별가루를 거둔다', 'Gather the stardust')}</h1><p class="bigs">${num(S.score)} <small>/ ${num(S.target)}</small></p><ul>${R.map((l, i) => `<li style="animation-delay:${0.15 + i * 0.16}s"><span>${nm(l)}</span>${l.star ? `<i>${Art.starIcon(l.star)}</i>` : D(l.n)}</li>`).join('')}</ul>${btn('collect', `${S.won && !S.endless ? L('새벽을 맞는다', 'Greet the dawn') : L('장터로', 'To the market')} ${D(tot)}`, 'main big')}</div>`, 'reward'); R.forEach((l, i) => setTimeout(() => l.n && audio.coin(i), 200 + i * 160));
   }
   wareHTML(w, i) {
@@ -236,10 +248,11 @@ export class App {
 
   // ── libraries
   deckModal() { const S = this.run.S, inSky = new Set(S.phase === 'night' ? S.sky : []), left = new Set(S.phase === 'night' ? S.pile : S.stars.map(s => s.id)); this.open(`<h2>${L('내 별', 'Your stars')} <small>${S.stars.length}</small></h2>${S.phase === 'night' ? `<p class="lead">${L('흐린 별은 이미 지나갔어요. 별이 떨어지면 다시 돌아와요.', 'Dim stars have already passed tonight. They return once the rest run out.')}</p>` : ''}<div class="scroll dk">${[0, 1, 2, 3, 4].map(c => { const a = S.stars.filter(s => s.c === c).sort((p, q) => p.v - q.v); return a.length ? `<div class="drow"><b style="color:${COLORS[c].hex}">${L(COLORS[c].name)}<small>${a.length}</small></b><div>${a.map(s => `<span class="ds ${left.has(s.id) ? '' : inSky.has(s.id) ? 'sky' : 'gone'}" data-tip="star:${btoa(JSON.stringify({ c: s.c, v: s.v, t: s.t }))}">${Art.starIcon(s)}<b>${s.v}</b></span>`).join('')}</div></div>` : ''; }).join('')}</div>`, { cls: 'wide auto' }); }
-  patModal() { const S = this.run?.S; this.open(`<h2>${L('문양과 화음', 'Patterns and harmonies')}</h2><div class="scroll pats">${PATTERNS.map((p, i) => { const b = this.run ? this.run.patBase(i, 0) : p; return `<div class="pat">${Art.patternIcon(i)}<div><b>${L(p.name)}${S ? ` <small>${L('단계', 'Lv')} ${S.levels[i]}</small>` : ''}</b><p>${L(p.desc)}</p></div><span><l>${b.l}</l> × <r>${b.r}</r></span></div>`; }).join('')}${Object.values(HARMONIES).map(h => `<div class="pat harm"><div><b>${L(h.name)}</b><p>${L(h.desc)}</p></div><span><l>+${h.l}</l> <r>+${h.r}</r></span></div>`).join('')}<div class="pat harm"><div><b>${L('엮기', 'Weave')}</b><p>${L('오늘 밤 앞서 그린 별자리의 실을 가로지를 때마다', 'Each time you cross a thread drawn earlier tonight')}</p></div><span><r>+${this.run ? this.run.weavePower : 2}</r></span></div><div class="pat harm"><div><b>${L('가두기', 'Enclosing')}</b><p>${L('닫힌 고리 안의 별도 빛을 보탠다', 'Stars inside a closed loop add their light too')}</p></div><span><l>+${L('밝기', 'brightness')}</l></span></div></div>`, { cls: 'wide' }); }
+  patModal() { const S = this.run?.S; this.open(`<h2>${L('문양과 화음', 'Patterns and harmonies')}</h2><div class="scroll pats">${PATTERNS.map((p, i) => { const b = this.run ? this.run.patBase(i, 0) : p; return `<div class="pat">${Art.patternIcon(i)}<div><b>${L(p.name)}${S ? ` <small>${L('단계', 'Lv')} ${S.levels[i]}</small>` : ''}</b><p>${L(p.desc)}</p><p class="sp">${Art.spiritArt(i)}<b>${L(SPIRITS[i].name)}</b> ${L(SPIRITS[i].desc)}</p></div><span><l>${b.l}</l> × <r>${b.r}</r></span></div>`; }).join('')}${Object.values(HARMONIES).map(h => `<div class="pat harm"><div><b>${L(h.name)}</b><p>${L(h.desc)}</p></div><span><l>+${h.l}</l> <r>+${h.r}</r></span></div>`).join('')}<div class="pat harm"><div><b>${L('엮기', 'Weave')}</b><p>${L('오늘 밤 앞서 그린 별자리의 실을 가로지를 때마다', 'Each time you cross a thread drawn earlier tonight')}</p></div><span><r>+${this.run ? this.run.weavePower : 2}</r></span></div><div class="pat harm"><div><b>${L('가두기', 'Enclosing')}</b><p>${L('닫힌 고리 안의 별도 빛을 보탠다', 'Stars inside a closed loop add their light too')}</p></div><span><l>+${L('밝기', 'brightness')}</l></span></div></div>`, { cls: 'wide' }); }
   codex(tab = 'myth') {
-    const sn = this.meta.seen, lock = lockedMyths(this.meta), tabs = { myth: L('신화', 'Myths'), item: L('혜성과 성도', 'Comets & charts'), tool: L('기구', 'Instruments'), star: L('별', 'Stars'), boss: L('식(蝕)', 'Eclipses') }; const cell = (art, n, desc, cls = '') => `<div class="cx ${cls}"><i>${art}</i><b>${n}</b><p>${desc}</p></div>`; let g = '';
+    const sn = this.meta.seen, lock = lockedMyths(this.meta), tabs = { myth: L('신화', 'Myths'), item: L('혜성과 성도', 'Comets & charts'), tool: L('기구', 'Instruments'), star: L('별', 'Stars'), boss: L('식(蝕)', 'Eclipses'), spirit: L('정령', 'Spirits') }; const cell = (art, n, desc, cls = '') => `<div class="cx ${cls}"><i>${art}</i><b>${n}</b><p>${desc}</p></div>`; let g = '';
     if (tab === 'myth') g = MYTHS.map(d => lock.includes(d.id) ? cell('<u>?</u>', L('잠긴 신화', 'Locked myth'), L(ACH.find(a => a.myth === d.id).desc), 'lock') : sn[d.id] ? cell(Art.mythArt(d), L(d.name), L(d.desc), 'r' + d.r) : cell('<u>?</u>', L('아직 만나지 못함', 'Not met yet'), L(RARITY[d.r].name), 'lock')).join(''); if (tab === 'item') g = [...COMETS, ...CHARTS].map(d => cell(Art.itemArt(d), L(d.name), L(d.desc))).join(''); if (tab === 'tool') g = TOOLS.map(d => cell(Art.toolArt(d), L(d.name), L(d.desc))).join('');
+    if (tab === 'spirit') g = SPIRITS.map((q, i) => cell(Art.spiritArt(i), L(q.name), `${L(PATTERNS[i].name)} · ${L(q.desc)}`)).join('');
     if (tab === 'star') g = COLORS.map((c, i) => cell(Art.starIcon({ c: i }), `<span style="color:${c.hex}">${L(c.name)}</span>`, L('밝기 1~9로 태어난다', 'Born with brightness 1–9'))).join('') + TYPE_IDS.map((t, i) => cell(Art.starIcon({ c: i % 5, t }), L(TYPES[t].name), L(TYPES[t].desc))).join(''); if (tab === 'boss') g = [...BOSSES, ...FINALS].map(b => cell(Art.bossIcon(b.id, b.hue), L(b.name), L(b.desc), b.final ? 'r3' : '')).join('');
     const html = `<h2>${L('도감', 'Codex')} <small>${MYTHS.filter(m => sn[m.id]).length}/${MYTHS.length}</small></h2><div class="tabs">${Object.entries(tabs).map(([k, v]) => btn('codex:' + k, v, 'tab' + (k === tab ? ' on' : ''))).join('')}</div><div class="scroll cxs">${g}</div>`; if (this.modals.at(-1)?.cls === 'wide codex') this.redraw(html); else this.open(html, { cls: 'wide codex' });
   }

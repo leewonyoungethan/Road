@@ -31,6 +31,8 @@ export const ACH = [
   { id: 'oneshot', name: ['단 한 획', 'A Single Stroke'], desc: ['그리기 한 번으로 식(蝕)을 넘긴다', 'Survive an Eclipse with a single cast'] },
   { id: 'skips', name: ['꿈길', 'Dreamwalker'], desc: ['한 여정에서 밤을 5번 건너뛴다', 'Skip 5 nights in one journey'], myth: 'reaper' },
   { id: 'scholar', name: ['이야기꾼', 'Storyteller'], desc: ['신화를 30가지 만난다', 'Meet 30 different myths'] },
+  { id: 'menagerie', name: ['아홉 정령', 'Nine Spirits'], desc: ['아홉 정령을 모두 깨운다', 'Wake all nine spirits'] },
+  { id: 'supernova', name: ['초신성!', 'Supernova!'], desc: ['한 번에 목표의 두 배를 모은다', 'Gather twice the target in one cast'] },
   { id: 'daily', name: ['같은 하늘 아래', 'Under the Same Sky'], desc: ['오늘의 하늘을 플레이한다', "Play a daily sky"] },
   { id: 'endless', name: ['지도 밖으로', 'Off the Map'], desc: ['끝없는 밤에서 열 번째 하늘에 닿는다', 'Reach the tenth sky in endless night'] },
 ];

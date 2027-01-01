@@ -26,7 +26,7 @@ export class Nav {
     const g = (navigator.getGamepads?.() || []).find?.(Boolean); if (!g) return; const B = i => g.buttons[i]?.pressed, a = this.app, hit = i => B(i) && !this.prev[i];
     const ax = g.axes[0] || 0, ay = g.axes[1] || 0; let d = B(14) ? [-1, 0] : B(15) ? [1, 0] : B(12) ? [0, -1] : B(13) ? [0, 1] : Math.hypot(ax, ay) > 0.55 ? (() => { const l = Math.hypot(ax, ay); return [ax / l, ay / l]; })() : null;
     if (d) { this.rep -= dt; if (this.rep <= 0) { a.wake(); this.dir(d); this.rep = this.held ? 0.14 : 0.32; this.held = true; } } else { this.rep = 0; this.held = false; }
-    const S = a.sky, play = S.enabled && !a.modals.length; if (hit(0)) { a.wake(); this.enable(); S.fast = true; this.accept(); } if (hit(1)) { play && S.path.length ? S.undo() : a.back(); } if (play) { if (hit(2)) a.do('cast'); if (hit(3)) a.do('turn'); if (hit(4)) a.do('deck'); if (hit(5)) a.do('patterns'); } if (hit(9)) a.modals.length ? a.back() : a.do('pause');
+    const S = a.sky, play = S.enabled && !a.modals.length; if (hit(0)) { a.wake(); this.enable(); S.fast = true; this.accept(); } if (hit(1)) { play && S.path.length ? S.undo() : a.back(); } if (play) { if (hit(7)) S.grab(); if (hit(2)) a.do('cast'); if (hit(3)) a.do('turn'); if (hit(4)) a.do('deck'); if (hit(5)) a.do('patterns'); } if (hit(9)) a.modals.length ? a.back() : a.do('pause');
     g.buttons.forEach((b, i) => { this.prev[i] = b.pressed; });
   }
 }

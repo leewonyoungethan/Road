@@ -5,6 +5,7 @@ import { MYTHS, MYTH, RARITY } from './myths.js';
 import { COMETS, CHARTS, ITEM, PACKS, PACK, TOOLS, TOOL } from './items.js';
 import { BOSSES, FINALS, BOSS } from './bosses.js';
 import { nameFor } from './naming.js';
+import { SPIRITS } from './spirits.js';
 
 export const VERSION = 1;
 export const BASE = { thread: 1400, sky: 12, casts: 4, drifts: 3, myths: 5, items: 2, wares: 3, interest: 5, weave: 2 };
@@ -22,7 +23,7 @@ export class Run {
       act: 1, night: 0, phase: 'select', dust: 4, myths: [], items: [], tools: [], levels: PATTERNS.map(() => 1), patCount: PATTERNS.map(() => 0),
       stars: [], nextId: 1, pile: [], gone: [], sky: [], hidden: [], casts: 0, drifts: 0, turned: 0, castNo: 0, nightPats: [], score: 0, target: 0,
       curses: [], curseColor: -1, muted: 0, obstacle: null, old: [], atlas: [], market: null, omens: [], bonusThread: 0, freeWares: false, endless: false,
-      stats: { casts: 0, best: 0, bestName: null, weaves: 0, enclosed: 0, dust: 0, destroyed: 0, nights: 0, skips: 0 }, bossBag: [], actBoss: [],
+      stats: { casts: 0, best: 0, bestName: null, weaves: 0, enclosed: 0, dust: 0, destroyed: 0, nights: 0, skips: 0 }, bossBag: [], actBoss: [], spirits: [], wishes: 0,
     };
     const run = new Run(S);
     const R = run.rng('misc');
@@ -56,8 +57,10 @@ export class Run {
     if (j < 0) return null;
     return { def: MYTH[S.myths[j].id], m: S.myths[j], own, copy: j !== i };
   }
+  // Spirits awake tonight, one entry per trigger.
+  get awake() { const a = (this.S.phase === 'night' && this.S.spirits) || []; return this.has('piper') ? a.flatMap(p => [p, p]) : a; }
   get threadMax() {
-    const S = this.S; let t = BASE.thread + this.sum('thread') + S.bonusThread;
+    const S = this.S; let t = BASE.thread + this.sum('thread') + S.bonusThread; for (const p of this.awake) t += SPIRITS[p].thread || 0;
     if (S.deck === 'hermit') t -= 150; if (S.depth >= 3) t -= 100;
     if (this.curse('shears')) t *= 2 / 3;
     return Math.round(t);
@@ -106,7 +109,7 @@ export class Run {
   }
   startNight() {
     const S = this.S, R = this.rng('sky');
-    S.phase = 'night'; S.score = 0; S.castNo = 0; S.turned = 0; S.nightPats = []; S.old = []; S.hidden = []; S.muted = 0; S.obstacle = null;
+    S.phase = 'night'; S.spirits = this.has('ark') ? (S.spirits || []).slice(-1) : []; S.wishes = 2; S.score = 0; S.castNo = 0; S.turned = 0; S.nightPats = []; S.old = []; S.hidden = []; S.muted = 0; S.obstacle = null;
     S.curses = S.night === 2 ? S.actBoss.slice() : [];
     S.target = this.nightInfo(S.night).target;
     S.curseColor = this.curse('blight') ? this._commonColor(R) : -1;
@@ -203,6 +206,8 @@ export class Run {
     if (n >= 4) { let up = true, dn = true; for (let i = 1; i < n; i++) { if (path[i].v <= path[i - 1].v) up = false; if (path[i].v >= path[i - 1].v) dn = false; } if (up || dn) harm.ascent = true; }
     for (const k in harm) push('harm', { id: k }, { l: HARMONIES[k].l, r: HARMONIES[k].r });
     if (weaveX.length) push('weave', { pts: weaveX }, { r: this.weavePower * weaveX.length });
+    let dust = 0;
+    for (const p of this.awake) { const q = SPIRITS[p], d = { l: (q.l || 0) + (q.each || 0) * n, r: (q.r || 0) + (q.weave || 0) * weaveX.length, x: q.x || 0 }; if (q.dust) dust += q.dust; if (d.l || d.r || d.x || q.dust) push('spirit', { spirit: p, dust: q.dust || 0 }, d); }
     // myths (mirrors resolved). Preview works on copies so growth never leaks.
     const live = []; const shadow = new Map();
     for (let i = 0; i < S.myths.length; i++) {
@@ -210,7 +215,7 @@ export class Run {
       let m = a.m; if (preview) { if (!shadow.has(m.uid)) shadow.set(m.uid, { ...m }); m = shadow.get(m.uid); }
       live.push({ def: a.def, m, own: a.own, copy: a.copy });
     }
-    let dust = 0, cur = null, curStar = null;
+    let cur = null, curStar = null;
     const used = this.pathLength(ids, closed) / Math.max(1, this.threadMax);
     const c = {
       S, path, n, pid, closed, cross: selfX.length, weave: weaveX.length, enc, harm, used, is, castNo: S.castNo, first: S.castNo === 0, last: S.casts === 1,
@@ -254,7 +259,8 @@ export class Run {
     closed = closed && ids.length > 2;
     if (this.curse('unweaver') && S.castNo > 0) { out.unraveled = Math.floor(S.score / 4); S.score -= out.unraveled; }
     const r = this.evaluate(ids, closed, false); out.r = r;
-    const before = S.score; S.score += r.total; out.before = before;
+    const before = S.score; S.score += r.total; (S.spirits ||= []).push(r.pid); out.spirit = r.pid;
+    if (SPIRITS[r.pid].turn && !this.curse('frost')) S.drifts += SPIRITS[r.pid].turn; out.before = before;
     this.gain(r.dust); if (this.curse('toll')) { out.toll = Math.min(S.dust, r.n); S.dust -= out.toll; }
     S.stats.casts++; S.stats.weaves += r.weaveX.length; S.stats.enclosed += r.enc.length; S.patCount[r.pid]++;
     const h = hash(ids.join() + S.seed + S.stats.casts);
@@ -282,6 +288,12 @@ export class Run {
     else { out.added = this.refill(); this._mute(); if (!S.sky.length) { out.outcome = 'lose'; S.phase = 'over'; } }
     return out;
   }
+  // A shooting star caught by hand: a small gift, at most two a night.
+  catchWish() {
+    const S = this.S; if (S.phase !== 'night' || !(S.wishes > 0)) return null; S.wishes--; const R = this.rng('misc'), k = this.curse('frost') ? R.int(8) : R.int(10);
+    for (const m of S.myths) MYTH[m.id].wish?.(m);
+    if (k > 7) { S.drifts++; return { turn: 1 }; } const n = k > 5 ? 3 : 1; this.gain(n); return { dust: n };
+  }
   // Turn the sky: kept stars stay, the rest are swept away.
   turn(keep) {
     const S = this.S; if (S.phase !== 'night' || S.drifts < 1) return null;
@@ -306,6 +318,7 @@ export class Run {
     const S = this.S, lines = []; S.phase = 'reward'; S.stats.nights++; S.muted = 0;
     lines.push({ id: 'base', n: this.baseReward(S.night) });
     if (S.casts) lines.push({ id: 'casts', n: S.casts, k: S.casts });
+    const over = S.score / S.target; if (over >= 2) lines.push({ id: 'over', n: over >= 4 ? 4 : 2, k: Math.floor(over) });
     const api = { dust: (n, m) => lines.push({ id: 'myth', uid: m.uid, myth: m.id, n }), enchantRandom: () => { const R = this.rng('misc'), a = S.stars.filter(s => !s.t); if (a.length) { const s = R.pick(a); s.t = R.pick(TYPE_IDS); lines.push({ id: 'enchant', star: { ...s }, n: 0 }); } } };
     for (let i = 0; i < S.myths.length; i++) { const a = this.mythAt(i); if (a?.def.night) a.def.night(S, a.own, api); }
     const int = Math.min(this.interestCap, Math.floor(Math.max(0, S.dust) / 5)); if (int) lines.push({ id: 'interest', n: int });

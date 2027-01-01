@@ -124,6 +124,14 @@ export const MYTHS = [
     art: '4,84 22,62 44,58 56,40 78,34 96,10 92,34 76,54 58,60 48,78 24,80 z|o 20,40,3|o 36,24,2|o 70,80,3|o 88,66,2|o 56,14,3' },
   { id: 'sunbird', r: 3, cost: 14, hue: 16, name: ['세 발 해까마귀', 'Three-legged Sun Crow'], desc: ['매 밤 처음 <k>3번</k>의 그리기는 <x>공명 ×2</x>. 식(蝕)에는 <x>×3</x>', '<x>×2 Resonance</x> on your first <k>3 casts</k> each night. <x>×3</x> during an Eclipse'], score: c => c.castNo < 3 && c.x(c.S.night === 2 ? 3 : 2),
     art: 'o 50,48,40|30,34 42,26 52,34 72,50 82,64 58,60 44,56 z|46,58 42,76|52,60 52,78|58,60 62,76|20,34 30,34' },
+  { id: 'piper', r: 2, cost: 9, hue: 130, name: ['정령 부르는 피리', 'The Spirit Piper'], desc: ['깨어난 <k>정령</k>이 두 번씩 돕는다', 'Awake <k>spirits</k> help <k>twice</k>'], flag: 'piper',
+    art: 'o 34,26,11|26,38 44,38 52,70 20,70 z|44,46 62,40|40,52 62,46|56,34 88,24 90,32 58,48 p|24,70 20,92|46,70 50,92|o 78,58,4|o 88,70,3|o 70,76,3' },
+  { id: 'ark', r: 1, cost: 6, hue: 190, name: ['정령의 나룻배', 'Ferry of Spirits'], desc: ['지난밤 마지막에 깨운 <k>정령</k>과 함께 밤을 시작한다', 'Start each night with the last <k>spirit</k> you woke'], flag: 'ark',
+    art: '8,58 24,80 72,80 92,54 72,64 28,66 z|50,64 50,14|50,16 76,48 50,52 p|50,22 30,46 50,50 p|6,90 24,86 42,92 60,86 78,92 94,88' },
+  { id: 'catcher', r: 1, cost: 6, hue: 48, name: ['별똥별 사냥꾼', 'Shooting-star Hunter'], desc: ['<k>별똥별</k>을 잡을 때마다 <x>×0.15</x>씩 자란다', 'Gains <x>×0.15</x> for every <k>shooting star</k> you catch'], init: 1, wish: m => { m.n += 0.15; }, score: (c, m) => m.n > 1 && c.x(m.n), show: m => [`공명 ×${f1(m.n)}`, `×${f1(m.n)} Resonance`],
+    art: 'o 72,28,18|60,42 18,90|72,10 72,46|54,28 90,28|o 30,24,4|10,10 26,21|o 44,50,3|32,38 41,48' },
+  { id: 'dawnbird', r: 2, cost: 8, hue: 28, name: ['아침을 여는 새', 'The Dawnbringer'], desc: ['목표의 <k>2배</k> 이상으로 밤을 이기면 <x>×0.3</x>씩 자란다', 'Gains <x>×0.3</x> when you win a night with <k>twice</k> the target'], init: 1, night: (S, m) => { if (S.score >= S.target * 2) m.n += 0.3; }, score: (c, m) => m.n > 1 && c.x(m.n), show: m => [`공명 ×${f1(m.n)}`, `×${f1(m.n)} Resonance`],
+    art: '20,76 50,46 80,76 z|50,46 50,20|50,20 24,32 8,18 30,48 50,46 p|50,20 76,32 92,18 70,48 50,46 p|4,80 96,80|16,90 84,90' },
 ];
 export const MYTH = Object.fromEntries(MYTHS.map(m => [m.id, m]));
 export const RARITY = [

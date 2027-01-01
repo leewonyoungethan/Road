@@ -1,16 +1,16 @@
 // Raw WebGL2 renderer: baked nebula → HDR scene (sky + instanced sprites) → bloom → lake/landscape composite.
-export const K = { GLOW: 0, LINE: 1, STAR: 2, RING: 3, MOON: 4, HOLE: 5, CLOUD: 6, STREAK: 7, ARCLINE: 8 };
+export const K = { GLOW: 0, LINE: 1, STAR: 2, RING: 3, MOON: 4, HOLE: 5, CLOUD: 6, STREAK: 7, ARCLINE: 8, ECLIPSE: 9 };
 const STRIDE = 14, MAX = 6000;
 
 export const PALETTES = [
-  { top: '#050818', mid: '#101a3e', low: '#2c3b6b', nebA: '#3157a8', nebB: '#7a4fb0', ridge: '#070a18', kind: 0, aurora: 0, mote: '#8fb7ff' },
-  { top: '#03110f', mid: '#0b2a2c', low: '#2a5a4c', nebA: '#1f7a6a', nebB: '#8aa04a', ridge: '#03100d', kind: 1, aurora: 0, mote: '#c9ff8a' },
-  { top: '#060a14', mid: '#0f2038', low: '#28486a', nebA: '#2b62a0', nebB: '#3aa08a', ridge: '#04080d', kind: 2, aurora: 0.12, mote: '#a5d8ff' },
-  { top: '#0a0616', mid: '#231540', low: '#5a3466', nebA: '#6b3da8', nebB: '#d0587a', ridge: '#08050f', kind: 3, aurora: 0, mote: '#ffb0d0' },
-  { top: '#0b0a1c', mid: '#2a2348', low: '#8a5a62', nebA: '#8a5a9a', nebB: '#e08a5a', ridge: '#120c18', kind: 4, aurora: 0, mote: '#ffe0b0' },
-  { top: '#020a16', mid: '#08263e', low: '#3a7a92', nebA: '#1f6aa8', nebB: '#2fc0a0', ridge: '#0a1a28', kind: 5, aurora: 0.85, mote: '#d8f6ff' },
-  { top: '#0c0406', mid: '#2c0e14', low: '#7a2c1e', nebA: '#a02a2a', nebB: '#e07a2a', ridge: '#0a0304', kind: 6, aurora: 0, mote: '#ff9a5a' },
-  { top: '#020106', mid: '#0c0620', low: '#2e1a5a', nebA: '#3a1f9a', nebB: '#c04ad0', ridge: '#020106', kind: 7, aurora: 0.25, mote: '#d0a0ff' },
+  { top: '#050818', mid: '#16296a', low: '#3f5aa8', nebA: '#3157a8', nebB: '#7a4fb0', ridge: '#070a18', kind: 0, aurora: 0, mote: '#8fb7ff' },
+  { top: '#03110f', mid: '#0c3f42', low: '#37856a', nebA: '#1f7a6a', nebB: '#8aa04a', ridge: '#03100d', kind: 1, aurora: 0, mote: '#c9ff8a' },
+  { top: '#060a14', mid: '#123258', low: '#3a6ea0', nebA: '#2b62a0', nebB: '#3aa08a', ridge: '#04080d', kind: 2, aurora: 0.12, mote: '#a5d8ff' },
+  { top: '#0a0616', mid: '#3a1d6c', low: '#8a4a96', nebA: '#6b3da8', nebB: '#d0587a', ridge: '#08050f', kind: 3, aurora: 0, mote: '#ffb0d0' },
+  { top: '#0b0a1c', mid: '#3f3070', low: '#c07a78', nebA: '#8a5a9a', nebB: '#e08a5a', ridge: '#120c18', kind: 4, aurora: 0, mote: '#ffe0b0' },
+  { top: '#020a16', mid: '#0a3a60', low: '#4aa0bc', nebA: '#1f6aa8', nebB: '#2fc0a0', ridge: '#0a1a28', kind: 5, aurora: 0.85, mote: '#d8f6ff' },
+  { top: '#0c0406', mid: '#4a141c', low: '#b0442a', nebA: '#a02a2a', nebB: '#e07a2a', ridge: '#0a0304', kind: 6, aurora: 0, mote: '#ff9a5a' },
+  { top: '#020106', mid: '#1a0c48', low: '#4c2a98', nebA: '#3a1f9a', nebB: '#c04ad0', ridge: '#020106', kind: 7, aurora: 0.25, mote: '#d0a0ff' },
 ];
 const rgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255);
 
@@ -31,7 +31,7 @@ void main(){ vec2 p=v*vec2(3.2,1.9)+seed*7.3;
  o=vec4(smoothstep(.3,.95,a),smoothstep(.35,.95,b),band*(1.-.75*lane*exp(-d*d*160.)),r.x); }`;
 const FS_SKY = `#version 300 es
 precision highp float; in vec2 v; out vec4 o;
-uniform sampler2D neb; uniform vec2 res; uniform vec3 top,mid,low,nA,nB; uniform float t,lit,rot,aur,zoom,hurt; uniform vec4 hole; uniform vec2 par; ${NOISE}
+uniform sampler2D neb; uniform vec2 res; uniform vec3 top,mid,low,nA,nB; uniform float t,lit,rot,aur,zoom,hurt,dawn; uniform vec4 hole; uniform vec2 par; ${NOISE}
 float stars(vec2 p,float dens,float sz){ vec2 i=floor(p),f=fract(p)-.5; float h=h21(i); if(h>dens) return 0.; vec2 off=(vec2(h21(i+7.1),h21(i+3.7))-.5)*.7; float d=length(f-off);
  float tw=.6+.4*sin(t*(1.+3.*h21(i+1.3))+h*900.); return tw*smoothstep(sz,0.,d)*(.3+.7*h21(i+9.)); }
 void main(){ float asp=res.x/res.y; vec2 p=(v-.5)*vec2(asp,1.); float lens=0.,ring=0.,shade=1.;
@@ -46,8 +46,9 @@ void main(){ float asp=res.x/res.y; vec2 p=(v-.5)*vec2(asp,1.); float lens=0.,ri
  float s=stars(q*34.,.30,.10)*.7+stars(q*62.+9.,.34,.13)*.42+stars(q*120.+3.,.3+.4*n.b,.2)*.24; c+=vec3(.85,.92,1.)*s*(.35+1.1*lit+.5*n.b);
  if(aur>0.){ float x=uv.x*3.+fbm(vec2(uv.x*2.5,t*.05))*1.6; float cur=pow(vn(vec2(x*2.2,t*.11)),2.)*(.55+.45*vn(vec2(x*26.,t*.5))); float base=.42+.16*sin(x*1.3+t*.07); float h=smoothstep(base-.03,base+.02,y)*exp(-(y-base)*4.2);
    c+=mix(vec3(.12,.95,.55),vec3(.45,.25,.95),smoothstep(base,base+.34,y))*cur*h*aur*(.5+.9*lit)*1.25; }
+ if(dawn>0.){ vec2 d=p-vec2(.2*asp,-.29+.05*dawn); float l=length(d); float ray=vn(vec2(atan(d.y,d.x)*7.,t*.12)); c+=dawn*(vec3(1.,.82,.5)*(smoothstep(.085,.07,l)*1.5+exp(-l*6.)*.8)+vec3(1.,.55,.28)*exp(-l*2.4)*ray*.4); }
  c*=shade; c+=vec3(1.,.58,.25)*ring*1.3; c=mix(c,vec3(dot(c,vec3(.33)))*vec3(1.1,.5,.45),hurt*.6);
- float cl=dot(c,vec3(.3,.5,.2)); c*=1./(1.+max(0.,cl-.28)*1.5); o=vec4(c*(.66+.26*lit),1.); }`;
+ float cl=dot(c,vec3(.3,.5,.2)); c*=1./(1.+max(0.,cl-mix(.34,.4,dawn))*1.35); o=vec4(c*(.84+.24*lit),1.); }`;
 const VS_SPR = `#version 300 es
 layout(location=0) in vec4 a; layout(location=1) in vec2 b; layout(location=2) in vec4 c; layout(location=3) in vec4 d;
 uniform vec4 view; out vec2 q; flat out vec2 hs; flat out float kind,prm; flat out vec4 ca; flat out vec3 cb;
@@ -80,6 +81,7 @@ void main(){ int k=int(kind+.5); float l=length(q); vec3 c=vec3(0); float a=0.;
  else if(k==4){ float e=smoothstep(1.,.985,l*1.18); vec2 p=q*1.18; float z=sqrt(max(0.,1.-dot(p,p))); float n=fbm(p*3.+prm)+.5*fbm(p*9.); float cr=smoothstep(.62,.5,fbm(p*5.+4.)); float li=pow(max(0.,dot(vec3(p,z),normalize(vec3(-.45,.5,.75)))),.8); c=ca.rgb*(.35+.55*n-.18*cr)*li*1.1*e; a=e; float gl=exp(-max(0.,l*1.18-1.)*16.)*(1.-e); c+=ca.rgb*gl*.35*smoothstep(1.,.9,l); c*=ca.a; a*=ca.a; }
  else if(k==6){ float n=fbm(q*1.7+vec2(t*.05,0.)+prm*13.); float m=smoothstep(.95,.1,l+(n-.5)*.9); c=ca.rgb*(.22+.95*n*n)*m*ca.a; a=m*.95*ca.a; }
  else if(k==7){ float u=q.x*.5+.5; float d=abs(q.y); c=ca.rgb*pow(u,2.2)*exp(-d*d*9./(.06+u))*ca.a+vec3(1.)*exp(-dot((q-vec2(.9,0.))*vec2(hs.x/hs.y,1.),(q-vec2(.9,0.))*vec2(hs.x/hs.y,1.))*9.)*ca.a; }
+ else if(k==9){ float R=l/.5, an=atan(q.y,q.x); float fl=.55+.9*vn(vec2(an*3.2,t*.5))*vn(vec2(an*9.,t*.9+4.)); float co=exp(-max(0.,R-1.)*(4.6-fl*2.4))*smoothstep(2.,1.5,R); float ds=smoothstep(1.02,.985,R); vec2 u=q*9.; vec2 w=vec2(vn(u*.8+3.),vn(u*.8+9.))*2.2; float cr=min(abs(vn(u+w)-.5),abs(vn(u*1.7+w+5.)-.5)*1.4); float on=smoothstep(0.,.25,cb.x*1.5-R*.55-vn(u*.6)*.45); float ln=smoothstep(.075,.0,cr)*on; c=(ca.rgb*co*1.5+vec3(1.,.95,.85)*exp(-pow((R-1.01)*26.,2.))*1.1)*(1.-ds)+ds*(vec3(.02,.015,.04)+ca.rgb*.1*pow(R,6.)+(ca.rgb*.6+vec3(.7,.55,.3))*ln*(1.3+.5*sin(t*6.+R*9.))+ca.rgb*on*cb.x*.18); c*=1.+cb.y*1.5; a=ds*.97*ca.a; c*=ca.a; }
  else if(k==8){ float d=abs(q.y); c=ca.rgb*exp(-d*d*6.)*smoothstep(1.,.7,abs(q.x))*ca.a; }
  o=vec4(c,a); }`;
 const FS_DOWN = `#version 300 es
@@ -135,6 +137,9 @@ function boatCanvas() {
   return c;
 }
 
+// Sunrise: what the sky turns into when a night is won.
+const DAWN = { top: rgb('#1f3f9c'), mid: rgb('#a8447a'), low: rgb('#f0803c'), nebA: rgb('#b04a6a'), nebB: rgb('#d0804a'), ridge: rgb('#2a1a44') };
+
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -143,7 +148,7 @@ export class Renderer {
     this.hdr = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float');
     gl.getExtension('OES_texture_float_linear');
     this.quality = 1; this.data = new Float32Array(MAX * STRIDE); this.n = 0; this.t = 0;
-    this.u = { lit: 0.2, rot: 0, hurt: 0, flash: 0, sat: 1, lake: 1, lamp: 1, calm: 1, grain: 1, hole: null, wave: null, par: [0, 0], boatX: 560, aurora: 0 };
+    this.u = { lit: 0.2, rot: 0, hurt: 0, flash: 0, sat: 1, lake: 1, lamp: 1, calm: 1, grain: 1, hole: null, wave: null, par: [0, 0], boatX: 560, aurora: 0, dawn: 0, dawnT: 0 };
     this._init(); this.setPalette(0, true);
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; });
     canvas.addEventListener('webglcontextrestored', () => { this._init(); this.lost = false; this.W = 0; this.resize(); this._bake(); });
@@ -193,11 +198,11 @@ export class Renderer {
   render(dt) {
     if (this.lost) { this.n = 0; return; }
     const gl = this.gl, u = this.u, { W, H } = this; this.t += dt; const t = this.t % 3600; const k = 1 - Math.exp(-dt * 1.6);
-    for (const key in this.pal) for (let i = 0; i < 3; i++) this.pal[key][i] += (this.target[key][i] - this.pal[key][i]) * k; u.aurora += (this.aurT - u.aurora) * k; const p = this.pal;
+    for (const key in this.pal) for (let i = 0; i < 3; i++) this.pal[key][i] += (this.target[key][i] - this.pal[key][i]) * k; u.aurora += (this.aurT - u.aurora) * k; u.dawn += (u.dawnT - u.dawn) * (1 - Math.exp(-dt * 1.4)); if (u.dawn < 0.003) u.dawn = 0; const dw = u.dawn, p = {}; for (const key in this.pal) p[key] = this.pal[key].map((v, i) => v + (DAWN[key][i] - v) * dw * 0.92);
     gl.disable(gl.BLEND); gl.activeTexture(gl.TEXTURE0);
     const S = this.P.sky; gl.useProgram(S.p); gl.bindTexture(gl.TEXTURE_2D, this.neb.tex); gl.uniform1i(S.U.neb, 0); gl.uniform2f(S.U.res, W, H);
     gl.uniform3fv(S.U.top, p.top); gl.uniform3fv(S.U.mid, p.mid); gl.uniform3fv(S.U.low, p.low); gl.uniform3fv(S.U.nA, p.nebA); gl.uniform3fv(S.U.nB, p.nebB);
-    gl.uniform1f(S.U.t, t); gl.uniform1f(S.U.lit, u.lit); gl.uniform1f(S.U.rot, u.rot); gl.uniform1f(S.U.aur, u.aurora); gl.uniform1f(S.U.hurt, u.hurt); gl.uniform2fv(S.U.par, u.par);
+    gl.uniform1f(S.U.t, t); gl.uniform1f(S.U.lit, u.lit); gl.uniform1f(S.U.rot, u.rot); gl.uniform1f(S.U.aur, u.aurora * (1 - dw)); gl.uniform1f(S.U.dawn, dw); gl.uniform1f(S.U.hurt, u.hurt); gl.uniform2fv(S.U.par, u.par);
     const h = u.hole; if (h) gl.uniform4f(S.U.hole, (this.nx(h.x) - 0.5) * W / H, this.ny(h.y) - 0.5, h.r * this.s / H, h.a); else gl.uniform4f(S.U.hole, 0, 0, 0, 0);
     this._full(this.scene);
     if (this.n) {
