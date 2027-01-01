@@ -119,9 +119,9 @@ function decorGeos() {
   g[1] = merge([part(G.cyl(0.09, 0.18, 1.2, 6), 0x6a4b44, { p: [0, 0.5, 0] }), ...[0, 1, 2, 3].map(i => part(smoothBall(1, 1, 0.16, i + 40), 0x8a90a8, { p: [0, 1.25 + i * 0.78, 0], s: [1.05 - i * 0.22, 0.75 - i * 0.08, 1.05 - i * 0.22], top: 0xffffff }))]);
   g[2] = merge([part(G.cyl(0.012, 0.016, 0.34, 4), 0x3f8a4a, { p: [0, 0.17, 0] }), ...[0, 1, 2, 3, 4].map(i => part(G.sph(0.062, 5, 4), 0xffffff, { p: [Math.cos(i * 1.257) * 0.08, 0.35, Math.sin(i * 1.257) * 0.08], s: [1.25, 0.5, 1.25], glow: 0.25 })), part(G.sph(0.045, 6, 4), 0xffd24a, { p: [0, 0.37, 0], glow: 0.15 })]);
   g[3] = merge([part(rockGeo(0.55, 3), 0x8d7a78, { p: [0, 0.18, 0], s: [1.1, 0.8, 0.9], top: 0xd3bfae }), part(rockGeo(0.3, 8), 0x8d7a78, { p: [0.6, 0.08, 0.2], top: 0xcdb7a6 })]);
-  const mush = (h, r, x, z, tl) => [part(G.cyl(r * 0.16, r * 0.24, h, 7), 0xd8fff2, { p: [x, h / 2, z], r: [0, 0, tl], glow: 0.18 }), part(new THREE.SphereGeometry(r, 14, 7, 0, 6.283, 0, 1.6), 0xd9fff5, { p: [x - tl * h * 0.5, h * 0.96, z], s: [1, 0.72, 1], top: 0xffffff, glow: 0.75 }), part(G.cyl(r * 0.96, r * 0.3, r * 0.14, 14), 0xffffff, { p: [x - tl * h * 0.5, h * 0.93, z], glow: 1.3 })];
+  const mush = (h, r, x, z, tl) => [part(G.cyl(r * 0.16, r * 0.24, h, 7), 0xd8fff2, { p: [x, h / 2, z], r: [0, 0, tl], glow: 0.18 }), part(new THREE.SphereGeometry(r, 14, 7, 0, 6.283, 0, 1.6), 0xd9fff5, { p: [x - tl * h * 0.5, h * 0.96, z], s: [1, 0.72, 1], top: 0xffffff, glow: 0.38 }), part(G.cyl(r * 0.96, r * 0.3, r * 0.14, 14), 0xffffff, { p: [x - tl * h * 0.5, h * 0.93, z], glow: 0.7 })];
   g[4] = merge([...mush(1.05, 0.5, 0, 0, 0.08), ...mush(0.55, 0.28, 0.45, 0.2, -0.2), ...mush(0.38, 0.2, -0.36, 0.28, 0.25)]);
-  g[5] = merge([[0, 0, 1, 0.16, 0, 0], [0.18, 0.05, 0.68, 0.12, 0.25, -0.5], [-0.2, 0.02, 0.75, 0.12, -0.2, 0.5], [0.02, 0.2, 0.55, 0.1, 0.55, 0.05], [0, -0.2, 0.5, 0.1, -0.6, 0]].map(([x, z, h, r, a, b]) => part(crystalGeo(r, h), 0x7a6a98, { p: [x, -0.05, z], r: [a, 0, b], top: 0xffffff, glow: 0.42 })));
+  g[5] = merge([[0, 0, 1, 0.16, 0, 0], [0.18, 0.05, 0.68, 0.12, 0.25, -0.5], [-0.2, 0.02, 0.75, 0.12, -0.2, 0.5], [0.02, 0.2, 0.55, 0.1, 0.55, 0.05], [0, -0.2, 0.5, 0.1, -0.6, 0]].map(([x, z, h, r, a, b]) => part(crystalGeo(r, h), 0x7a6a98, { p: [x, -0.05, z], r: [a, 0, b], top: 0xffffff, glow: 0.26 })));
   g[6] = merge([0, 1, 2, 3].map(i => part(G.cyl(0.055, 0.012, 1.1 + i * 0.25, 5), 0x8a5a3c, { p: [Math.cos(i * 2) * 0.22, 0.5, Math.sin(i * 2) * 0.22], r: [0.25 * Math.sin(i * 3), 0, 0.25 * Math.cos(i * 2)], top: 0xe0a86c })).map(x => x.scale(1, 1, 1)));
   g[7] = merge([part(G.cyl(0.2, 0.62, 0.55, 9), 0x3a2a30, { p: [0, 0.2, 0], top: 0x6a4038 }), part(G.cyl(0.17, 0.17, 0.05, 9), 0xff8a2a, { p: [0, 0.47, 0], glow: 5 })]);
   g[8] = merge([0, 1, 2].map(i => [part(G.cyl(0.012, 0.012, 1.2 + i * 0.4, 4), 0x3f9a8a, { p: [Math.cos(i * 2.1) * 0.16, 0.6 + i * 0.2, Math.sin(i * 2.1) * 0.16] }), ...[0.35, 0.7, 1].map(t => part(G.sph(0.055 + t * 0.03, 6, 5), 0xffffff, { p: [Math.cos(i * 2.1) * 0.16, (1.2 + i * 0.4) * t, Math.sin(i * 2.1) * 0.16], glow: 1.6 }))]).flat());
@@ -232,10 +232,10 @@ export class Ores {
     this.geos = oreGeos(); this.mat = oreMaterial();
     this.xmat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, depthFunc: THREE.GreaterDepth, blending: THREE.AdditiveBlending, uniforms: { uWaveR: U.uWaveR, uWaveA: U.uWaveA, uEye: U.uEye, uScan: U.uScan, uFever: U.uFever },
-      vertexShader: `uniform float uWaveR,uWaveA,uScan,uFever; uniform vec3 uEye; varying vec3 vC; varying vec3 vN2,vV;
+      vertexShader: `uniform float uWaveR,uWaveA,uScan,uFever; uniform vec3 uEye; attribute vec3 color; varying vec3 vC; varying vec3 vN2,vV;
         void main(){vec4 w=instanceMatrix*vec4(position,1.); vec3 ip=instanceMatrix[3].xyz; float t=(uWaveR-length(ip))/42.; float a=step(0.,t)*exp(-t*2.3)*uWaveA; float dd=distance(ip,uEye); float sc=max(uScan,uFever*26.); a=max(a,uFever*.55)*smoothstep(sc,sc*.7,dd);
           #ifdef USE_INSTANCING_COLOR
-          vC=instanceColor*a; 
+          vC=instanceColor*a*mix(vec3(1.),color*1.25+.08,step(2.99,instanceColor.r+instanceColor.g+instanceColor.b)); 
           #else
           vC=vec3(a);
           #endif

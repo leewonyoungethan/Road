@@ -16,19 +16,32 @@ if (which === 'art') {
   await shot('header_capsule_920x430', 920, 430, 0, { x: .12, zoom: 1.0, lx: 31, fs: .125, sub: '두근별' }); await shot('small_capsule_462x174', 462, 174, 0, { x: .16, zoom: 1.0, lx: 36, fs: .145 }); await shot('main_capsule_1232x706', 1232, 706, 0, { x: .1, zoom: .98, lx: 30, fs: .12, sub: '두근별' }); await shot('library_header_920x430', 920, 430, 0, { x: .12, lx: 31, fs: .125, sub: '두근별' });
   await shot('vertical_capsule_748x896', 748, 896, 0, { zoom: 1.25, ly: 15, fs: .2, sub: '두근별' }); await shot('library_capsule_600x900', 600, 900, 0, { zoom: 1.2, ly: 15, fs: .2, sub: '두근별' }); await shot('library_hero_3840x1240', 3840, 1240, 0, { x: .18, zoom: 1.0, logo: '', fs: .1 }); await shot('icon_512', 512, 512, 0, { zoom: 1.75, logo: '', fs: .1 });
   await ev(() => { document.getElementById('view').style.display = 'none'; for (const e of [document.documentElement, document.body]) e.style.background = 'transparent'; }); await page.setViewportSize({ width: 1280, height: 720 }); await ev(() => { const d = document.getElementById('lg'); d.style.cssText = 'left:50%;top:50%;transform:translate(-50%,-50%);font-size:230px'; d.children[0].textContent = 'DEEPBEAT'; d.children[1].textContent = '두근별'; }); await page.screenshot({ path: root + 'art/library_logo_1280x720.png', omitBackground: true }); await b.close();
+} else if (which === 'video') { // frames for the trailer, split over processes: video <part> <parts>
+  const { b, page, ev } = await mk(1280, 720); await page.addStyleTag({ content: '#ui{display:none}' }); mkdirSync(tmp + 'vid', { recursive: true }); const F = 24; let n = 0;
+  const clip = async (id, secs, setup, tick) => { const base = id * 1000; if (process.env.ONLY ? !process.env.ONLY.split(',').includes(String(id)) : id % +parts !== +part) return; await ev(setup); for (let i = 0; i < secs * F; i++) { await ev(new Function('a', `const i=a[0],t=a[1],g=DB.game,p=g.pl;(${tick})(i,t,g,p);sim(1/24,1/48);draw();`), [i, i / F]); await page.screenshot({ path: `${tmp}vid/${base + i}.jpg`, type: 'jpeg', quality: 93 }); n++; } console.log('clip', id, 'done'); };
+  await clip(1, 3, () => { sim(3); }, '()=>{}');
+  await clip(2, 2.6, () => { sim(3); DB.game.begin({ seed: 7 }); }, '()=>{}');
+  await clip(3, 3.2, async () => { const g = run(); g.pl.pos.set(-4.5, 90.4, 1.5); g.pl.fwd.set(.62, 0, -.78); g.day = .1; await load(1); }, '(i,t,g,p)=>{g.input.k.KeyW=t>.4;p.fwd.applyAxisAngle(p.up,-.006)}');
+  await clip(4, 3.4, async () => { const g = run({ up: { drill: 7, blast: 4 } }); await cave(1, 6); g.pl.fwd.applyAxisAngle(g.pl.up, 2.2); g.pl.pitch = -.12; }, '(i,t,g,p)=>{g.input.dig=true;g.input.k.KeyW=true;if(g.bs.err<.09&&t>.3)g.input.blast=true}');
+  await clip(5, 3, async () => { run(); await cave(2, 8, 2); }, '(i,t,g,p)=>{p.fwd.applyAxisAngle(p.up,.005);p.pitch-=.0012}');
+  await clip(6, 3.4, async () => { const g = run({ up: { drill: 8, blast: 5 } }); await cave(3, 5); g.pl.fwd.applyAxisAngle(g.pl.up, 2.2); g.combo = 9; }, '(i,t,g,p)=>{g.input.dig=true;g.input.k.KeyW=true;if(g.bs.err<.09)g.input.blast=true}');
+  await clip(7, 3.4, async () => { const g = run({ up: { drill: 8, blast: 5 } }); await cave(4, 5); g.pl.fwd.applyAxisAngle(g.pl.up, 1.9); g.fever = 100; g.startFever(); }, '(i,t,g,p)=>{g.input.dig=true;g.input.k.KeyW=true;if(g.bs.err<.09)g.input.blast=true}');
+  await clip(8, 3, async () => { const g = run({ up: { suit: 6, drill: 8 } }); g.shrines = [1, 1, 1, 1, 1, 1]; g.pl.pos.set(0, 2, 14.5); g.pl.up.set(0, 1, 0); g.pl.fwd.set(0, 0, -1); g.pl.pitch = -.14; await load(3.5); }, '(i,t,g,p)=>{const a=-.5+t*.3;p.pos.set(Math.sin(a)*14,1,Math.cos(a)*14);p.up.set(0,1,0);p.fwd.set(-Math.sin(a),0,-Math.cos(a));p.pitch=-.12;p.vel.set(0,0,0)}');
+  await clip(9, 3, () => { if (!DB.game.titleOn) { DB.game.toTitle(); DB.ui.title(); } sim(3); document.querySelector('#ui').style.display = 'block'; for (const e of document.querySelectorAll('.title nav,.title .best')) e.style.visibility = 'hidden'; }, '()=>{}');
+  await b.close();
 } else if (which.startsWith('shots')) {
   const { b, ev, snap, page } = await mk(1920, 1080), S = (n) => snap(root + 'screenshots/' + n + '.png');
   if (which === 'shots1') {
     await ev(() => { sim(4); }); await S('01_title');
-    await ev(async () => { const g = run(); g.pl.pos.set(-7.5, 90.4, 10.5); g.pl.fwd.set(.55, 0, -.85); g.day = .1; await load(1.5); }); await S('02_surface');
-    await ev(async () => { await cave(1, 8); const g = DB.game, p = g.pl; const at = (k, d, x, y) => { const a = g.actors.add(k, p.pos.clone().addScaledVector(p.fwd, d).addScaledVector(p.right, x).addScaledVector(p.up, y), { loot: [], mode: 0 }); a.fwd.copy(p.fwd).negate(); }; at('mite', 3.5, -1.4, .4); at('mite', 4.2, 1.1, .4); sim(.05); g.trauma = 0; }); await S('03_amber_caves');
+    await ev(async () => { const g = run(); g.pl.pos.set(-4.5, 90.4, 1.5); g.pl.fwd.set(.62, 0, -.78); g.day = .1; await load(1.5); }); await S('02_surface');
+    await ev(async () => { await cave(1, 5); const g = DB.game, p = g.pl; const at = (k, d, x, y) => { const a = g.actors.add(k, p.pos.clone().addScaledVector(p.fwd, d).addScaledVector(p.right, x).addScaledVector(p.up, y), { loot: [], mode: 0 }); a.fwd.copy(p.fwd).negate(); }; at('mite', 3.5, -1.4, .4); at('mite', 4.2, 1.1, .4); sim(.05); g.trauma = 0; }); await S('03_amber_caves');
   } else if (which === 'shots2') {
-    await ev(async () => { run(); await cave(2, 8); }); await S('04_glow_sea');
-    await ev(async () => { await cave(3, 8); const g = DB.game; g.combo = 11; g.pl.fwd.applyAxisAngle(g.pl.up, 2.2); sim(.1); for (let i = 0; i < 2; i++) { beatTo(); g.input.blast = true; sim(.09); if (!i) sim(.45); } }); await S('05_beat_blast');
+    await ev(async () => { run(); await cave(2, 5); }); await S('04_glow_sea');
+    await ev(async () => { await cave(3, 5); const g = DB.game; g.combo = 11; g.pl.fwd.applyAxisAngle(g.pl.up, 2.2); sim(.1); for (let i = 0; i < 2; i++) { beatTo(); g.input.blast = true; sim(.09); if (!i) sim(.45); } }); await S('05_beat_blast');
     await ev(async () => { const g = DB.game; g.actors.clear(); g.fever = 100; g.startFever(); g.input.dig = true; sim(2.2); }); await S('06_fever');
   } else {
-    await ev(async () => { run(); await cave(4, 8); }); await S('07_ember');
-    await ev(async () => { const g = run({ up: { suit: 6, drill: 8 } }); g.shrines = [1, 1, 1, 1, 1, 1]; g.pl.pos.set(0, 2, 14.5); g.pl.up.set(0, 1, 0); g.pl.fwd.set(0, 0, -1); g.pl.pitch = -.1; await load(3.5); g.ui.h.say.hidden = true; }); await S('08_star_heart');
+    await ev(async () => { run(); await cave(4, 5); }); await S('07_ember');
+    await ev(async () => { const g = run({ up: { suit: 6, drill: 8 } }); g.shrines = [1, 1, 1, 1, 1, 1]; g.roomObj.forEach(o => { o.done = true; }); g.pl.pos.set(0, 2, 14.5); g.pl.up.set(0, 1, 0); g.pl.fwd.set(0, 0, -1); g.pl.pitch = -.1; await load(3.5); g.ui.h.say.hidden = true; }); await S('08_star_heart');
     await ev(async () => { const g = DB.game, f = g.finale; for (const t of f.thorns) { t.dead = true; t.m.visible = t.bulb.visible = false; } f.state = 'boss'; f.t = 3; f.bhp = .6; f.boss.visible = true; f.bd.set(.5, .35, .6).normalize(); const o = f.bd.clone().multiplyScalar(10.4), p = g.pl; sim(.02); p.pos.copy(o).multiplyScalar(-.2).add(new DB.THREE.Vector3(-6, 0, 8)); for (let i = 0; i < 60; i++) { const d = f.boss.position.clone().sub(p.eye).normalize(); p.up.set(0, 1, 0); p.pitch = Math.asin(d.y) - .08; p.fwd.set(d.x, 0, d.z).normalize(); p.vel.set(0, 0, 0); sim(1 / 30, 1 / 30); } g.trauma = 0; }); await S('09_thorn_eye');
   } await b.close();
 }
