@@ -1,0 +1,25 @@
+{
+  "name": "beamkeeper",
+  "productName": "BEAMKEEPER",
+  "version": "1.0.0",
+  "description": "A lighthouse roguelite. One beam of light against the deep.",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve",
+    "test": "node tools/test-sim.mjs",
+    "balance": "node tools/balance.mjs",
+    "playtest": "node tools/playtest.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@fontsource/cinzel": "^6.0.1",
+    "@fontsource/gowun-batang": "^6.0.1",
+    "@fontsource/gowun-dodum": "^6.0.1"
+  }
+}
