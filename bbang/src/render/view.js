@@ -206,7 +206,7 @@ void main(){ vec3 v=normalize(vW-cameraPosition); float top=2.1; vec3 a=vW+v*((t
     for (const w of s.weapons) if (w.id === 'underglow' && w.r) { const cc = w.evo ? [1, 0.6, 0.2] : [0.15, 1, 0.75]; d.add(D.SUN, c.x, c.z, w.r, w.r, 0, 0.22 + 0.04 * Math.sin(this.t * 6), cc, 1, 2.6); }
     for (const z of s.zones) {
       const f = Math.min(1, z.t * 2) * Math.min(1, (z.T - z.t) * 6 + 0.2);
-      if (z.k === 'fire') { d.add(D.FIRE, z.x, z.z, z.r * 1.55, z.r * 1.55, 0, f, [1, 0.34, 0.07], 0.7, 1.6); if (Math.random() < dt * 5) this.parts.add(0, z.x + rnd(z.r * 0.6), 0.4, z.z + rnd(z.r * 0.6), 0, 3.5, 0, 0.34, 0.5, EMBER, 2.4); }
+      if (z.k === 'fire') { d.add(D.FIRE, z.x, z.z, z.r * 1.55, z.r * 1.55, 0, f, [1, 0.3, 0.05], 0.4, 0.8); if (Math.random() < dt * 5) this.parts.add(0, z.x + rnd(z.r * 0.6), 0.4, z.z + rnd(z.r * 0.6), 0, 3.5, 0, 0.34, 0.5, EMBER, 2.4); }
       else if (z.k === 'flare') { d.add(D.FIRE, z.x, z.z, z.r * 1.4, z.r * 1.4, 0, f, [1, 0.2, 0.28], 1.3, 3.4); if (Math.random() < dt * 20) this.parts.add(1, z.x, 0.3, z.z, rnd(4), 3 + Math.random() * 5, rnd(4), 0.14, 0.5, [1, 0.35, 0.4], 5, { g: 10 }); }
       else if (z.k === 'sun') { d.add(D.SUN, z.x, z.z, z.r, z.r, 0, f * 1.1, [1, 0.8, 0.4], 1.6, 4); this.pillar(z.x, z.z, z.r * 0.8, f * 0.7); }
       else if (z.k === 'dust') d.add(D.DARK, z.x, z.z, z.r * 1.2, z.r * 1.2, 0, f, [0.1, 0.32, 0.28], 0.8, 0, 0.85, 0.15);
@@ -241,7 +241,7 @@ void main(){ vec3 v=normalize(vW-cameraPosition); float top=2.1; vec3 a=vW+v*((t
       else if (q.k === 'horn') { const r = q.r * e; if (q.h > 3) d.add(D.RING, q.x, q.z, r, r, 0, u, [1, 0.93, 0.8], 3, 2, 0, 0.15); else for (let i = -7; i <= 7; i++) { const a = q.a + i / 7 * q.h * 0.92, h = q.h * 0.085 * r; d.add(D.LINE, q.x + Math.cos(a) * r - Math.cos(a + 1.571) * h, q.z + Math.sin(a) * r - Math.sin(a + 1.571) * h, h * 2.1, 0.55, a + 1.571, 1, [1, 0.93, 0.8], 1.5 * f, 1.5, 0, 0.15); } }
       else if (q.k === 'bolt') { for (let i = 0; i < q.p.length - 1; i++) { let [x0, z0] = q.p[i]; const [x1, z1] = q.p[i + 1], L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(2, Math.ceil(L / 1.4)), X = x0, Z = z0; for (let j = 1; j <= n; j++) { const v = j / n, w = j < n ? Math.sin(q.s + j * 7.3 + i * 3.1 + Math.floor(q.t * 30) * 5) * 0.7 : 0, x = lerp(X, x1, v) - (z1 - Z) / L * w, z = lerp(Z, z1, v) + (x1 - X) / L * w; d.add(D.LINE, x0, z0, Math.hypot(x - x0, z - z0) + 0.1, 0.42, Math.atan2(z - z0, x - x0), 1, [0.45, 0.75, 1], 3.4 * f, 2.6, 0, 0.27); x0 = x; z0 = z; } } }
       else if (q.k === 'mark') { d.add(D.PROG, q.x, q.z, q.r, q.r, 0, u, [1, 0.85, 0.5], 1.2, 1); d.add(D.GLOW, q.x, q.z, q.r * u, q.r * u, 0, 0, HOT, 0.7, 1); }
-      else if (q.k === 'sun') { d.add(D.SUN, q.x, q.z, q.r, q.r, 0, f * 1.5, [1, 0.8, 0.4], 2.4, 5); this.pillar(q.x, q.z, q.r * f, f * 1.7); }
+      else if (q.k === 'sun') { d.add(D.SUN, q.x, q.z, q.r, q.r, 0, f * 0.6, [1, 0.72, 0.32], 2.4, 5); this.pillar(q.x, q.z, q.r * f, f * 0.55); }
     } this.rays = k;
   }
   camera(dt, real) {

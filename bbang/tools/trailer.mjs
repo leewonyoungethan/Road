@@ -35,7 +35,7 @@ const film = async (c, i) => {
 await Promise.all([0, 1, 2, 3].map(async () => { while (next < clips.length) { const i = next++; await film(clips[i], i); } }));
 const secs = at * UNIT + 1, p = await b.newPage(); await p.addScriptTag({ content: ajs }); await p.evaluate(() => { window.CARS_SPD = 24; });
 const wav = await p.evaluate(async ({ events, clips, secs, FPS }) => {
-  const SR = 48000, c = new OfflineAudioContext(2, Math.ceil(secs * SR), SR), a = new A.Audio(c); a.vol.sfx = 0.62; a.vol.music = 0.95; a.setVol(); a.startCar(0); a.play('final', -0.12); a.int = 0; let k = 0;
+  const SR = 48000, c = new OfflineAudioContext(2, Math.ceil(secs * SR), SR), a = new A.Audio(c); a.vol.sfx = 0.62; a.vol.music = 0.95; a.setVol(); a.startCar(0); a.play('final', 0); a.next = 0; a.int = 0; let k = 0;
   for (const q of clips) { const t = q.at / FPS; a.int = q.int; a.mix(t); if (q.kill) a.play('dawn', t + 0.4); a.pump(t + q.n / FPS); k++; }
   const map = new Set(['kill', 'gem', 'hurt', 'ram', 'bump', 'smash', 'tier', 'highbeam', 'boom', 'zap', 'ray', 'ring', 'horn', 'sun', 'camflash', 'bolt2', 'crack', 'slam', 'charge', 'roar', 'boss', 'bossdown', 'truckhorn', 'flash', 'shoot', 'dawn']);
   events.sort((x, y) => x.at - y.at); for (const e of events) { if (e.car) a.carState(e.car, 24, true, e.at); else { const n = map.has(e.t) ? e.t : map.has(e.k) ? e.k : null; if (n) a.sfx(n, e, e.at); } } const end = clips.at(-1).at / FPS; a.carState({ spd: 0, boost: 0, drift: false, slip: 0, hb: 0, hbTier: 0 }, 24, false, end); a.sfx('highbeam', { n: 3 }, end);
@@ -43,4 +43,4 @@ const wav = await p.evaluate(async ({ events, clips, secs, FPS }) => {
   const by = new Uint8Array(u.buffer); let z = ''; for (let i = 0; i < by.length; i += 32768) z += String.fromCharCode(...by.subarray(i, i + 32768)); return { d: btoa(z), pk };
 }, { events, clips, secs, FPS });
 console.log('audio peak', wav.pk.toFixed(2)); fs.writeFileSync(dir + '/a.raw', Buffer.from(wav.d, 'base64')); await b.close();
-execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', FPS, '-i', dir + '/f%05d.jpg', '-f', 's16le', '-ar', '48000', '-ac', '2', '-i', dir + '/a.raw', '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', 'store/trailer.mp4'], { stdio: 'inherit' }); console.log('store/trailer.mp4', (fs.statSync('store/trailer.mp4').size / 1e6).toFixed(1) + ' MB');
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', FPS, '-i', dir + '/f%05d.jpg', '-f', 's16le', '-ar', '48000', '-ac', '2', '-i', dir + '/a.raw', '-c:v', 'libx264', '-vf', 'hqdn3d=3:2:6:6', '-preset', 'medium', '-crf', '24', '-maxrate', '9M', '-bufsize', '18M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', 'store/trailer.mp4'], { stdio: 'inherit' }); console.log('store/trailer.mp4', (fs.statSync('store/trailer.mp4').size / 1e6).toFixed(1) + ' MB');

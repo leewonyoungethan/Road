@@ -37,7 +37,8 @@ vec3 lightAt(vec3 wp,vec3 n){
   if(b>.001){ vec3 to=normalize(vec3(uBeam.x,1.3,uBeam.y)-wp); float nd=max(0.,dot(n,to)); float up=smoothstep(7.,1.5,wp.y);
     L+=uBeamCol*uBeam2.y*b*up*(n.y>.8?.62:(.18+.95*nd))*shadowAt(wp,.05); }
   vec2 lu=(wp.xz-uLMc.xy)/uLMc.z+.5; 
-  L+=texture2D(uLM,lu).rgb*exp(-max(0.,wp.y-.5)*.28)*(.65+.35*n.y);
+  vec3 lm=texture2D(uLM,lu).rgb; lm/=1.+.42*max(lm.r,max(lm.g,lm.b)); // overlapping fires and blasts saturate instead of whiting out the screen
+  L+=lm*exp(-max(0.,wp.y-.5)*.28)*(.65+.35*n.y);
   if(uDawn>0.){ vec3 sd=normalize(vec3(.75,.38,-.55)); float w=smoothstep(0.,14.,uDawn*150.-distance(wp.xz,uCar.xz)); L+=w*(vec3(5.2,2.9,1.4)*max(0.,dot(n,sd))+vec3(1.,.82,.95)); }
   return L;
 }

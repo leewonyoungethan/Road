@@ -14,7 +14,7 @@ export class Post {
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);} float h(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
       void main(){vec2 d=vU-.5;float r2=dot(d,d);float ca=(uCA+uHurt*.012)*r2;vec3 c;c.r=texture2D(t,vU-d*ca*2.).r;c.g=texture2D(t,vU).g;c.b=texture2D(t,vU+d*ca*2.).b;c+=texture2D(b,vU).rgb*uBloom;
         c*=uExp*uBright*mix(1.-r2*1.1,1.-r2*.35,uDawn); c+=vec3(1.,.72,.35)*uHB*r2*.02; c=aces(c*1.05); float l=dot(c,vec3(.3,.6,.1)); c=mix(c,c*uTint*1.12,.55*(1.-l)*(1.-uDawn)); c=mix(vec3(l),c,1.14);
-        float e=smoothstep(.12,.52,r2); c=mix(c,vec3(.75,.03,.06),e*(uHurt*.5+uLow*(.2+.12*sin(uT*5.)))); c+=(h(vU*vec2(917.,613.)+fract(uT)*7.)-.5)*uGrain; 
+        float e=smoothstep(.12,.52,r2); c=mix(c,vec3(.75,.03,.06),e*(uHurt*.24+uLow*(.2+.12*sin(uT*5.)))); c+=(h(vU*vec2(917.,613.)+fract(uT)*7.)-.5)*uGrain; 
         gl_FragColor=vec4(pow(max(c*uFade,0.),vec3(1./2.2)),1.);}`, { t: { value: null }, b: { value: null }, uT: { value: 0 }, uBloom: { value: 0.42 }, uHurt: { value: 0 }, uLow: { value: 0 }, uCA: { value: 0.006 }, uHB: { value: 0 }, uDawn: { value: 0 }, uExp: { value: 1.25 }, uGrain: { value: 0.012 }, uFade: { value: 1 }, uBright: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) } });
     this.fin.toneMapped = false; this.u = this.fin.uniforms;
   }
