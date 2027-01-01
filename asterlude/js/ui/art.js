@@ -73,8 +73,10 @@ export function drawPoster(cv, run, T, upto = Infinity) {
     x.lineCap = x.lineJoin = 'round'; x.beginPath(); q.forEach((p, j) => j ? x.lineTo(...p) : x.moveTo(...p)); if (c.closed) { x.closePath(); x.fillStyle = COLORS[c.pts[0][2]].hex + '16'; x.fill(); }
     x.strokeStyle = COLORS[c.pts[0][2]].hex; x.globalAlpha = 0.25; x.lineWidth = 6; x.stroke(); x.globalAlpha = 0.95; x.lineWidth = 1.7; x.strokeStyle = '#e8f1ff'; x.stroke(); x.globalAlpha = 1;
     c.pts.forEach((p, j) => { const col = COLORS[p[2]].hex, rr = 2.4 + p[3] * 0.28; const gg = x.createRadialGradient(...q[j], 0, ...q[j], rr * 4); gg.addColorStop(0, col); gg.addColorStop(1, col + '00'); x.fillStyle = gg; x.beginPath(); x.arc(...q[j], rr * 4, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(...q[j], rr, 0, 7); x.fill(); });
-    if (n <= 30) { x.font = `500 ${n > 18 ? 15 : 19}px Hahmlet, serif`; x.textAlign = 'center'; x.fillStyle = 'rgba(222,234,255,.86)'; x.fillText(T(c.name), px, py + cell * 0.47); }
   });
+  // names: brightest first, and only where they do not cover another name
+  const fs = n > 18 ? 16 : 19, used = []; x.font = `500 ${fs}px Hahmlet, serif`; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = 'rgba(8,12,34,.85)'; x.fillStyle = 'rgba(228,238,255,.94)';
+  for (const i of order) { if (i >= upto) continue; const s = T(list[i].name), tw = x.measureText(s).width / 2 + 8, [px, y0] = pos[i], py = y0 + cell * 0.47; if (used.some(u => Math.abs(u[0] - px) < u[2] + tw && Math.abs(u[1] - py) < fs * 1.5)) continue; used.push([px, py, tw]); x.strokeText(s, px, py); x.fillText(s, px, py); }
   x.textAlign = 'center'; x.fillStyle = '#f3ead6'; x.font = '600 54px Hahmlet, serif'; x.fillText(run.title || 'ASTERLUDE', cx, 92); x.font = '400 21px Hahmlet, serif'; x.fillStyle = 'rgba(214,228,255,.8)'; x.fillText(run.sub || '', cx, 128);
   x.font = '400 21px Hahmlet, serif'; x.fillText(run.foot || '', cx, h - 92); x.fillStyle = 'rgba(214,228,255,.5)'; x.font = '500 16px "Plex KR", sans-serif'; x.fillText(`ASTERLUDE  ·  ${run.seed}`, cx, h - 56);
   return spots;

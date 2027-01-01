@@ -3,7 +3,7 @@ const mem = {}; const N = typeof window !== 'undefined' && window.asterNative;
 export function read(k) { try { const t = N ? N.read(k) : localStorage.getItem('asterlude.' + k) ?? mem[k]; return t ? JSON.parse(t) : null; } catch { return null; } }
 export function write(k, v) { const t = JSON.stringify(v); mem[k] = t; try { N ? N.write(k, t) : localStorage.setItem('asterlude.' + k, t); } catch { /* private mode: keep the in-memory copy */ } }
 export function remove(k) { delete mem[k]; try { N ? N.remove(k) : localStorage.removeItem('asterlude.' + k); } catch { /* nothing stored */ } }
-const DEF = { ver: 1, settings: { lang: (typeof navigator !== 'undefined' && !/^ko/.test(navigator.language || 'ko')) ? 'en' : 'ko', master: 0.8, music: 0.7, sfx: 0.8, speed: 1, shake: true, motion: true, numbers: true, exact: false, quality: 1, fullscreen: false }, ach: {}, seen: {}, wins: {}, depth: 0, tutorial: false, history: [], daily: {}, totals: { runs: 0, wins: 0, casts: 0, best: 0, bestAct: 0, starburst: 0, closed: 0, enclosed: 0, eclipses: 0, weaves: 0 } };
+const DEF = { ver: 1, settings: { lang: (typeof navigator !== 'undefined' && !/^ko/.test(navigator.language || 'ko')) ? 'en' : 'ko', master: 0.8, music: 0.7, sfx: 0.8, speed: 1, shake: true, motion: true, numbers: true, exact: false, quality: 1, autoq: true, fullscreen: false }, ach: {}, seen: {}, wins: {}, depth: 0, tutorial: false, history: [], daily: {}, totals: { runs: 0, wins: 0, casts: 0, best: 0, bestAct: 0, starburst: 0, closed: 0, enclosed: 0, eclipses: 0, weaves: 0 } };
 export function loadMeta() { const m = read('meta') || {}; const d = JSON.parse(JSON.stringify(DEF)); return { ...d, ...m, settings: { ...d.settings, ...m.settings }, totals: { ...d.totals, ...m.totals } }; }
 export const ACH = [
   { id: 'first', name: ['첫 실마리', 'First Thread'], desc: ['첫 별자리를 그린다', 'Draw your first constellation'] },
@@ -22,7 +22,7 @@ export const ACH = [
   { id: 'enclose5', name: ['울타리', 'The Fold'], desc: ['한 번에 별 5개를 가둔다', 'Enclose 5 stars in one cast'], myth: 'dragon' },
   { id: 'enclose60', name: ['깊은 그물', 'Deep Net'], desc: ['별을 모두 60개 가둔다', 'Enclose 60 stars in total'], myth: 'kraken' },
   { id: 'score10k', name: ['눈부신 밤', 'Dazzling'], desc: ['한 번에 빛 10,000을 모은다', 'Gather 10,000 light in one cast'], myth: 'queen' },
-  { id: 'score100k', name: ['백만 등불', 'A Sky of Lamps'], desc: ['한 번에 빛 100,000을 모은다', 'Gather 100,000 light in one cast'], myth: 'twins' },
+  { id: 'score100k', name: ['십만 등불', 'A Sky of Lamps'], desc: ['한 번에 빛 100,000을 모은다', 'Gather 100,000 light in one cast'], myth: 'twins' },
   { id: 'nine', name: ['긴 이야기', 'A Long Story'], desc: ['한 번에 별 9개를 꿴다', 'Thread 9 stars in one cast'], myth: 'crane' },
   { id: 'eclipse8', name: ['식을 삼킨 자', 'Eclipse-eater'], desc: ['식(蝕)을 모두 8번 넘긴다', 'Survive 8 Eclipses in total'], myth: 'labyrinth' },
   { id: 'closed60', name: ['고리 짓는 손', 'Loop-maker'], desc: ['닫힌 고리를 모두 60번 그린다', 'Draw 60 closed loops in total'], myth: 'weaver' },
