@@ -43,8 +43,8 @@ export class Boss{
  step(dt){ // AI + motion + collider refresh
   this.t+=dt;if(this.stun>0){this.stun-=dt;if(this.stun<=0){this.tc=0;this.tr=0;this.tp=0;this.gen=this.ai();this.recover?.()}}else if(this.gen){if(this.abort){this.abort=false;this.gen=this.ai()}this.gen.next(dt*this.spd)}
   this.abort=false;const ph=this.g.p;const on=ph.onPart?.boss===this||ph.hook?.obj?.boss===this&&ph.mode==='hang';this.onT=on?this.onT+dt:Math.max(0,this.onT-dt*2);
-  this.mat.uniforms.uHit.value=damp(this.mat.uniforms.uHit.value,0,9,dt);this.mat.uniforms.uGlow.value=this.dead?damp(this.mat.uniforms.uGlow.value,0,2,dt):.45+Math.max(0,this.phase)*.35+(this.stun>0?.3:0)+this.rage*1.1;
-  if(this.eyeM){const u=this.eyeM.uniforms,k=this.dead?0:this.stun>0?.25:this.rage>.3?1.15:this.t%4.7<.13?.1:1;this.eyeK=damp(this.eyeK??1,k,16,dt);for(const m of this.eyeL){m.scale.y=this.eyeF*Math.max(.02,this.eyeK);m.visible=this.eyeK>.03}u.uC1.value.copy(this.eyeC).lerp(EYR,clamp(this.rage));u.uPow.value=1.5+this.rage*1.2}
+  this.mat.uniforms.uHit.value=damp(this.mat.uniforms.uHit.value,0,9,dt);this.mat.uniforms.uGlow.value=this.dead?damp(this.mat.uniforms.uGlow.value,0,2,dt):this.asleep?.04:.45+Math.max(0,this.phase)*.35+(this.stun>0?.3:0)+this.rage*1.1;
+  if(this.eyeM){const u=this.eyeM.uniforms,k=this.dead||this.asleep?0:this.stun>0?.25:this.rage>.3?1.15:this.t%4.7<.13?.1:1;this.eyeK=damp(this.eyeK??1,k,16,dt);for(const m of this.eyeL){m.scale.y=this.eyeF*Math.max(.02,this.eyeK);m.visible=this.eyeK>.03}u.uC1.value.copy(this.eyeC).lerp(EYR,clamp(this.rage));u.uPow.value=1.5+this.rage*1.2}
   if(this.dead){this.deadT+=dt;for(const s of this.spr){const k=clamp((this.deadT-s.t)/1.1);s.u.value=k<=0?0:1+2.3*(k-1)**3+1.3*(k-1)**2}this.lushT=(this.lushT??0)+0}this.move(dt);this.sync();for(const c of this.cores){c.cd-=dt;c.update(dt)}}
  sync(){this.group.updateMatrixWorld(true);for(const p of this.parts)p.sync();for(const c of this.cores)c.sync()}
  hotHit(p,d,kb=22){const q=this.g.p;if(q.inv>0)return;const sd=p.sd(q.pos.x,q.pos.y,q.pos.z);if(sd<9&&sd>1.5)this.g.graze(sd);if(sd<1.5){v.set(q.pos.x-p.wx,0,q.pos.z-p.wz).setLength(kb);v.y=14;q.hurt(d,v.clone());return true}}
