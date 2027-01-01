@@ -13,7 +13,7 @@ export class Post{
    if(amt>.0015||ca>.001){float j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));for(int i=0;i<7;i++){float f=(float(i)+j)/7.;vec2 u=v-dir*amt*f;vec2 e=dir*ca*.03;c+=vec3(texture2D(t,u-e).r,texture2D(t,u).g,texture2D(t,u+e).b);}c/=7.;}else c=texture2D(t,v).rgb;
    c+=texture2D(b,v).rgb*bl;c+=texture2D(g,v).rgb*sunC*rayK;
    float a=atan(q.y,q.x*1.6);float ln=vn(a*34.+floor(time*24.)*7.3)*vn(a*71.-floor(time*24.)*3.1);ln=smoothstep(.5,.85,ln)*smoothstep(.34,.62,r)*max(0.,speed-.3);c+=ln*.55*vec3(1.,.98,.92);
-   c=tm(c);float l=dot(c,vec3(.25,.65,.1));c=mix(vec3(l),c,sat*(1.-zen*.55));c*=mix(vec3(1.),tint,.5);c=mix(c,c*c*(3.-2.*c),.22);c=mix(c,vec3(l)*vec3(.55,.75,1.05),zen*.35);
+   c=tm(c);float l=dot(c,vec3(.25,.65,.1));c=mix(vec3(l),c,sat*(1.-zen*.3));c*=mix(vec3(1.),tint,.5);c=mix(c,c*c*(3.-2.*c),.22);c=mix(c,vec3(l)*vec3(.55,.75,1.05),zen*.16);
    c*=1.-vig*smoothstep(.32,.85,r);c=mix(c,vec3(.95,.12,.1),hurt*smoothstep(.22,.7,r)*.75);c=mix(c,flashC,flash);c=pow(max(c,0.),vec3(1./2.2));c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2))+time)*43758.5)-.5)/190.;gl_FragColor=vec4(c*(1.-fade),1.);}`,
    {t:{value:null},b:{value:null},g:{value:null},s:{value:new T.Vector2()},res:{value:new T.Vector2()},sunC:{value:new T.Color()},tint:{value:new T.Color(1,1,1)},flashC:{value:new T.Color(1,1,1)},time:{value:0},rayK:{value:.5},speed:{value:0},ca:{value:0},vig:{value:.35},flash:{value:0},hurt:{value:0},sat:{value:1.12},fade:{value:0},zen:{value:0},bl:{value:.32}});
   this.u=this.fin.uniforms;this.samples=4;this.sunW=new T.Vector3()}

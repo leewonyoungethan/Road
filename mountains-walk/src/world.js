@@ -23,7 +23,7 @@ export class World{
   vec3 rk=mix(uR1,uR2,k2.r)*(.55+.8*k2.r);float sl=smoothstep(.80,.66,N.y+(k2.r-.5)*.18);vec3 al=mix(g,di,smoothstep(.62,.7,n+(k1.r-.5)*.16)*(1.-fr));
   if(uSea>-900.){float bh=smoothstep(uSea+5.,uSea+1.5,vW.y+(k1.r-.5)*2.);al=mix(al,vec3(.93,.84,.62)*(.9+.2*k1.r),bh);}
   vec3 fa=mix(uF1,uF2,smoothstep(.55,.9,N.y));al=mix(al,fa,fr*.75);al=mix(al,mix(rk,fa*.8,fr*.6),sl);float sc=smoothstep(230.,360.,vW.y+(k2.r-.5)*120.)*smoothstep(.5,.75,N.y);al=mix(al,vec3(.95,.97,1.),max(sc*.85,uSn*fr*smoothstep(.45,.7,N.y)));
-  N=normalize(N+vec3(k2.g-.5,0.,k2.b-.5)*sl*1.3+vec3(k1.g-.5,0.,k1.b-.5)*.35*(1.-fr));float sh=getShadowMask();vec2 bw=bloomWave(vW);if(bw.x>0.){vec3 q=texture2D(uNoise,p*.16).rgb;vec3 f=mix(mix(uG1,uG2,q.r)*1.1,mix(uFlA,uFlB,step(.5,q.r)),smoothstep(.45,.55,q.b)*.9);f=bloomFld(f,vW,1.);al=mix(al,f,bw.x*(1.-sl));}
+  N=normalize(N+vec3(k2.g-.5,0.,k2.b-.5)*sl*1.3+vec3(k1.g-.5,0.,k1.b-.5)*.35*(1.-fr));float sh=getShadowMask();vec2 bw=bloomWave(vW);if(bw.x>0.){vec3 q=texture2D(uNoise,p*.16).rgb;vec3 f=mix(mix(uB1,uB2,texture2D(uNoise,p*.006).r)*(.85+.3*q.g),mix(uFlA,uFlB,step(.5,q.r)),smoothstep(.45,.55,q.b)*.9);f=bloomFld(f,vW,1.);al=mix(al,f,bw.x*(1.-sl));}
   vec3 c=lit(al,N,V,1.,sh,.05);if(uSn>.5){float sp=texture2D(uNoise,p*1.7+V.xz*.6).b;c+=uSunC*smoothstep(.9,.98,sp)*.5*sh/(1.+d*.03);}c+=mix(uFlA,uFlB,.5)*bw.y*1.5;gl_FragColor=vec4(fogged(c,vW),1.);}`});
   const t=new T.Mesh(g,m);t.receiveShadow=true;t.frustumCulled=false;this.g.add(t);
   // far ring

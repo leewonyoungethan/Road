@@ -47,6 +47,6 @@ export class Grass{constructor(n,tile,hTex,hSize,tip,parent,snow){const g=new T.
  w.xz+=vec2(ca,sa)*position.x*.05*(1.+d*.016)*min(1.,s*2.)+be*y*y*H;w.y+=y*H*(1.-.45*pk)-dot(be,be)*.12*y*H;vW=w;vk=y;vec3 gc=groundCol(p);vC=mix(gc*.62,mix(gc*.95,uTip*.82,.22+.3*b.w),y*y);vC=mix(vC,mix(uFlA,uFlB,step(.5,b.y)),step(.965,b.x)*step(.6,y));
  vec3 transformedNormal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);vec4 worldPosition=vec4(w,1.);gl_Position=projectionMatrix*viewMatrix*worldPosition;
  #include <shadowmap_vertex>
- }`,fs:`varying vec3 vW,vC;varying float vk;void main(){vec3 V=normalize(cameraPosition-vW);float sh=getShadowMask();vec2 bw=bloomWave(vW);vec3 al=mix(vC,mix(uFlA,uFlB,fract(vW.x*3.)),bw.x*step(.6,vk)*.6);vec3 c=lit(al,vec3(0.,1.,0.),V,.5+.5*vk,sh,.3)+al*uSunC*pow(max(dot(-V,uSun),0.),4.)*.6*vk*sh;c+=uFlA*bw.y*1.2;gl_FragColor=vec4(fogged(c,vW),1.);}`});
+ }`,fs:`varying vec3 vW,vC;varying float vk;void main(){vec3 V=normalize(cameraPosition-vW);float sh=getShadowMask();vec2 bw=bloomWave(vW);vec3 al=mix(mix(vC,mix(uB1,uB2,vk),bw.x*.8),mix(uFlA,uFlB,fract(vW.x*3.)),bw.x*step(.6,vk)*.6);vec3 c=lit(al,vec3(0.,1.,0.),V,.5+.5*vk,sh,.3)+al*uSunC*pow(max(dot(-V,uSun),0.),4.)*.6*vk*sh;c+=uFlA*bw.y*1.2;gl_FragColor=vec4(fogged(c,vW),1.);}`});
  const m=this.mesh=new T.Mesh(g,this.m);m.frustumCulled=false;m.receiveShadow=true;parent.add(m)}
  density(k){this.g.instanceCount=Math.floor(this.max*k)}}

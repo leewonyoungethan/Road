@@ -100,13 +100,14 @@ const tiger=()=>[
 
 // ============ BOSS 6 : 산신 mountain king ============
 const oK={cell:12,step:2,crack:1.2,rough:1.3,seed:51};
+const kHair=(x,y,z)=>{const ax=A(x);let d=smax(ell(x,y+12,z-5,11.5,22,7.5)-beard(x,y,z),y-1.2,1.5);d=Math.min(d,cap(ax,y,z,1.3,1.4,14.6,9,-2,11.8,2.3,1.5),cap(ax,y,z,9,-2,11.8,14,-10,9,1.5,.4));return Math.min(d,cap(ax,y,z,2,14.6,12.8,8,17.6,10.6,1.9,2.2),cap(ax,y,z,8,17.6,10.6,15.5,15,6,2.2,.5))};
 const beard=(x,y,z)=>{const a=x*.9+1.6*fbm(x*.1,y*.06,1,2);return .9*A(((a*.28%1)+1)%1-.5)*2};
 const king=()=>[
  R('kBase',(x,y,z)=>{const q=H(x,z),a=Math.atan2(z,x);const r=17+34*Math.pow(clamp(-y/46,0,1),1.5)+2.2*sin(a*9+y*.06)+1.2*sin(y*.35);return smax((q-r)*.72,A(y+22)-24,4)},[-58,-47,-58],[58,4,58],2,oK,{ao:16}),
  R('kTorso',(x,y,z)=>{const ax=A(x);let d=ell(x,y-18,z,22,26,16);d=smin(d,ell(ax-17,y-32,z,11.5,10,11.5),6);d=smax(d,-(y+2),3);for(const p of[[20,38,-2,24,56,-4,6,1],[27,34,3,34,46,3,4.5,.8],[13,40,-8,14,54,-11,5,1]])d=smin(d,cap(ax,y,z,...p),3);d=smin(d,torus(x/1.25,y-5,z/.95,16.5,1.8),1.5);return d},[-42,-5,-20],[42,60,22],1.55,oK,{ao:13}),
- R('kHead',(x,y,z)=>{const ax=A(x);let d=ell(x,y-9,z,11,13,11);d=smin(d,cap(x,y,z,0,13,9,0,5.5,14,1.8,3),1.5);d=smin(d,ell(ax-2.4,y-5.2,z-11.8,1.9,1.6,2),1);d=smin(d,cap(ax,y,z,1.8,15.5,10.6,10,18,5,2.1,1.2),1.2);d=smin(d,cap(ax,y,z,10,18,5,15,14,2,1.5,.3),1);d=smax(d,-ell(ax-4.8,y-11.6,z-10.6,2.9,1.7,2.8),.7);
-  const bd=smax(ell(x,y+10,z-7.5,10.5-.0*y,22,6.5)-beard(x,y,z),y-4.5,2);d=smin(d,bd,1.4);d=smin(d,cap(ax,y,z,1,2.8,13.2,10.5,-3.5,10.5,1.7,.5),.8);d=smin(d,ell(ax-11.4,y-8,z,1.8,5.5,3),1);
-  for(const p of[[0,20,-1,0,45,-4,6.5,1],[6.5,19,0,10,36,-2,5,.9],[10,15,-3,18,28,-5,4,.7],[3,19,5,4,31,6,3.6,.7]])d=smin(d,cap(ax,y,z,...p),2.2);return d},[-22,-34,-14],[22,48,19],1,{...oK,cell:7,step:.5,crack:.3,rough:.45},{ao:7,meta:(a,b,c,m)=>({tone:m.tone*.6+.3,crack:m.crack*.45})}),
+ R('kHead',(x,y,z)=>{const ax=A(x);let d=ell(x,y-9,z,13,14,11.5);d=smin(d,ell(ax-7.2,y-4.6,z-8,3.8,3.2,3.6),1.4);d=smax(d,-ell(ax-5.3,y-10.6,z-12,3.9,2.5,4.6),.8);d=smin(d,cap(x,y,z,0,13.5,10.6,0,4.8,15.8,1.8,3.5),1.2);d=smin(d,ell(ax-2.9,y-4.6,z-13.6,2,1.7,2.1),.8);d=smin(d,ell(ax-13.4,y-8,z,1.9,6,3.2),1);
+  d=Math.min(d,kHair(x,y,z)*.9);
+  for(const p of[[0,21,-1,0,43,-5,6,1],[7,20,-1,11,35,-4,4.8,.9],[11.5,16,-3,19,29,-6,3.8,.7]])d=smin(d,cap(ax,y,z,...p),2.2);return d},[-24,-36,-14],[24,46,21],1,{...oK,cell:8,step:.3,crack:.2,rough:.3},{ao:7,meta:(a,b,c,m)=>kHair(a,b,c)<1.1?{tone:1,crack:0,moss:0}:{tone:m.tone*.35+(b>21?.35:.05),crack:m.crack*.3,moss:b>24?m.moss:0}}),
  R('kHand',(x,y,z)=>{let d=box(x,y,z,9,4,9,3.4);for(let i=0;i<4;i++){const o=-6.9+i*4.6,l=[0,2.5,2,-.8][i];d=smin(d,cap(x,y,z,o,0,7,o*1.1,-.5,15+l,2.7,2.4),1);d=smin(d,cap(x,y,z,o*1.1,-.5,15+l,o*1.12,-4,21+l,2.4,1.9),.6)}d=smin(d,cap(x,y,z,8,-1,-1,15.5,-2,5,2.9,2.5),1.5);d=smin(d,cap(x,y,z,15.5,-2,5,17,-4.5,10.5,2.5,1.9),.7);d=smin(d,smax(cyl(x,z+10,y,5.5,5,1),-cyl(x,z+15,y,3,4),1),1.5);return d},[-14,-9,-18],[21,7,29],.95,{...oK,cell:7,step:.9,crack:.6,rough:.6},{ao:6}),
  R('kFist',(x,y,z)=>{let d=box(x,y,z,9,7,8,4);for(let i=0;i<4;i++){const o=-6.9+i*4.6;d=smin(d,cap(x,y,z,o,2.6,8.5,o,-4.5,8.8,2.9,2.7),.7)}d=smin(d,cap(x,y,z,9,0,1,5,-2.5,11.5,2.9,2.4),1);return smin(d,cyl(x,z+10,y,6,4,1),1.5)},[-13,-10,-17],[14,10,15],.9,{...oK,cell:7,step:.9,crack:.6,rough:.6},{ao:6})];
 

@@ -1,0 +1,27 @@
+{
+  "name": "mountains-walk",
+  "productName": "Mountains Walk",
+  "version": "1.0.0",
+  "description": "Swing on two hooks and put six walking mountains back to sleep.",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "win": "electron-builder --win --x64",
+    "linux": "electron-builder --linux --x64",
+    "mac": "electron-builder --mac"
+  },
+  "devDependencies": { "electron": "45.8.3", "electron-builder": "^26.0.12" },
+  "build": {
+    "appId": "com.mountainswalk.game",
+    "electronLanguages": ["ko", "en-US"],
+    "files": ["main.cjs", "preload.cjs"],
+    "extraResources": [
+      { "from": "..", "to": "game", "filter": ["index.html", "style.css", "src/**/*", "assets/**/*", "fonts/**/*", "vendor/**/*"] }
+    ],
+    "directories": { "output": "dist", "buildResources": "res" },
+    "win": { "target": ["dir", "zip"], "icon": "res/icon.png" },
+    "linux": { "target": ["dir", "tar.gz"], "icon": "res/icon.png", "category": "Game" },
+    "mac": { "target": ["zip"], "category": "public.app-category.games", "icon": "res/icon.png" }
+  }
+}

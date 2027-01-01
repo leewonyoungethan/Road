@@ -3,10 +3,10 @@ import * as T from 'three';import{tex}from'../assets.js';
 export const C=h=>new T.Color(h); // hex treated as sRGB -> linear working space
 export const U={uTime:{value:0},uSun:{value:new T.Vector3(.4,.6,.3).normalize()},uSunC:{value:C('#fff1d0')},uSky:{value:C('#9cc8ff')},uGnd:{value:C('#6a7a58')},uFog:{value:C('#bcdcf5')},uFogS:{value:C('#fff0c8')},
  uFogP:{value:new T.Vector4(.0011,0,90,.9)},uBloomC:{value:new T.Vector3()},uBloomR:{value:0},uNoise:{value:null},uRock:{value:null},uWind:{value:1},uHero:{value:new T.Vector3()},
- uG1:{value:C('#6fae3c')},uG2:{value:C('#a8cf4a')},uG3:{value:C('#3f8243')},uDirt:{value:C('#b59a6a')},uFlA:{value:C('#ff9fc4')},uFlB:{value:C('#ffe36b')},uHitC:{value:C('#fff')},uSat:{value:1}};
+ uG1:{value:C('#6fae3c')},uG2:{value:C('#a8cf4a')},uG3:{value:C('#3f8243')},uDirt:{value:C('#b59a6a')},uB1:{value:C('#5f9f3a')},uB2:{value:C('#a8d050')},uFlA:{value:C('#ff9fc4')},uFlB:{value:C('#ffe36b')},uHitC:{value:C('#fff')},uSat:{value:1}};
 export const initTex=()=>{U.uNoise.value=tex.noise;U.uRock.value=tex.rock};
 export const LIB=/* glsl */`
-uniform float uTime,uBloomR,uWind;uniform vec3 uSun,uSunC,uSky,uGnd,uFog,uFogS,uBloomC,uHero,uG1,uG2,uG3,uDirt,uFlA,uFlB;uniform vec4 uFogP;uniform sampler2D uNoise,uRock;
+uniform float uTime,uBloomR,uWind;uniform vec3 uSun,uSunC,uSky,uGnd,uFog,uFogS,uBloomC,uHero,uG1,uG2,uG3,uDirt,uFlA,uFlB,uB1,uB2;uniform vec4 uFogP;uniform sampler2D uNoise,uRock;
 vec3 fogged(vec3 c,vec3 w){vec3 v=w-cameraPosition;float d=length(v);vec3 r=v/max(d,.001);
  float hf=exp(-max(w.y-uFogP.y,0.)/uFogP.z);float a=1.-exp(-d*uFogP.x*(.35+.9*hf)-pow(d*uFogP.x*.55,2.));
  float s=pow(max(dot(r,uSun)*.5+.5,0.),5.);return mix(c,mix(uFog,uFogS,s*.85),clamp(a,0.,1.)*uFogP.w);}
@@ -69,7 +69,7 @@ void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW);float dist=dista
  float h=h1*.55+h2*.45;vec2 bw=bloomWave(vW);float lush=max(uLush,bw.x);
  vec3 al=mix(uA,uB,clamp(vM.a*.8+(h1-.5)*.7,0.,1.))*(.55+.85*h);al*=mix(vec3(1.),vec3(.96,.9,.84),smoothstep(.45,.55,fract(vW.y*.06+h1*.5))*.35);al=mix(al*(1.-.6*vM.b),uStr,uStK*smoothstep(.35,.6,vM.b));al*=vI.rgb;
  float ms=vM.g*uMossA+lush*(.55+.5*smoothstep(-.75,.35,N.y));float mk=smoothstep(.42,.56,ms+(h-.5)*.55);
- vec3 nz=texture2D(uNoise,vL.xz*.11+vL.y*.05).rgb;vec3 mo=mix(uMo1,uMo2,smoothstep(.3,.7,nz.r))*(.5+.5*nz.g);mo=mix(mo,mix(uG1,uG2,nz.r)*(.8+.4*nz.g),lush);
+ vec3 nz=texture2D(uNoise,vL.xz*.11+vL.y*.05).rgb;vec3 mo=mix(uMo1,uMo2,smoothstep(.3,.7,nz.r))*(.5+.5*nz.g);mo=mix(mo,mix(uB1,uB2,nz.r)*(.8+.4*nz.g),lush);
  if(lush>.01){vec3 q=vL*.33;float f=max(texture2D(uNoise,q.xz*.5).b*w.y,max(texture2D(uNoise,q.xy*.5).b*w.z,texture2D(uNoise,q.zy*.5).b*w.x));float k=smoothstep(.42,.55,f*1.15)*lush;mo=mix(mo,mix(uFlA,uFlB,step(.52,nz.r))*1.1,k);mo=bloomFld(mo,vW,lush);}
  al=mix(al,mo,mk);N=normalize(N+(vTX*dl.x+vTY*dl.y+TZ*dl.z)*mix(1.25,.5,mk));
  float sh=getShadowMask();vec3 c=lit(al,N,V,vM.r*mix(.8,1.,h),sh,.05);
