@@ -17,7 +17,7 @@ export class Audio {
     this.ctx = ctx; const c = ctx; this.log = null; this.vol = { master: 0.8, music: 0.7, sfx: 0.9 };
     this.master = c.createGain(); const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.18;
     this.duck = c.createBiquadFilter(); this.duck.type = 'lowpass'; this.duck.frequency.value = 18000;
-    this.music = c.createGain(); this.sfx = c.createGain(); this.music.connect(this.duck); this.duck.connect(this.master); this.sfx.connect(this.master); this.master.connect(comp); comp.connect(c.destination);
+    this.music = c.createGain(); this.sfx = c.createGain(); this.music.connect(this.duck); this.duck.connect(this.master); this.sfx.connect(this.master); this.master.connect(comp); const lim = c.createDynamicsCompressor(); lim.threshold.value = -5; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08; const out = c.createGain(); out.gain.value = 0.8; comp.connect(lim); lim.connect(out); out.connect(c.destination);
     this.rev = c.createConvolver(); this.rev.buffer = this.impulse(2.6); this.rs = c.createGain(); this.rs.gain.value = 0.5; this.rev.connect(this.rs); this.rs.connect(this.master);
     this.noise = this.buf(2, (i, sr, r) => r.next() * 2 - 1);
     this.pl = [this.pluckBuf(146.83, 2.6, 0.9965, 0.5), this.pluckBuf(293.66, 2.0, 0.9955, 0.42), this.pluckBuf(587.33, 1.4, 0.993, 0.35)]; this.plHz = [146.83, 293.66, 587.33];
