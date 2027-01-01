@@ -44,8 +44,9 @@ export class World {
   }
   h(x, z) { const n = this.hn, e = this.he; let u = (x / e + 1) * 0.5 * (n - 1), v = (z / e + 1) * 0.5 * (n - 1); u = clamp(u, 0, n - 1.001); v = clamp(v, 0, n - 1.001); const i = u | 0, j = v | 0, H = this.H; u -= i; v -= j; const o = j * n + i; return (H[o] * (1 - u) + H[o + 1] * u) * (1 - v) + (H[o + n] * (1 - u) + H[o + n + 1] * u) * v; }
   nearLake(x, z) { const L = this.lake; if (hyp(x - L.x, z - L.z) < L.r * 2.1) return true; if (!L.ch) return false; const a = Math.cos(L.a), b = Math.sin(L.a); return x * a + z * b > 138 && Math.abs(-x * b + z * a) < 11; }
+  basin(x, z) { const L = this.lake; if ((hyp(x - L.x, z - L.z) / L.r) * (0.86 + 0.28 * noise2(x * 0.13, z * 0.13, 5)) < 1.2) return true; if (!L.ch) return false; const a = Math.cos(L.a), b = Math.sin(L.a); return x * a + z * b > hyp(L.x, L.z) && Math.abs(-x * b + z * a) < 5.4; }
   dry(x, z, m) { return !this.nearLake(x, z) || this.h(x, z) > this.lake.y + m; }
-  wet(x, z) { return !this.dry(x, z, -0.1); }
+  wet(x, z) { return this.basin(x, z) && this.h(x, z) <= this.lake.y - 0.1; }
   paint() {
     const S = this.q.groundTex, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true }), e = this.he, b = this.biome, r = makeRng(this.seed + 5), k = S / (2 * e); this.toPx = (v) => (v + e) * k;
     const px = this.toPx; g.fillStyle = css(b.ground); g.fillRect(0, 0, S, S);
@@ -90,7 +91,7 @@ export class World {
   buildWater() {
     const L = this.lake, step = 1.25, pos = [], dep = [], idx = [], map = new Map(); const x0 = Math.min(L.x - 26, L.ch ? L.ex - 8 : 999), x1 = Math.max(L.x + 26, L.ch ? L.ex + 8 : -999), z0 = Math.min(L.z - 26, L.ch ? L.ez - 8 : 999), z1 = Math.max(L.z + 26, L.ch ? L.ez + 8 : -999);
     const vid = (i, j) => { const k = i * 4096 + j; let v = map.get(k); if (v === undefined) { const x = x0 + i * step, z = z0 + j * step; v = pos.length / 3; map.set(k, v); pos.push(x, L.y, z); dep.push(L.y - this.h(x, z)); } return v; };
-    for (let i = 0; x0 + i * step < x1; i++) for (let j = 0; z0 + j * step < z1; j++) { const x = x0 + i * step, z = z0 + j * step; if (!this.nearLake(x, z)) continue; let any = false; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (this.h(x + a * step, z + b * step) < L.y + 0.05) any = true; if (!any || !this.inside(x + step / 2, z + step / 2, -0.3)) continue; const a = vid(i, j), b = vid(i + 1, j), c = vid(i, j + 1), d = vid(i + 1, j + 1); idx.push(a, c, b, b, c, d); }
+    for (let i = 0; x0 + i * step < x1; i++) for (let j = 0; z0 + j * step < z1; j++) { const x = x0 + i * step, z = z0 + j * step; if (!this.basin(x, z)) continue; let any = false; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (this.h(x + a * step, z + b * step) < L.y + 0.05) any = true; if (!any || !this.inside(x + step / 2, z + step / 2, -0.3)) continue; const a = vid(i, j), b = vid(i + 1, j), c = vid(i, j + 1), d = vid(i + 1, j + 1); idx.push(a, c, b, b, c, d); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aD', new THREE.Float32BufferAttribute(dep, 1)); g.setIndex(idx);
     const k = { water: [0x2aa9e0, 0x7df0e0, 0], oasis: [0x12a3b8, 0x8df5d5, 0], ice: [0x8fc8f0, 0xf0fbff, 2], lava: [0xff4a0a, 0xffc22e, 1] }[L.kind], mode = k[2];
     const mat = new THREE.ShaderMaterial({ transparent: true, uniforms: { uTime: U.uTime, uStorm: U.uStorm, uA: { value: new THREE.Color(k[0]) }, uB: { value: new THREE.Color(k[1]) }, uSky: { value: new THREE.Color(this.biome.sky[1]) }, uSunDir: U.uSunDir }, defines: { MODE: mode },

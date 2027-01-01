@@ -6,14 +6,16 @@ import { SMOKE, GLOW, STAR, D_CIRCLE, D_LINE } from '../gfx/fx.js';
 export class Foes {
   constructor(g) { this.g = g; this.L = []; this.B = []; this.Z = []; this.spawnT = 7; this.hearts = []; }
   spawn(type, tier, s, x, z) {
-    const g = this.g, d = FOES[type], id = g.pc.alloc(d.piece); if (id < 0) return null; const hp = d.hp * pow(tier) * g.diff.hp * (1 + g.depth * 0.3) * (0.8 + 0.15 * tier);
-    const f = { type, d, id, x, z, y: 0, a: rand(TAU), s, tier: d.resist ? tier + 1 : Math.min(tier, d.tier + 9), hp, maxHp: hp, cd: rand(0.8, d.cd), wind: 0, flash: 0, frozen: 0, slow: 0, kx: 0, kz: 0, hop: rand(9), r: d.r * s, fly: d.fly ? d.fly * s : 0, t: 0, xp: d.xp * Math.max(1, Math.pow(2.5, tier - d.tier)), charge: 0, dead: false, sp: d.speed * (0.8 + s * 0.35) }; if (d.fly) { const c = [[1, 0.45, 0.4], [0.5, 0.7, 1], [1, 1, 1], [0.75, 0.55, 1]][Math.floor(rand(4))]; f.tint = c; } else f.tint = [1, 1, 1]; this.L.push(f); return f;
+    const g = this.g, d = FOES[type], id = g.pc.alloc(d.piece); if (id < 0) return null; const hp = d.hp * pow(tier) * g.diff.hp * (1 + g.depth * 0.3) * (1.1 + 0.35 * tier) * (1 + Math.min(2.6, (g.boss ? 60 : g.t) / 62)) * g.sk;
+    const f = { type, d, id, x, z, y: 0, a: rand(TAU), s, tier: d.resist ? tier + 1 : Math.min(tier, d.tier + 9), hp, maxHp: hp, cd: rand(0.1, 0.9), wind: 0, flash: 0, frozen: 0, slow: 0, kx: 0, kz: 0, hop: rand(9), r: d.r * s, fly: d.fly ? d.fly * s : 0, t: 0, xp: 0.6 * d.xp * Math.max(1, Math.pow(2.5, tier - d.tier)), charge: 0, dead: false, sp: d.speed * (0.8 + s * 0.35) }; if (d.fly) { const c = [[1, 0.45, 0.4], [0.5, 0.7, 1], [1, 1, 1], [0.75, 0.55, 1]][Math.floor(rand(4))]; f.tint = c; } else f.tint = [1, 1, 1]; this.L.push(f); return f;
   }
   director(dt) {
-    const g = this.g, p = g.p; if (g.mode === 'zen' || g.state !== 'play') return; this.spawnT -= dt; if (this.spawnT > 0) return; const boss = g.boss ? 0.35 : 1, ramp = 1 + g.t / 200; const cap = Math.round((5 + p.tier * 3 + g.t / 35) * g.diff.n * boss); this.spawnT = rand(1.8, 3) / (ramp * g.diff.n) / (boss < 1 ? 0.6 : 1); if (this.L.length >= cap) return;
+    const g = this.g, p = g.p; if (g.mode === 'zen' || g.state !== 'play') return; this.spawnT -= dt; if (this.spawnT > 0) return; const boss = g.boss ? 0.35 : 1, ramp = 1 + g.t / 200; const cap = Math.round((6 + p.tier * 3.4 + g.t / 30) * g.sk * g.diff.n * boss); this.spawnT = rand(1.5, 2.6) / (ramp * g.diff.n) / (boss < 1 ? 0.6 : 1); if (this.L.length >= cap) return;
     const W = WAVES[p.tier]; let w = 0; for (const e of W) w += e[1]; let k = rand(w), e = W[0]; for (const q of W) { k -= q[1]; if (k <= 0) { e = q; break; } } const small = e[0] === 'spear' || e[0] === 'archer' || e[0] === 'bomber'; const n = Math.min(cap - this.L.length, small ? 2 + Math.floor(rand(2 + g.t / 120)) : 1); const D = (15 + p.R * 7.4) * 0.95, a0 = rand(TAU);
     for (let t = 0; t < 12; t++) { const a = a0 + t * 0.6, x = p.x + Math.cos(a) * D, z = p.z + Math.sin(a) * D; if (!g.w.inside(x, z, 5) || g.w.wet(x, z)) continue; for (let i = 0; i < n; i++) this.spawn(e[0], p.tier, e[2] * rand(0.93, 1.07), x + rand(-3, 3) * e[2], z + rand(-3, 3) * e[2]); break; }
   }
+  // A raid: a whole company marches in from one side at once.
+  raid(k) { const g = this.g, p = g.p, W = WAVES[p.tier], D = (15 + p.R * 7.4) * 0.95, a0 = rand(TAU), N = Math.round((6 + k * 3) * g.diff.n); let c = 0; for (let t = 0; t < 60 && c < N; t++) { const a = a0 + rand(-0.75, 0.75) + (t > 30 ? rand(TAU) : 0), d = D * rand(0.9, 1.2), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (!g.w.inside(x, z, 5) || g.w.wet(x, z)) continue; const e = W[c % W.length]; const f = this.spawn(e[0], p.tier, e[2] * rand(0.95, 1.1), x, z); if (f) f.raid = 1; c++; } g.emit('raid', k); g.sfx('bosswarn'); }
   retreat() { for (const f of this.L) f.flee = 1; }
   update(dt) { this.director(dt); this.updFoes(dt); this.updBullets(dt); this.updZones(dt); this.updHearts(dt); }
   updFoes(dt) {
@@ -24,7 +26,7 @@ export class Foes {
       if (weak && f.tier <= g.eatTier + (f.d.resist ? 1 : 0) && d < R * 0.66 + f.r * 0.3) { this.kill(f, true); g.pc.release(f.id); continue; }
       if (f.flee) { f.a = Math.atan2(-dx, -dz); f.x -= dx / d * spd * 2 * dt; f.z -= dz / d * spd * 2 * dt; if (d > 150 || f.t > 60) { g.pc.release(f.id); continue; } }
       else if (f.frozen <= 0 && g.state === 'play') {
-        const rg = f.d.range * (0.65 + f.s * 0.35) + p.R; const want = Math.atan2(dx, dz);
+        const rg = f.d.range * (0.65 + f.s * 0.35) * 1.15 + p.R * 2.2; const want = Math.atan2(dx, dz);
         if (f.charge > 0) { f.charge -= dt; const v = 20 + f.s * 7; f.x += Math.sin(f.ca) * v * dt; f.z += Math.cos(f.ca) * v * dt; f.a = f.ca; if (d < ph + f.r * 1.3) { g.hurt(f.d.dmg, f.x, f.z); } if (Math.random() < 0.6) g.dust(f.x, p.y, f.z, f.s * 0.5, 1); }
         else { f.a += angDiff(f.a, want) * Math.min(1, dt * 6); if (f.wind > 0) { f.wind -= dt; if (f.wind <= 0) this.attack(f, d); } else { const keep = f.d.atk === 'drop' ? 0 : f.d.atk === 'charge' ? rg * 0.8 : rg * 0.72; if (d > keep) { f.x += dx / d * spd * dt; f.z += dz / d * spd * dt; f.mv = 1; } else if (d < keep * 0.6 && f.d.atk !== 'drop') { f.x -= dx / d * spd * 0.75 * dt; f.z -= dz / d * spd * 0.75 * dt; f.mv = 1; } else { f.x += dz / d * spd * 0.4 * dt; f.z -= dx / d * spd * 0.4 * dt; f.mv = 0.5; } f.cd -= dt; if (f.cd <= 0 && d < rg * 1.15) { f.cd = f.d.cd * rand(0.8, 1.25); f.wind = f.d.atk === 'charge' ? 0.75 : f.d.atk === 'drop' ? 0.1 : 0.45; f.wm = f.wind; if (f.d.atk === 'charge') { f.ca = want; this.zone({ x: f.x, z: f.z, r: f.r * 1.2, len: (20 + f.s * 7) * 0.55, rot: want, T: 0.75, line: 1, harmless: 1 }); } } } }
         if (d < R * 1.05 && !f.d.resist && f.tier <= g.eatTier) { const k = (1 - d / (R * 1.1)) * (6 + p.R * 2.2); f.x += dx / d * k * dt; f.z += dz / d * k * dt; }
@@ -33,7 +35,7 @@ export class Foes {
     } L.length = n;
   }
   attack(f, d) {
-    const g = this.g, p = g.p, s = f.s, dmg = f.d.dmg * (1 + 0.07 * p.tier), y = f.y + 1.1 * s, lead = clamp(d / 30, 0, 0.9), tx = p.x + p.vx * lead * 0.5, tz = p.z + p.vz * lead * 0.5, a = Math.atan2(tx - f.x, tz - f.z), v = 13 + s * 5; g.sfx('foe', f.d.atk);
+    const g = this.g, p = g.p, s = f.s, dmg = f.d.dmg * (1 + 0.07 * p.tier), y = f.y + 1.1 * s, lead = clamp(d / 30, 0, 0.9), tx = p.x + p.vx * lead * 0.8, tz = p.z + p.vz * lead * 0.8, a = Math.atan2(tx - f.x, tz - f.z), v = 14 + s * 5 + p.R * 1.1; g.sfx('foe', f.d.atk);
     const sh = (an, sp, kind, sc, o = {}) => this.bullet({ kind, x: f.x + Math.sin(an) * f.r, y, z: f.z + Math.cos(an) * f.r, vx: Math.sin(an) * sp, vz: Math.cos(an) * sp, dmg, s: sc, ...o });
     switch (f.d.atk) {
       case 'shot': sh(a, v * 1.15, 'p_arrow', s * 0.9); break; case 'lob': sh(a + rand(-0.1, 0.1), v * 0.9, 'p_arrow', s * 0.8); break; case 'orbs': for (let i = -1; i <= 1; i++) sh(a + i * 0.28, v * 0.72, 'p_orb', s * 0.75); break;
