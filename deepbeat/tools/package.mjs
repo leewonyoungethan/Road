@@ -1,0 +1,4 @@
+// Desktop builds: node tools/package.mjs [win32] [linux] [darwin]   -> release/
+import { packager } from '@electron/packager'; import { existsSync } from 'node:fs';
+const root = new URL('..', import.meta.url).pathname, want = process.argv.slice(2), plats = want.length ? want : ['win32', 'linux'];
+for (const platform of plats) { const out = await packager({ dir: root, name: 'DEEPBEAT', executableName: 'DEEPBEAT', platform, arch: platform === 'darwin' ? 'arm64' : 'x64', out: root + 'release', overwrite: true, asar: true, prune: true, ...(existsSync(root + 'steam/icon.ico') ? { icon: root + 'steam/icon' } : {}), appCopyright: 'DEEPBEAT', win32metadata: { FileDescription: 'DEEPBEAT', ProductName: 'DEEPBEAT', CompanyName: 'DEEPBEAT' }, ignore: [/^\/(src|tools|steam|release|fonts|\.tmp|node_modules)($|\/)/, /^\/(package-lock\.json|\.gitignore|README\.md)$/] }); console.log(out.join('\n')); }
