@@ -1,6 +1,6 @@
 // Boot, app states and the frame loop.
-import { View, QUALITY } from './gfx/view.js'; import { BIOMES } from './world/biomes.js'; import { Game } from './game/game.js'; import { Bot } from './game/bot.js'; import { UI, t } from './ui/ui.js'; import { Audio } from './core/audio.js'; import { Input } from './core/input.js'; import { save } from './core/save.js'; import { STORMS, ACHS, TUNE } from './game/data.js'; import { clamp, hyp, TAU } from './core/util.js';
-const P = new URLSearchParams(location.search); if (DEV) { window.TUNE = TUNE; for (const k of ['a', 'b']) if (P.has('n' + k)) TUNE[k] = +P.get('n' + k); }
+import { View, QUALITY } from './gfx/view.js'; import { BIOMES } from './world/biomes.js'; import { Game } from './game/game.js'; import { Bot } from './game/bot.js'; import { UI, t } from './ui/ui.js'; import { Audio } from './core/audio.js'; import { Input } from './core/input.js'; import { save } from './core/save.js'; import { STORMS, ACHS, TUNE } from './game/data.js'; import { U } from './gfx/shared.js'; import { clamp, hyp, TAU } from './core/util.js';
+const P = new URLSearchParams(location.search); if (DEV) { window.TUNE = TUNE; window.U_FOCUS = U.uFocus; for (const k of ['a', 'b']) if (P.has('n' + k)) TUNE[k] = +P.get('n' + k); }
 class App {
   constructor() {
     save.load(); const s = save.d.set; const coarse = matchMedia('(pointer:coarse)').matches; this.quality = P.has('q') ? +P.get('q') : s.quality ?? (coarse ? 1 : 2); this.canvas = document.getElementById('c'); this.view = new View(this.canvas, this.quality); this.audio = new Audio(); this.input = new Input(this.canvas); this.ui = new UI(this); this.state = 'boot'; this.time = 0; this.last = 0; this.ms = 16; this.slowN = 0; this.fastN = 0;

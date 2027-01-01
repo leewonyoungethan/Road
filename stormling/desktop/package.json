@@ -1,0 +1,11 @@
+{
+  "name": "stormling-desktop",
+  "productName": "STORMLING",
+  "version": "1.0.0",
+  "private": true,
+  "description": "STORMLING desktop build",
+  "main": "main.cjs",
+  "scripts": { "start": "electron ." },
+  "devDependencies": { "@electron/packager": "20.3.1", "electron": "45.8.3" },
+  "optionalDependencies": { "steamworks.js": "0.4.0" }
+}

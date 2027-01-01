@@ -1,17 +1,15 @@
 {
   "name": "stormling",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "type": "commonjs",
+  "description": "STORMLING (꼬마폭풍): a baby storm swallows whole islands",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "node tools/build.mjs",
+    "dev": "node tools/build.mjs --dev",
+    "test": "node tools/build.mjs --dev && node tools/test.cjs",
+    "balance": "node tools/build.mjs --dev && node tools/bot.cjs",
+    "package": "node tools/package.mjs"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "dependencies": {
-    "@fontsource/jua": "^6.0.1",
-    "esbuild": "^0.28.2",
-    "three": "^0.188.0"
-  }
+  "dependencies": { "@fontsource/jua": "^6.0.1", "esbuild": "^0.28.2", "three": "^0.188.0" }
 }
