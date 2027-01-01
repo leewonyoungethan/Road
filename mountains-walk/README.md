@@ -52,7 +52,7 @@ npm run win
 | 폴더 | 내용 |
 |---|---|
 | `src/` | 게임 코드 (three.js, 번들링 없음) |
-| `tools/bake.mjs` | 거신과 지형을 SDF로 조각해 `assets/*.bin` 으로 굽습니다 |
+| `tools/bake.mjs` | 거신과 지형을 SDF로 조각해 `assets/*.txt` 으로 굽습니다 |
 | `tools/audio.py` | 음악 7곡(곡마다 잔잔한 층과 격렬한 층)과 효과음 44개를 합성합니다 |
 | `tools/tex.py`, `tools/clouds.py` | 텍스처와 구름 |
 | `desktop/` | Electron 데스크톱 앱 |
