@@ -13,20 +13,20 @@ function build(kind){const d=TREES[kind],r=rng(kind.length*91+7),P=[],N=[],K=[],
  cards.sort((a,b)=>a[1]-b[1]);for(const[x,y,z,nx,ny,nz,s,a]of cards){const o=P.length/3,l=Math.hypot(nx,ny,nz),ao=.45+.55*(y-bot)/(top-bot);for(const[cx,cy]of[[-1,-1],[1,-1],[1,1],[-1,1]]){P.push(x,y,z);N.push(nx/l,ny/l,nz/l);K.push((Math.cos(a)*cx-Math.sin(a)*cy)*s,(Math.sin(a)*cx+Math.cos(a)*cy)*s,1);A.push((cx*.5+.5),(cy*.5+.5),ao)}I.push(o,o+1,o+2,o,o+2,o+3)}
  const g=new T.BufferGeometry();for(const[k,v]of[['position',P],['normal',N],['corner',K],['auv',A]])g.setAttribute(k,new T.Float32BufferAttribute(v,3));g.setIndex(I);g.boundingSphere=new T.Sphere(new T.Vector3(0,5,0),8);return g}
 const geos={};export const treeGeo=k=>geos[k]??=build(k);
-const LV=`attribute vec3 corner,auv;attribute vec4 aInst;uniform vec2 uCell;varying vec3 vW,vN;varying vec2 vu;varying vec3 vk;varying vec4 vI;
+const LV=`attribute vec3 corner,auv;attribute vec4 aInst;uniform vec2 uCell;uniform float uGrow;varying vec3 vW,vN;varying vec2 vu;varying vec3 vk;varying vec4 vI;
 void main(){vec3 objectNormal=normal;vec3 transformedNormal=objectNormal;
 #ifdef USE_INSTANCING
 mat4 mm=modelMatrix*instanceMatrix;
 #else
 mat4 mm=modelMatrix;
 #endif
-float sc=length(mm[1].xyz);vec3 wn=normalize(mat3(mm)*normal);transformedNormal=normalize((viewMatrix*vec4(wn,0.)).xyz);vec4 worldPosition=mm*vec4(position,1.);
+float sc=length(mm[1].xyz);vec3 wn=normalize(mat3(mm)*normal);transformedNormal=normalize((viewMatrix*vec4(wn,0.)).xyz);vec4 worldPosition=mm*vec4(position*uGrow,1.);
 float ph=dot(worldPosition.xz,vec2(.07,.05));float sw=sin(uTime*1.3+ph)*.5+sin(uTime*2.9+ph*3.1+position.y)*.25;worldPosition.xz+=vec2(.8,.5)*sw*uWind*.05*sc*max(position.y,0.)*.35*aInst.w;
-if(corner.z>.5){vec3 R=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),Up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);float w=1.+.06*sin(uTime*3.+position.x*5.+ph*9.);worldPosition.xyz+=(R*corner.x+Up*corner.y)*sc*w;}
+if(corner.z>.5){vec3 R=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),Up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);float w=1.+.06*sin(uTime*3.+position.x*5.+ph*9.);worldPosition.xyz+=(R*corner.x+Up*corner.y)*sc*w*uGrow;}
 vu=(clamp(auv.xy,.01,.99)+uCell)*.5;vk=vec3(corner.z,auv.z,fract(dot(position,vec3(3.1,1.7,2.3))));vW=worldPosition.xyz;vN=wn;vI=aInst;gl_Position=projectionMatrix*viewMatrix*worldPosition;
 #include <shadowmap_vertex>
 }`;
-export function leafMat(kind,c,bark='#6b4a3a'){const un={uCell:{value:new T.Vector2(...CELL[kind])},uL:{value:tex.leaf},uC1:{value:C(c[0])},uC2:{value:C(c[1])},uBk:{value:C(bark)},uFade:{value:1}};
+export function leafMat(kind,c,bark='#6b4a3a'){const un={uCell:{value:new T.Vector2(...CELL[kind])},uL:{value:tex.leaf},uC1:{value:C(c[0])},uC2:{value:C(c[1])},uBk:{value:C(bark)},uGrow:{value:1}};
  const m=mat({side:T.DoubleSide,uniforms:un,vs:LV,fs:`varying vec3 vW,vN,vk;varying vec2 vu;varying vec4 vI;uniform sampler2D uL;uniform vec3 uC1,uC2,uBk;void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW);vec3 al;float ao=1.,sss=0.;float sh=getShadowMask();
  if(vk.x>.5){vec3 t=texture2D(uL,vu).rgb;if(t.g<.5)discard;float up=clamp(vk.y*.75+N.y*.3+(t.b-.5)*.35+(vk.z-.5)*.2,0.,1.);al=mix(uC1,uC2,up)*(.45+.75*t.r)*vI.rgb;ao=vk.y;sss=pow(max(dot(-V,uSun),0.),3.);vec3 c=lit(al,N,V,ao,sh,.3)+al*uSunC*(sss*.55+.06)*sh;gl_FragColor=vec4(fogged(c,vW),1.);return;}
  al=uBk*(.7+.6*texture2D(uNoise,vec2(vW.x+vW.z,vW.y*.3)).g);gl_FragColor=vec4(fogged(lit(al,N,V,.8,sh,.0),vW),1.);}`});

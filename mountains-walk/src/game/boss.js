@@ -1,12 +1,12 @@
 // Colossus framework: rigid stone parts with SDF colliders, cores, IK legs, coroutine AI.
 import * as T from 'three';import{models}from'../assets.js';import{rockMat,glowMat,C,U}from'../gfx/mat.js';import{instTrees,instTufts}from'../gfx/foliage.js';import{clamp,mix,sstep,damp,angDiff,rng}from'../rng.js';import{SPARK,GLOW,PETAL,SOFT,STAR}from'../gfx/fx.js';
-export const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);const v=V(),w=V(),u=V(),m4=new T.Matrix4(),X=V(),Y=V(),Z=V();
+export const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);const EYR=C('#ff2a1a');const v=V(),w=V(),u=V(),m4=new T.Matrix4(),X=V(),Y=V(),Z=V();
 export class Part{constructor(boss,name,o={}){this.boss=boss;this.name=name;const m=models[name];this.g=m.grid;this.m=m;this.mesh=new T.Mesh(m.geo,boss.mat);this.mesh.userData.shared=true;this.mesh.castShadow=this.mesh.receiveShadow=true;this.mesh.frustumCulled=false;this.s=o.s??1;this.mir=!!o.mir;this.mesh.scale.set(this.mir?-this.s:this.s,this.s,this.s);(o.parent?o.parent.mesh:boss.group).add(this.mesh);if(o.pos)this.mesh.position.set(...o.pos);this.bc=m.geo.boundingSphere.center;this.R=m.geo.boundingSphere.radius*this.s;this.inv=new T.Matrix4();this.hot=0;this.part=true;boss.parts.push(this)}
  sync(){const c=v.copy(this.bc).applyMatrix4(this.mesh.matrixWorld);this.wx=c.x;this.wy=c.y;this.wz=c.z;this.inv.copy(this.mesh.matrixWorld).invert();this.e=this.inv.elements}
  sd(x,y,z){const e=this.e;return this.g.sample(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14])*this.s}
  W(x,y,z,o=V()){return o.set(x,y,z).applyMatrix4(this.mesh.matrixWorld)}
 }
-export class Core{constructor(boss,part,o,d,c={}){this.boss=boss;this.part=part;this.max=this.hp=(c.hp??500)*boss.hpMul;this.state='locked';this.armor=c.armor??0;this.armorMax=this.armor;this.heart=!!c.heart;this.big=c.big??1;
+export class Core{constructor(boss,part,o,d,c={}){this.boss=boss;this.part=part;this.max=this.hp=(c.hp??500)*2.1*boss.hpMul;this.state='locked';this.armor=c.armor??0;this.armorMax=this.armor;this.heart=!!c.heart;this.big=c.big??1;
   const g=part.g;d=V(...d).normalize();const p=V(...o);for(let k=0;k<90;k++){const s=g.sample(p.x,p.y,p.z);if(s<.05)break;p.addScaledVector(d,Math.max(s*.7,.04))}const e=.8;const n=V(g.sample(p.x+e,p.y,p.z)-g.sample(p.x-e,p.y,p.z),g.sample(p.x,p.y+e,p.z)-g.sample(p.x,p.y-e,p.z),g.sample(p.x,p.y,p.z+e)-g.sample(p.x,p.y,p.z-e)).normalize().lerp(d.clone().negate(),.5).normalize();
   this.lp=p.clone().addScaledVector(n,.5);this.ln=n;this.wp=V();this.wn=V();const gr=this.grp=new T.Group();gr.position.copy(p).addScaledVector(n,.15);gr.quaternion.setFromUnitVectors(V(0,0,1),n);const s=(this.heart?2.1:1.35)*this.big/part.s;gr.scale.setScalar(s);part.mesh.add(gr);this.r=2.6*(this.heart?1.6:1)*this.big;
   this.cm=glowMat({c1:this.heart?'#ff2f5a':'#ff6a1e',c2:this.heart?'#ffc0d0':'#ffe28a',pow:1.7});this.me=new T.Mesh(models.core.geo,this.cm);this.ring=new T.Mesh(models.ring.geo,boss.ringM);this.cr=new T.Mesh(models.crystal.geo,boss.crM);this.cr.rotation.x=Math.PI/2;this.cr.scale.setScalar(.95);this.cr.visible=this.armor>0;for(const q of[this.me,this.ring,this.cr]){q.userData.shared=true;q.castShadow=true;gr.add(q)}this.fl=0;this.target=true;this.cd=0;gr.visible=false}
@@ -20,30 +20,34 @@ export class Core{constructor(boss,part,o,d,c={}){this.boss=boss;this.part=part;
 }
 // ---------------------------------------------------------------- base class
 export class Boss{
- constructor(g,o={}){this.g=g;this.o=o;this.hpMul=o.hp??1;this.spd=o.spd??1;this.parts=[];this.cores=[];this.legs=[];this.group=new T.Group();g.scene.add(this.group);const b=g.world.b;this.mat=rockMat({a:this.pal?.[0]??b.rock[0],b:this.pal?.[1]??b.rock[1],m1:b.rock[2],m2:b.rock[3],glow:'#ff6a2a',g:.9,moss:this.mossy??1});this.ringM=rockMat({a:'#4a3f44',b:'#8a7468',moss:0,g:2.2,glow:'#ffa040',scale:3});this.crM=glowMat({c1:'#3f8ae8',c2:'#e8fbff',pow:.95});
+ constructor(g,o={}){this.g=g;this.o=o;this.hpMul=o.hp??1;this.spd=o.spd??1;this.parts=[];this.cores=[];this.legs=[];this.group=new T.Group();g.scene.add(this.group);const b=g.world.b;const pl={turtle:['#4c8078','#b9dcae'],harubang:['#77707c','#cbbcae'],serpent:['#1d7480','#7fe0bf'],whale:['#4a72b4','#d4e6fa'],king:['#7d6c98','#dcc2b0']}[o.key]??['#8a8a8a','#ddd'];this.mat=rockMat({a:pl[0],b:pl[1],m1:b.rock[2],m2:b.rock[3],glow:'#ffa63c',g:.5,moss:this.mossy??1});this.ringM=rockMat({a:'#4a3f44',b:'#8a7468',moss:0,g:2.2,glow:'#ffa040',scale:3});this.crM=glowMat({c1:'#3f8ae8',c2:'#e8fbff',pow:.95});
   this.pos=V(0,0,0);this.yaw=0;this.vel=0;this.tv=0;this.ty=0;this.bob=0;this.pitch=0;this.roll=0;this.tp=0;this.tr=0;this.crouch=0;this.tc=0;this.lift=0;this.t=0;this.phase=-1;this.dead=false;this.rage=0;this.shakeT=0;this.onT=0;this.lush=0;this.r=rng(g.world.seed*13+3);this.stun=0;this.actT=0}
  P(n,o){return new Part(this,n,o)}
+ eyes(part,p,r,col,fl=.62){this.eyeM=glowMat({c1:col,c2:'#fff6d8',pow:1.5});this.eyeC=C(col);this.eyeL=[1,-1].map(s=>{const m=new T.Mesh(new T.SphereGeometry(r,16,12),this.eyeM);m.position.set(p[0]*s,p[1],p[2]);m.scale.set(1,fl,.8);m.rotation.z=s*.22;part.mesh.add(m);return m});this.eyeF=fl}
  core(part,o,d,c){const k=new Core(this,part,o,d,c);this.cores.push(k);return k}
  plant(part,nT,nG,kind,col,ylo=.3,smin=.8,smax=1.5){const sf=this.g.world.surf(part.name,.8,ylo),r=this.r,T1=[],G1=[];if(!sf.length)return;const b=this.g.world.b;for(let k=0;k<nT*8&&T1.length<nT;k++){const q=r.pick(sf);if(T1.some(t=>Math.hypot(t.x-q[0],t.y-q[1],t.z-q[2])<4.5)||this.cores.some(c=>c.part===part&&c.lp.distanceTo(v.set(q[0],q[1],q[2]))<8))continue;T1.push({x:q[0],y:q[1]-.4,z:q[2],r:r()*6.28,s:r.r(smin,smax),v:r.r(.85,1.1)})}for(let k=0;k<nG;k++){const q=r.pick(sf);G1.push({x:q[0],y:q[1]-.1,z:q[2],nx:q[3],ny:q[4],nz:q[5],s:r.r(.9,2)})}instTrees(kind,col,T1,part.mesh);instTufts(G1,b.tip,part.mesh)}
  get hp(){let s=0;for(const c of this.cores)s+=c.hp;return s}get maxHp(){let s=0;for(const c of this.cores)s+=c.max;return s}
  start(){this.sync();this.nextPhase();this.gen=this.ai()}
  nextPhase(){this.phase++;const ids=this.phases[this.phase];if(!ids){this.die();return}for(const i of ids)this.cores[i].activate();this.onPhase?.(this.phase);this.g.onPhase(this.phase,this)}
- onHit(c,d){this.g.onBossHit(c,d);this.mat.uniforms.uHit.value=Math.min(1,.35+d/900)}
+ onHit(c,d){this.g.onBossHit(c,d);this.mat.uniforms.uHit.value=Math.min(1,.4+d/900);this.mat.uniforms.uHitP.value.copy(c.wp)}
  coreBroken(c){const g=this.g;g.fx.show('orb',c.wp,26*(c.heart?2:1),.6,'#ffb060',{bill:true});g.fx.show('ring',c.wp,34,.7,'#ffd890',{bill:true});g.fx.burst(c.wp,80,{type:SPARK,col:['#ffb050','#fff0b0','#ff6a3a'],speed:60,size:.55,grav:22});g.fx.burst(c.wp,46,{type:PETAL,col:[g.world.b.petal[0],g.world.b.petal[1]],speed:22,size:.5,grav:3,drag:1.2,life:5});g.fx.debris(c.wp,14,6,24);g.sfx('coreBreak',c.wp);g.coreBreak(c);
-  if(this.phases[this.phase].every(i=>this.cores[i].state==='broken')){if(this.phases[this.phase+1]){this.stagger(this.staggerT??5.5);this.g.haz.delay(1.2,()=>{if(!this.dead)this.nextPhase()})}else this.die()}else this.flinch(c)}
+  if(this.phases[this.phase].every(i=>this.cores[i].state==='broken')){if(this.phases[this.phase+1]){this.stagger((this.staggerT??5.5)*.72);this.g.haz.delay(1.2,()=>{if(!this.dead)this.nextPhase()})}else this.die()}else this.flinch(c)}
  flinch(c){this.stun=Math.max(this.stun,1.6);this.tr=(c.part.mir?-1:1)*.1;this.g.sfx('groan',c.wp);this.abort=true}
  stagger(t){this.stun=Math.max(this.stun,t);this.abort=true;this.g.sfx('groanBig',this.center());this.g.shake(1.1);this.g.onStagger?.(t)}
- die(){if(this.dead)return;this.dead=true;this.deadT=0;this.abort=true;this.gen=null;this.g.onBossDead(this)}
- center(){return v.set(this.pos.x,this.pos.y+30,this.pos.z).clone()}
+ die(){if(this.dead)return;this.dead=true;this.deadT=0;this.abort=true;this.gen=null;this.sprout();this.g.onBossDead(this)}
+ sprout(){ // blossom trees burst out of the sleeping mountain
+  this.spr=[];const b=this.g.world.b,r=this.r;this.parts.forEach((p,i)=>{if(p.off||p.jawless)return;const sf=this.g.world.surf(p.name,.62,.35);if(!sf.length)return;const n=clamp(Math.round(p.R*.22),2,9),L=[];for(let k=0;k<60&&L.length<n;k++){const q=r.pick(sf);if(L.some(t=>Math.hypot(t.x-q[0],t.y-q[1],t.z-q[2])<5))continue;L.push({x:q[0],y:q[1]-.4,z:q[2],r:r()*6.28,s:r.r(.7,1.35),v:r.r(.9,1.1)})}const m=instTrees('blossom',i%3?[b.fl[0],'#fff0f4']:[b.fl[1],'#ffffff'],L,p.mesh);if(m){m.material.uniforms.uGrow.value=0;m.frustumCulled=false;this.spr.push({u:m.material.uniforms.uGrow,t:1.1+i*.09+r()*.5})}})}
+ center(){return V(this.pos.x,this.pos.y+({turtle:8,harubang:13,tiger:3}[this.key]??0),this.pos.z)}
  *wait(t){let k=0;while(k<t){k+=yield}}
  *ai(){while(true)yield}
  step(dt){ // AI + motion + collider refresh
   this.t+=dt;if(this.stun>0){this.stun-=dt;if(this.stun<=0){this.tc=0;this.tr=0;this.tp=0;this.gen=this.ai();this.recover?.()}}else if(this.gen){if(this.abort){this.abort=false;this.gen=this.ai()}this.gen.next(dt*this.spd)}
   this.abort=false;const ph=this.g.p;const on=ph.onPart?.boss===this||ph.hook?.obj?.boss===this&&ph.mode==='hang';this.onT=on?this.onT+dt:Math.max(0,this.onT-dt*2);
-  this.mat.uniforms.uHit.value=damp(this.mat.uniforms.uHit.value,0,9,dt);this.mat.uniforms.uGlow.value=this.dead?damp(this.mat.uniforms.uGlow.value,0,2,dt):.5+this.phase*.75+(this.stun>0?.6:0)+this.rage*2.5;
-  if(this.dead){this.deadT+=dt;this.lushT=(this.lushT??0)+0}this.move(dt);this.sync();for(const c of this.cores){c.cd-=dt;c.update(dt)}}
+  this.mat.uniforms.uHit.value=damp(this.mat.uniforms.uHit.value,0,9,dt);this.mat.uniforms.uGlow.value=this.dead?damp(this.mat.uniforms.uGlow.value,0,2,dt):.45+Math.max(0,this.phase)*.35+(this.stun>0?.3:0)+this.rage*1.1;
+  if(this.eyeM){const u=this.eyeM.uniforms,k=this.dead?0:this.stun>0?.25:this.rage>.3?1.15:this.t%4.7<.13?.1:1;this.eyeK=damp(this.eyeK??1,k,16,dt);for(const m of this.eyeL){m.scale.y=this.eyeF*Math.max(.02,this.eyeK);m.visible=this.eyeK>.03}u.uC1.value.copy(this.eyeC).lerp(EYR,clamp(this.rage));u.uPow.value=1.5+this.rage*1.2}
+  if(this.dead){this.deadT+=dt;for(const s of this.spr){const k=clamp((this.deadT-s.t)/1.1);s.u.value=k<=0?0:1+2.3*(k-1)**3+1.3*(k-1)**2}this.lushT=(this.lushT??0)+0}this.move(dt);this.sync();for(const c of this.cores){c.cd-=dt;c.update(dt)}}
  sync(){this.group.updateMatrixWorld(true);for(const p of this.parts)p.sync();for(const c of this.cores)c.sync()}
- hotHit(p,d,kb=22){const q=this.g.p;if(q.inv>0)return;if(p.sd(q.pos.x,q.pos.y,q.pos.z)<2.2){v.set(q.pos.x-p.wx,0,q.pos.z-p.wz).setLength(kb);v.y=14;q.hurt(d,v.clone());return true}}
+ hotHit(p,d,kb=22){const q=this.g.p;if(q.inv>0)return;if(p.sd(q.pos.x,q.pos.y,q.pos.z)<1.5){v.set(q.pos.x-p.wx,0,q.pos.z-p.wz).setLength(kb);v.y=14;q.hurt(d,v.clone());return true}}
  // ---- legs
  leg(up,lo,hip,o){const l={up,lo,hip:V(...hip),L1:o.L1,L2:o.L2,pole:o.pole??1,grp:o.grp,f:V(),a:V(),b:V(),t:1,rest:V(hip[0]*(o.sp??1.1),0,hip[2]+(o.fz??0)),h:o.h??9,body:o.body};this.legs.push(l);return l}
  place(x,z,yaw){this.pos.set(x,0,z);this.yaw=yaw;for(const l of this.legs){this.restW(l,l.f);l.f.y=this.g.world.ground(l.f.x,l.f.z);l.b.copy(l.f);l.t=1}this.pos.y=this.g.world.ground(x,z)+this.stance}
@@ -57,6 +61,7 @@ export class Boss{
  solveLegs(bodyQ){for(const l of this.legs){const h=(this._h??=V()).copy(l.hip);const b=l.body?.mesh??this.body.mesh;b.updateMatrix();h.applyMatrix4(b.matrix);const pole=(this._pl??=V()).set(Math.sin(this.yaw),.0,Math.cos(this.yaw)).multiplyScalar(l.pole);this.ik(l.up,l.lo,h,l.f,l.L1,l.L2,pole)}}
  look(node,base,tgt,mx,my,rate,dt,off=0){ // aim a child node (+Z forward) at world target, in parent space
   const pr=node.parent;v.copy(tgt);pr.worldToLocal(v);v.sub(node.position);const ya=clamp(Math.atan2(v.x,v.z),-mx,mx),pi=clamp(-Math.atan2(v.y,Math.hypot(v.x,v.z)),-my,my)+off;node.rotation.order='YXZ';node.rotation.y=damp(node.rotation.y,ya,rate,dt);node.rotation.x=damp(node.rotation.x,pi,rate,dt)}
+ eye(){const g=this.g;return g.cine?.k==='intro'?g.cam.pos:g.p.pos}
  toPlayer(){const p=this.g.p.pos;return Math.atan2(p.x-this.pos.x,p.z-this.pos.z)}
  pdist(){const p=this.g.p.pos;return Math.hypot(p.x-this.pos.x,p.z-this.pos.z)}
  dispose(){this.g.scene.remove(this.group);this.group.traverse(o=>{if(o.isMesh&&!o.userData.shared){o.geometry.dispose();o.material.dispose()}})}

@@ -37,7 +37,7 @@ const turtle=()=>[
   for(const p of shellPeaks)d=smin(d,cap(x,y,z,...p)+1.6*sin(y*.4+p[0])*.5,7);return d*.85},[-37,-19,-45],[37,44,45],1.35,oT,{ao:13}),
  R('tNeck',(x,y,z)=>smin(cap(x,y,z,0,0,-4,0,3,20,9.5,7.5),cap(x,y,z,0,4,0,0,8,16,6,4.5),4),[-13,-12,-16],[13,16,31],.95,{cell:6,step:1.3,crack:.8,rough:.7,seed:4}),
  R('tHead',(x,y,z)=>{const ax=A(x);let d=ell(x,y,z-7,9.5,8.5,12);d=smin(d,ell(x,y-1,z-17,6.5,5.5,7),4);d=smin(d,cap(x,y,z,0,2,20,0,-4.5,24.5,3.6,1.5),2);d=smax(d,-(y+4.5),1);
-  d=smin(d,cap(ax,y,z,4.5,6,10,8.5,5,4,2.6,2),1.6);d=smax(d,-sph(ax-7.6,y-2.1,z-10.5,2.7),1);d=smin(d,cap(ax,y,z,5,6,0,10,15,-9,3,.7),2);d=smin(d,cap(x,y,z,0,8,4,0,13,-4,2.8,.8),2);return d},[-15,-10,-15],[15,20,29],.72,{cell:5,step:.9,crack:.55,rough:.5,seed:6}),
+  d=smin(d,cap(ax,y,z,4.5,6,10,8.5,5,4,2.6,2),1.6);d=smax(d,-sph(ax-7.6,y-2.1,z-10.5,2.7),1);d=smin(d,cap(ax,y,z,5,6,0,10,15,-9,3,.7),2);d=smin(d,cap(x,y,z,0,8,4,0,13,-4,2.8,.8),2);return d},[-15,-10,-15],[15,20,29],.72,{cell:5,step:.45,crack:.3,rough:.4,seed:6},{meta:(a,b,c,m)=>({tone:m.tone*.6+.3,crack:m.crack*.45})}),
  R('tJaw',(x,y,z)=>smax(smin(ell(x,y,z-9,7.2,4,13),cap(x,y,z,0,-2,6,0,-5,1,3,1),2),y-1.2,1),[-9,-8,-7],[9,3,24],.7,{cell:5,step:.8,crack:.5,rough:.5,seed:7}),
  R('tLegU',(x,y,z)=>smin(cap(x,y,z,0,1,0,0,-16,0,10,8),ell(x,y+2,z,11,9,11),4),[-15,-27,-15],[15,13,15],1,{cell:6,step:1.5,crack:.9,rough:.8,seed:8}),
  R('tLegL',(x,y,z)=>{let d=smin(cap(x,y,z,0,0,0,0,-11,0,7.6,8.4),cyl(x,y+12.5,z,9.5,2.8,1.5),4);for(const a of[-.7,0,.7]){const s=sin(a)*9.3,c=cos(a)*9.3;d=smin(d,cap(x,y,z,s*.8,-11,c*.8,s*1.2,-14,c*1.2,3,2),1.5)}return smax(d,-y-16,1)},[-14,-18,-13],[14,10,16],.9,{cell:5.5,step:1.2,crack:.8,rough:.7,seed:9}),
@@ -54,7 +54,7 @@ const harubang=()=>[
   d=smin(d,cap(x,y,z,0,13.5,9.5,0,6.2,13,1.5,2.9),1.2);d=smin(d,sph(ax-1.9,y-5.8,z-11.8,1.8),.9);
   d=smin(d,torus(ax-5,z-9.3,y-12,3.1,.75),.5);d=smin(d,sph(ax-5,y-12,z-7.9,2.75),.3);d=smin(d,cap(ax,y,z,1.9,16.1,10.1,7.8,16.6,7.6,1.1),.8);
   d=smax(d,-cap(ax,y,z,0,1.6,11.6,4.3,2,9.9,.55),.5);d=smin(d,cap(ax,y,z,0,.2,11,3.4,.6,10,.9),.7);d=smin(d,ell(ax-11.2,y-9,z+.5,1.7,4.6,2.7),.9);
-  d=smin(d,cyl(x,y-19.5,z,13.2,1.1,.9),1);d=smin(d,ell(x,y-21,z,9.8,9.5,9.6),1.2);return d}),[-15,-5,-14],[15,32,18],.8,{...oH,cell:9},{ao:5}),
+  d=smin(d,cyl(x,y-19.5,z,13.2,1.1,.9),1);d=smin(d,ell(x,y-21,z,9.8,9.5,9.6),1.2);return d}),[-15,-5,-14],[15,32,18],.8,{...oH,cell:9,step:.4,crack:.25,rough:.4},{ao:5,meta:(a,b,c,m)=>({tone:m.tone*.6+.3,crack:m.crack*.45})}),
  R('hArmU',PR((x,y,z)=>cap(x,y,z,0,0,0,0,-15,0,6,4.8),2),[-8,-22,-8],[8,8,8],.8,oH),
  R('hArmL',PR((x,y,z)=>smin(smin(cap(x,y,z,0,0,0,0,-12,0,4.8,4.3),torus(x,y+10.5,z,4.3,.9),.6),fingers(x,y+13.5,z,7),1),2),[-8,-30,-8],[8,7,10],.68,{...oH,cell:8,step:.5},{ao:3.5}),
  R('hLegU',PR((x,y,z)=>cap(x,y,z,0,0,0,0,-10,0,7.2,6.4),2),[-9,-19,-9],[9,9,9],.85,oH),
@@ -68,7 +68,7 @@ const serpent=()=>[
  R('sHead',(x,y,z)=>{const ax=A(x);let d=ell(x,y+.5,z-5,8.2,7.3,12);d=smin(d,box(x,y+.2,z-18,5.2,3.6,10,2.6),4);d=smax(d,-(y+3.4),.8);d=smin(d,ell(ax-3,y-3.7,z-26,2.2,1.9,2.8),1.2);
   d=smin(d,cap(ax,y,z,3.4,5.6,13,8,7,2,2,2.2),1.5);d=smax(d,-sph(ax-6.9,y-2.6,z-9,2.5),.7);
   d=smin(d,cap(ax,y,z,4.5,5.5,0,9,15,-12,2.6,1.7),1.5);d=smin(d,cap(ax,y,z,9,15,-12,8,22,-23,1.7,.4),1);d=smin(d,cap(ax,y,z,8.6,14,-11,13.5,18,-12,1.3,.4),.8);
-  d=smin(d,cap(ax,y,z,7.5,-1,-1,15,-2,-11,2.6,.4),1.5);d=smin(d,cap(ax,y,z,7.5,2,-3,14,5,-13,2.2,.3),1.5);for(let i=0;i<5;i++)d=smin(d,cap(ax,y,z,4.1,-2.6,13+i*3,4.3,-5.2,13.4+i*3,.75,.15),.3);return d},[-17,-8,-26],[17,24,31],.72,{...oS,cell:4.5},{ao:4.5}),
+  d=smin(d,cap(ax,y,z,7.5,-1,-1,15,-2,-11,2.6,.4),1.5);d=smin(d,cap(ax,y,z,7.5,2,-3,14,5,-13,2.2,.3),1.5);for(let i=0;i<5;i++)d=smin(d,cap(ax,y,z,4.1,-2.6,13+i*3,4.3,-5.2,13.4+i*3,.75,.15),.3);return d},[-17,-8,-26],[17,24,31],.72,{...oS,cell:4.5,step:.5,crack:.4},{ao:4.5,meta:(a,b,c,m)=>({tone:m.tone*.6+.3,crack:m.crack*.45})}),
  R('sJaw',(x,y,z)=>{let d=smax(box(x,y,z-12,4.9,2.6,14,2.2),y-1,.6);for(let i=0;i<4;i++)d=smin(d,cap(A(x),y,z,3.7,.6,14+i*3,3.8,3,14.3+i*3,.7,.15),.3);return smin(d,cap(x,y,z,0,-1,10,0,-8,6,2,.3),1)},[-7,-10,-4],[7,4,28],.62,oS),
  R('sSeg',(x,y,z)=>{let d=(H(x,y*1.03)-7.1+.07*A(z)-scale(x,y,z))*.9;d=smax(d,A(z)-7.5,2.5);d=smin(d,smax(cyl(x,y+4.6,z,0,0)*0+ell(x,y+4,z,4.8,4.4,7.5),A(((z*.4%1)+1)%1-.5)*-1+.05,1.2),1.2);d=smin(d,cap(x,y,z,0,5.5,2,0,12.5,-4.5,2.5,.4),1.6);d=smin(d,cap(A(x),y,z,4.5,5,1,8,8.5,-4,1.6,.3),1.2);return d},[-11,-11,-9.5],[11,14.5,9.5],.72,oS,{ao:4}),
  R('sTail',(x,y,z)=>{let d=cap(x,y,z,0,0,4,0,0,-20,5.4,1)-scale(x,y,z)*.6;d=smin(d,smax(ell(x,y-1,z+24,.9,8,10),-(z+34-A(y)*.9),1),1.2);return smin(d,cap(x,y,z,0,4,0,0,9,-6,2,.3),1)},[-7,-11,-37],[7,13,10],.68,oS)];
@@ -78,7 +78,7 @@ const oW={cell:9,step:1.2,crack:.7,rough:.7,seed:31};
 const pleat=(x,y)=>y<-2?.8*Math.max(0,sin(Math.atan2(x,-y)*13))*sstep(-2,-7,y):0;
 const whale=()=>[
  R('wFront',(x,y,z)=>{const ax=A(x);let d=ell(x,y,z-9,18,15.5,40);d=smin(d,ell(x,y+2,z-32,13.5,10,20),5);d=d+pleat(x,y);d=smax(d,-cap(ax,y,z,0,-3,54,15.5,-1.2,20,.9),.9);d=smin(d,ell(ax-15.6,y-1.8,z-17,2.4,2.1,3),1.2);d=smax(d,-(z+13),4);
-  d=smin(d,smax(ell(x,y-13.2,z-2,14,4.5,24),-(z+13),3),3);d=smin(d,cap(x,y,z,-4,15,4,-5,31,2,6,2),3);d=smin(d,cap(x,y,z,6,15,-4,8,25,-5,5,1.6),3);for(let i=0;i<5;i++)d=smin(d,sph(ax-3,y-10+i*.8,z-30-i*3.4,1.3),1);return d},[-22,-21,-17],[22,35,55],1.25,oW,{ao:10}),
+  d=smin(d,smax(ell(x,y-13.2,z-2,14,4.5,24),-(z+13),3),3);d=smin(d,cap(x,y,z,-4,15,4,-5,31,2,6,2),3);d=smin(d,cap(x,y,z,6,15,-4,8,25,-5,5,1.6),3);for(let i=0;i<5;i++)d=smin(d,sph(ax-3,y-10+i*.8,z-30-i*3.4,1.3),1);return d},[-22,-21,-17],[22,35,55],1.15,{...oW,step:.7,crack:.45},{ao:10,meta:(a,b,c,m)=>({tone:m.tone*.6+.3,crack:m.crack*.45})}),
  R('wMid',(x,y,z)=>{const r=mix(17,10.5,sstep(8,-34,z));let d=(H(x/1.08,y)-r)*.9+pleat(x,y)*.8;d=smax(d,A(z+13)-22,5);d=smin(d,cap(x,y,z,0,9,-16,0,17,-25,4.5,1),3);d=smin(d,smax(ell(x,y-13,z,11,3.5,14),z-8,2),3);return d},[-20,-19,-38],[20,21,12],1.15,oW,{ao:9}),
  R('wTail',(x,y,z)=>{let d=cap(x,y*.9,z,0,0,4,0,0,-34,9.6,3.4);return smin(d,cap(x,y,z,0,5,-14,0,10,-20,2.5,.5),2)},[-11,-12,-39],[11,13,15],.95,oW),
  R('wFluke',(x,y,z)=>{const ax=A(x);let d=smax(ell(ax-10,y-.04*ax*ax*.1,z+5+.28*ax,14,2,7.5),-(z+14-.0*ax),1);d=smax(d,-cyl(x,y,z+19,7,9),2);return smin(d,ell(x,y,z,4,2.8,7),3)},[-26,-5,-19],[26,7,8],.85,oW),
@@ -104,9 +104,9 @@ const beard=(x,y,z)=>{const a=x*.9+1.6*fbm(x*.1,y*.06,1,2);return .9*A(((a*.28%1
 const king=()=>[
  R('kBase',(x,y,z)=>{const q=H(x,z),a=Math.atan2(z,x);const r=17+34*Math.pow(clamp(-y/46,0,1),1.5)+2.2*sin(a*9+y*.06)+1.2*sin(y*.35);return smax((q-r)*.72,A(y+22)-24,4)},[-58,-47,-58],[58,4,58],2,oK,{ao:16}),
  R('kTorso',(x,y,z)=>{const ax=A(x);let d=ell(x,y-18,z,22,26,16);d=smin(d,ell(ax-17,y-32,z,11.5,10,11.5),6);d=smax(d,-(y+2),3);for(const p of[[20,38,-2,24,56,-4,6,1],[27,34,3,34,46,3,4.5,.8],[13,40,-8,14,54,-11,5,1]])d=smin(d,cap(ax,y,z,...p),3);d=smin(d,torus(x/1.25,y-5,z/.95,16.5,1.8),1.5);return d},[-42,-5,-20],[42,60,22],1.55,oK,{ao:13}),
- R('kHead',(x,y,z)=>{const ax=A(x);let d=ell(x,y-9,z,11,13,11);d=smin(d,cap(x,y,z,0,13,9,0,5.5,14,1.8,3),1.5);d=smin(d,ell(ax-2.4,y-5.2,z-11.8,1.9,1.6,2),1);d=smin(d,cap(ax,y,z,1.8,15.5,10.6,10,18,5,2.1,1.2),1.2);d=smin(d,cap(ax,y,z,10,18,5,15,14,2,1.5,.3),1);d=smax(d,-ell(ax-4.8,y-11.6,z-10.2,2.6,1.5,2.5),.7);
+ R('kHead',(x,y,z)=>{const ax=A(x);let d=ell(x,y-9,z,11,13,11);d=smin(d,cap(x,y,z,0,13,9,0,5.5,14,1.8,3),1.5);d=smin(d,ell(ax-2.4,y-5.2,z-11.8,1.9,1.6,2),1);d=smin(d,cap(ax,y,z,1.8,15.5,10.6,10,18,5,2.1,1.2),1.2);d=smin(d,cap(ax,y,z,10,18,5,15,14,2,1.5,.3),1);d=smax(d,-ell(ax-4.8,y-11.6,z-10.6,2.9,1.7,2.8),.7);
   const bd=smax(ell(x,y+10,z-7.5,10.5-.0*y,22,6.5)-beard(x,y,z),y-4.5,2);d=smin(d,bd,1.4);d=smin(d,cap(ax,y,z,1,2.8,13.2,10.5,-3.5,10.5,1.7,.5),.8);d=smin(d,ell(ax-11.4,y-8,z,1.8,5.5,3),1);
-  for(const p of[[0,20,-1,0,45,-4,6.5,1],[6.5,19,0,10,36,-2,5,.9],[10,15,-3,18,28,-5,4,.7],[3,19,5,4,31,6,3.6,.7]])d=smin(d,cap(ax,y,z,...p),2.2);return d},[-22,-34,-14],[22,48,19],1,{...oK,cell:8,step:1.1,crack:.6,rough:.6},{ao:7}),
+  for(const p of[[0,20,-1,0,45,-4,6.5,1],[6.5,19,0,10,36,-2,5,.9],[10,15,-3,18,28,-5,4,.7],[3,19,5,4,31,6,3.6,.7]])d=smin(d,cap(ax,y,z,...p),2.2);return d},[-22,-34,-14],[22,48,19],1,{...oK,cell:7,step:.5,crack:.3,rough:.45},{ao:7,meta:(a,b,c,m)=>({tone:m.tone*.6+.3,crack:m.crack*.45})}),
  R('kHand',(x,y,z)=>{let d=box(x,y,z,9,4,9,3.4);for(let i=0;i<4;i++){const o=-6.9+i*4.6,l=[0,2.5,2,-.8][i];d=smin(d,cap(x,y,z,o,0,7,o*1.1,-.5,15+l,2.7,2.4),1);d=smin(d,cap(x,y,z,o*1.1,-.5,15+l,o*1.12,-4,21+l,2.4,1.9),.6)}d=smin(d,cap(x,y,z,8,-1,-1,15.5,-2,5,2.9,2.5),1.5);d=smin(d,cap(x,y,z,15.5,-2,5,17,-4.5,10.5,2.5,1.9),.7);d=smin(d,smax(cyl(x,z+10,y,5.5,5,1),-cyl(x,z+15,y,3,4),1),1.5);return d},[-14,-9,-18],[21,7,29],.95,{...oK,cell:7,step:.9,crack:.6,rough:.6},{ao:6}),
  R('kFist',(x,y,z)=>{let d=box(x,y,z,9,7,8,4);for(let i=0;i<4;i++){const o=-6.9+i*4.6;d=smin(d,cap(x,y,z,o,2.6,8.5,o,-4.5,8.8,2.9,2.7),.7)}d=smin(d,cap(x,y,z,9,0,1,5,-2.5,11.5,2.9,2.4),1);return smin(d,cyl(x,z+10,y,6,4,1),1.5)},[-13,-10,-17],[14,10,15],.9,{...oK,cell:7,step:.9,crack:.6,rough:.6},{ao:6})];
 
