@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>산이 걷는다</title>
+<meta name="claude:search" content="산이 걷는다 (Mountains Walk): a 3D action roguelite game played in the browser. You swing on two hooks through stone pillars and strike the glowing hearts of six walking mountain colossi from Korean folklore, where speed is damage. Bright painterly landscapes, relic choices, unlockable blades, Korean and English. Keyboard and mouse, gamepad or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<link rel="stylesheet" href="./style.css"></head><body>
+<canvas id="gl"></canvas><canvas id="hud"></canvas>
+<div id="touch"><div class="zone"></div><div class="stick" style="left:120px;bottom:120px;top:auto;opacity:.35"><div class="nub"></div></div><button data-b="Th" class="t1">갈고리</button><button data-b="Ts" class="t2">베기</button><button data-b="Tj" class="t3">점프</button><button data-b="Td" class="t4">급강하</button><button data-b="Tu" class="t5">필살</button><button data-b="Tc" class="t6">심장</button><button id="tp" class="t7" aria-label="일시정지"></button></div>
+<div id="ui"><div id="boot"><h1>산이 걷는다</h1><div class="bar"><i></i></div><p></p></div></div>
+<div id="fade"></div>
+<script type="module" src="./src/main.js"></script></body></html>
