@@ -1,0 +1,17 @@
+// Interface text: [Korean, English].
+export const T = {
+  sub: ['죽은 섬에 꽃을 피우는 난투극', 'Fight the ash. Leave flowers behind.'],
+  play: ['시작하기', 'Play'], garden: ['나의 정원', 'My Garden'], ach: ['업적', 'Achievements'], settings: ['설정', 'Settings'], quit: ['게임 끝내기', 'Quit'], back: ['뒤로', 'Back'], go: ['출발!', 'Go!'],
+  choose: ['누구로 갈까?', 'Who goes?'], wind: ['바람 세기', 'Wind'], endless: ['끝없는 정원', 'Endless Garden'], endlessD: ['쓰러질 때까지 섬이 이어진다', 'Islands keep coming until you fall'], locked: ['잠김', 'Locked'], owned: ['내 꽃잎', 'Petals'],
+  gardenD: ['모은 꽃잎으로 나무를 키우면 영원히 강해진다', 'Grow trees with petals. Every tree makes you stronger for good.'], full: ['다 자람', 'Fully grown'], refund: ['모두 되돌리기', 'Refund all'],
+  levelup: ['하나 골라!', 'Pick one!'], newW: ['새 무기', 'New weapon'], newC: ['새 부적', 'New charm'], lv: ['레벨', 'Level'], reroll: ['다시 뽑기', 'Reroll'], pair: ['함께 키우면 최종 형태', 'Pair for the final form'], evoReady: ['상자를 열면 최종 형태!', 'Open a chest for the final form!'],
+  heal: ['들꽃 차', 'Wildflower Tea'], healD: ['체력을 절반 회복한다', 'Restore half your health'], coins: ['꽃잎 한 줌', 'Handful of Petals'], coinsD: ['꽃잎 15장', '15 petals'],
+  chest: ['보물 상자!', 'Treasure!'], evo: ['최종 형태!', 'Final form!'], take: ['좋아!', 'Nice!'], open: ['열기', 'Open'],
+  paused: ['잠깐 쉬기', 'Paused'], resume: ['계속하기', 'Resume'], giveup: ['그만두기', 'Give up'], sure: ['한 번 더 누르면 끝나', 'Press again to end'],
+  over: ['쓰러졌다…', 'Fallen…'], win: ['만개!', 'Full Bloom!'], winD: ['세 섬이 모두 살아났어', 'All three islands are alive again'], clear: ['섬이 살아났다!', 'The island lives!'], next: ['다음 섬으로', 'Next island'], again: ['한 판 더!', 'Again!'], home: ['처음으로', 'Title'],
+  time: ['버틴 시간', 'Time'], kills: ['처치', 'Defeated'], combo: ['최고 연속', 'Best combo'], bloomed: ['꽃피운 땅', 'Bloomed'], level: ['레벨', 'Level'], earned: ['얻은 꽃잎', 'Petals earned'], best: ['최고 기록!', 'New best!'], dmg: ['누가 제일 잘했나', 'Who did the work'], buyHint: ['나무를 키울 수 있어!', 'You can grow a tree!'],
+  master: ['전체 소리', 'Master volume'], music: ['음악', 'Music'], sfx: ['효과음', 'Effects'], lang: ['언어', 'Language'], quality: ['그래픽', 'Graphics'], q: [['가볍게', '보통', '최고'], ['Light', 'Normal', 'Best']], shake: ['화면 흔들림', 'Screen shake'], flash: ['번쩍임', 'Flashes'], nums: ['피해 숫자', 'Damage numbers'], aim: ['조준', 'Aiming'], aims: [['마우스', '자동'], ['Mouse', 'Automatic']], full2: ['전체 화면', 'Fullscreen'], on: ['켬', 'On'], off: ['끔', 'Off'], reset: ['저장 지우기', 'Erase save'],
+  h_move: ['{WASD}로 움직여! 무기는 알아서 나가', 'Move with {WASD}. Your weapons fire on their own.'], h_moveT: ['왼쪽을 끌어서 움직여! 무기는 알아서 나가', 'Drag on the left to move. Your weapons fire on their own.'],
+  h_dash: ['{SPACE} 구르기! 구르는 동안은 안 맞아', '{SPACE} to dash. Nothing can hit you mid-dash.'], h_dashT: ['구르기 버튼! 구르는 동안은 안 맞아', 'Dash button: nothing can hit you mid-dash.'], h_land: ['꽃밭 위에선 빨라지고 체력이 차올라', 'On flowers you run faster and slowly heal.'], h_burst: ['{E} 만개! 지금이야, 전부 날려버려', '{E} Full Bloom! Now, blow them all away!'], h_burstT: ['꽃 버튼을 눌러! 전부 날려버려', 'Tap the flower! Blow them all away!'], h_bud: ['분홍 화살표를 따라가면 큰 봉오리가 있어', 'Follow the pink arrows to the great buds.'],
+  w_ring: ['포위됐다!', 'Surrounded!'], w_rush: ['나방 떼가 온다!', 'Moth swarm!'], w_elite: ['우두머리 등장! 상자를 갖고 있어', 'A brute appears, carrying treasure!'], mile: [['꽃비가 내린다!', '나비가 돌아왔다!', '섬이 숨을 쉰다!'], ['Flower rain!', 'The butterflies return!', 'The island breathes!']], mileD: ['체력 회복 + 만개 충전', 'Healed, and Full Bloom is ready'], burstN: ['마리 처치!', ' defeated!'], unlocked: ['새로 열림', 'Unlocked'], comboT: ['연속!', 'combo!'], isle: ['섬', 'Island'], tip: ['{1}{2}{3} 으로 고르기', 'Choose with {1}{2}{3}'],
+};
