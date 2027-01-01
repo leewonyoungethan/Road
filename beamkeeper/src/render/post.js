@@ -29,7 +29,7 @@ export class Post {
         c=mix(vec3(l),c,1.12);
         c=mix(c,c*vec3(.93,1.,1.06)+vec3(0.,.003,.009),(1.-dawn));
         float v=dot(d*vec2(min(asp,1.7)/1.5,1.),d*vec2(min(asp,1.7)/1.5,1.)); c*=1.-v*mix(1.05,.45,dawn);
-        c=mix(c,vec3(.55,.02,.015),hurt*smoothstep(.1,.6,v*1.6)*.9);
+        c=mix(c,vec3(.55,.02,.015),hurt*smoothstep(.16,.8,v*1.6)*.9);
         c=pow(c,vec3(1./2.2)); c+=(h(vU*900.)-.5)*grain; gl_FragColor=vec4(c*fade,1.);
       }`, { t: { value: null }, b: { value: null }, time: { value: 0 }, ca: { value: 0.01 }, bloom: { value: 0.85 }, hurt: { value: 0 }, flash: { value: 0 }, dawn: { value: 0 }, fade: { value: 1 }, grain: { value: 0.028 }, asp: { value: 1.78 }, bright: { value: 1 } });
     this.levels = 6;

@@ -99,7 +99,7 @@ export class World {
       case 'bolt': this.bolts.push({ a: [e.x + 2.5, 13, e.z - 3], b: [e.x, 0.3, e.z], t: 0.28, c: e.bad ? [1, 0.45, 0.5] : [0.65, 0.85, 1], w: 0.9, n: 7 }); this.glare(e.x, e.z, 3.2, 1.1, 1.5, 2, 0.25); P.burst(e.x, 0.4, e.z, 8, 7, 0.4, 0.15, 0.7, 0.88, 1, { i: 1.5 }); if (e.bad) this.kick(0.25); break;
       case 'arc': this.bolts.push({ a: [e.x, 0.8, e.z], b: [e.x2, 0.7, e.z2], t: 0.16, c: [1, 0.92, 0.45], w: 0.5, n: 4 }); break;
       case 'gull': this.bolts.push({ a: [0, 4.5, 0], b: [e.x, 0.6, e.z], t: 0.14, c: [0.9, 0.95, 1], w: 0.22, n: 1 }); P.burst(e.x, 0.6, e.z, 5, 4, 0.4, 0.12, 1, 1, 1); break;
-      case 'hurt': this.kick(0.25 + min(1, e.dmg / 18)); this.hurt = min(1, 0.45 + e.dmg / 25); this.ca = 1; P.burst(e.x * 0.6, 0.6, e.z * 0.6, 26, 8, 0.8, 0.22, 1, 0.3, 0.18, { grav: 8, up: 1.6 }); break;
+      case 'hurt': this.kick(0.25 + min(1, e.dmg / 18)); this.hurt = Math.max(this.hurt, min(0.9, 0.14 + e.dmg / 28)); this.ca = 1; P.burst(e.x * 0.6, 0.6, e.z * 0.6, 26, 8, 0.8, 0.22, 1, 0.3, 0.18, { grav: 8, up: 1.6 }); break;
       case 'slam': P.burst(e.x, 0.1, e.z, 50, 9, 0.9, 0.28, 0.5, 0.65, 0.75, { grav: 10, up: 2 }); R.add(e.x, e.z, 0.5, 4.5, 0.6, 0.8, 0.85, 1, 0.7, 0.2); this.kick(0.4); break;
       case 'disable': P.burst(e.x, 0.8, e.z, 24, 6, 0.8, 0.16, 1, 0.5, 0.3, { grav: 8, up: 1.4 }); R.add(e.x, e.z, 0.3, 2.2, 0.5, 1, 0.25, 0.2, 1); break;
       case 'repair': R.add(e.x, e.z, 1.8, 0.5, 0.5, 0.6, 1, 0.8, 0.8); break;

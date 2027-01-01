@@ -73,7 +73,7 @@ async function scene([name, secs, cap, night, pre, omen]) {
         const t = i / n, c = document.querySelector('.cap'); c.style.opacity = Math.max(0, Math.min(1, (t - 0.08) * 9, (0.95 - t) * 9));
         if (night === 12) { const a = 0.9 + t * 2.1, q = v.project(Math.cos(a) * 7, 0.5, Math.sin(a) * 7); k.mouse.x = q[0]; k.mouse.y = q[1]; }
         else if (night) {
-          if (i % 12 === 0) want = best(night < 6 ? 0.3 : 0.06); care(); let d = ((want - aim + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; aim += Math.max(-0.07, Math.min(0.07, d * 0.16));
+          if (i % 12 === 0) want = best(night < 6 ? 0.3 : 0.06); care(); v.hurt *= 0.5; let d = ((want - aim + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; aim += Math.max(-0.07, Math.min(0.07, d * 0.16));
           const q = v.project(Math.cos(aim) * 12, 0.5, Math.sin(aim) * 12); k.mouse.x = q[0]; k.mouse.y = q[1];
         }
         window.__tick(1000 / 30);
@@ -107,6 +107,6 @@ const todo = SCENES.filter((s) => !only || only.includes(s[0]) || only.includes(
 await Promise.all([0, 1, 2].map(async () => { while (next < todo.length) await scene(todo[next++]); })); await b.close();
 if (SCENES.every((s) => existsSync(dir + s[0] + '.mp4')) && existsSync(at('release/trailer/music.webm'))) {
   const secs = SCENES.reduce((n, s) => n + s[1], 0), list = dir + 'list.txt'; writeFileSync(list, SCENES.map((s) => `file '${s[0]}.mp4'`).join('\n'));
-  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-i', at('release/trailer/music.webm'), '-t', String(secs), '-af', `loudnorm=I=-16:TP=-1.5,afade=in:0:d=1,afade=out:st=${secs - 2.5}:d=2.5`, '-c:v', 'libx264', '-crf', '20', '-preset', 'medium', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', at(`steam/trailer/beamkeeper_${lang}.mp4`)], { stdio: 'inherit' });
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-i', at('release/trailer/music.webm'), '-t', String(secs), '-af', `loudnorm=I=-16:TP=-1.5,afade=in:0:d=1,afade=out:st=${secs - 2.5}:d=2.5`, '-c:v', 'libx264', '-crf', '23', '-preset', 'medium', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', at(`steam/trailer/beamkeeper_${lang}.mp4`)], { stdio: 'inherit' });
   console.log(`steam/trailer/beamkeeper_${lang}.mp4`);
 }
