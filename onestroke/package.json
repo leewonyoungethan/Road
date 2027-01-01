@@ -1,6 +1,6 @@
 {
   "name": "onestroke",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "An ink-painting action roguelite",
   "author": "ONE STROKE",
   "main": "electron/main.cjs",

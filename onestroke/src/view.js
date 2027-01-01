@@ -3,6 +3,7 @@ import { ARENA_W as AW, ARENA_H as AH, VIEW_H, COL } from './const.js';
 import { SP } from './art.js';
 import { TAU, clamp, lerp, smooth, ease, dist, resample } from './util.js';
 import { drawWarn } from './enemies.js';
+import { MV } from './moves.js';
 
 const fr = (n, t, sp = 7) => SP[n][Math.floor(Math.abs(t) * sp) % SP[n].length];
 const INKC = [0.1, 0.09, 0.12];
@@ -28,6 +29,11 @@ export function renderGame(r, G, raw) {
     if (z.k === 'magma') { const s = SP['splat' + ((z.seed * 7 | 0) % 8)][0]; r.spr(s, z.x, z.y, z.r * 3, z.r * 2.7, z.seed, COL.red, 0.72 * a, 0, 0, 1); r.spr(s, z.x, z.y, z.r * (2 + 0.15 * Math.sin(t * 6)), z.r * 1.8, z.seed + 1, COL.gold, 0.8 * a, 0, 0, 1); }
     if (z.k === 'bfire') { const s = SP['splat' + ((z.seed * 7 | 0) % 8)][0]; r.spr(s, z.x, z.y, z.r * 2.6, z.r * 2.2, z.seed, ink, 0.55 * a, 0, 0, 1); }
   }
+  for (const z of G.zones) { const a = Math.min(1, Math.max(0, z.t) * 6) * Math.min(1, (z.life - z.t) * 3);
+    if (z.k === 'ward') { r.poly(z.poly, COL.gold, 0.2 * a + 0.05 * a * Math.sin(t * 5)); r.ribbon(z.poly.concat([z.poly[0]]), () => 6, COL.gold, 0.95 * a, { kind: 1 }); const g = SP['g陣'][0], k = Math.min(150, z.r * 1.1); r.spr(g, z.x, z.y, k, k, 0, COL.gold, 0.4 * a, 0, 0, 1); }
+    if (z.k === 'vortex') for (let j = 0; j < 4; j++) { const q = []; for (let i = 0; i <= 26; i++) { const u = i / 26, k = u * 5.2 - t * 11 + j * 1.571, R = z.r * (1 - z.t * 0.55) * (0.12 + 0.88 * u); q.push({ x: z.x + Math.cos(k) * R, y: z.y + Math.sin(k) * R * 0.86 }); } r.ribbon(q, u => 4 + 24 * u * (1 - u) * 3, j % 2 ? ink : COL.seal, 0.75 * a, { dry: () => 0.35, u: j * 50 }); }
+  }
+  for (const p of G.props) drawProp(r, G, p, t, fade);
   for (const s of G.steles) { const q = SP.stele[0], done = s.n >= s.need, pu = s.t; r.spr(SP.shadow[0], s.x, s.y + 62, 130, 44, 0, ink, 0.3 * fade, 0, 0, 1); ringP(r, s.x, s.y, 96 + pu * 30 + Math.sin(t * 3) * 4, done ? COL.gold : COL.red, done ? 0.35 : 0.7, 2.5, (s.n / s.need)); r.spr(q, s.x, s.y, q.w * (1 + pu * 0.15), q.h * (1 + pu * 0.15), 0, done ? COL.gold : COL.red, fade, pu * 0.5); }
   for (const e of G.foes) { if (e.dead || (e.hide && !e.z)) continue; const sh = e.boss ? e.shadow : [e.r * 1.15, e.r * 0.42, e.r * 1.25]; if (!sh) continue; const k = e.z ? 1 - e.z / 480 : 1; r.spr(SP.shadow[0], e.x, e.y + sh[2], sh[0] * 2.3 * k, sh[1] * 2.3 * k, 0, pal.dark ? [0, 0, 0] : ink, (e.born < 1 ? e.born : 1) * 0.36, 0, 0, 1); }
   if (P.st !== 'dead') r.spr(SP.shadow[0], P.x, P.y + 50, 84, 30, 0, pal.dark ? [0, 0, 0] : ink, 0.4 * fade, 0, 0, 1);
@@ -40,11 +46,11 @@ export function renderGame(r, G, raw) {
   const act = G.foes.filter(e => !e.dead).map(e => ({ y: e.y + (e.boss ? 30 : 0), e })); act.push({ y: P.y + 46, p: 1 }); act.sort((a, b) => a.y - b.y);
   for (const a of act) a.p ? drawPlayer(r, G, P, t, fade) : drawFoe(r, G, a.e, t);
   for (const z of G.zones) { if (z.t < 0) continue; const a = Math.min(1, z.t * 6) * Math.min(1, (z.life - z.t) * 3); if (z.k === 'fire' || z.k === 'bfire') { const n = z.k === 'fire' ? 1 : 3; for (let i = 0; i < n; i++) { const s = fr('flame', t + z.seed + i * 0.37, 9), o = i * 2.1 + z.seed, d = n > 1 ? z.r * 0.5 : 6; r.spr(s, z.x + Math.cos(o) * d, z.y + Math.sin(o) * d * 0.7 - 14, s.w * (0.72 + 0.1 * Math.sin(t * 8 + z.seed)), s.h * 0.78 * a, 0, z.k === 'fire' ? COL.red : ink, a * 0.95); } } if (z.k === 'storm') { const s = SP.cloud[0]; r.spr(s, z.x + Math.sin(t * 2) * 8, z.y - 92, s.w * (z.r / 105), s.h * (z.r / 125), 0, COL.blue, 0.88 * a); ringP(r, z.x, z.y, z.r, COL.blue, 0.4 * a, 2); } }
-  for (const s of G.shots) { if (s.foe) { const q = fr('bullet', s.t + s.x * 0.01, 8), k = (s.r / 15) * (s.t < 0.15 ? s.t / 0.15 : 1); r.spr(q, s.x, s.y, q.w * 0.92 * k, q.h * 0.92 * k, 0, COL.red, 1); } else { const a = Math.atan2(s.vy, s.vx), q = s.k === 'ice' ? SP.ice[0] : SP.drop1[0]; s.k === 'ice' ? r.spr(q, s.x, s.y, 20, 42, a + Math.PI / 2, COL.blue, 1) : r.spr(q, s.x, s.y, 48, 26, a, s.k === 'gold' ? COL.gold : ink, 1, 0, 0, 1); } }
+  for (const s of G.shots) { if (s.foe) { const q = fr('bullet', s.t + s.x * 0.01, 8), k = (s.r / 15) * (s.t < 0.15 ? s.t / 0.15 : 1); r.spr(q, s.x, s.y, q.w * 0.92 * k, q.h * 0.92 * k, 0, COL.red, 1); } else if (s.k === 'wave') { const a = Math.atan2(s.vy, s.vx), q = SP.wave[0], o = 1 - (s.t / s.life) ** 2; r.spr(q, s.x, s.y, q.w * 1.15, q.h * 1.05, a, pal.fill, o * 0.9, 0, 0, 1); r.spr(q, s.x, s.y, q.w, q.h * 0.95, a, s.fire ? COL.red : ink, o, 0, 0, 1); if (s.fire) { const f = fr('flame', s.t, 12); r.spr(f, s.x, s.y, 46, 60, a - 1.57, COL.red, o); } } else { const a = Math.atan2(s.vy, s.vx), q = s.k === 'ice' ? SP.ice[0] : SP.drop1[0]; s.k === 'ice' ? r.spr(q, s.x, s.y, 20, 42, a + Math.PI / 2, COL.blue, 1) : r.spr(q, s.x, s.y, 48, 26, a, s.k === 'gold' ? COL.gold : ink, 1, 0, 0, 1); } }
   for (const g of G.ghosts) drawGhost(r, G, g, t);
   if (S) drawPreview(r, G, S, t);
   for (const g of G.rib) { const k = g.t / g.life; if (g.edge) { const W = u => g.w * 0.5 * Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.08)) ** 0.5; r.ribbon(g.pts, u => W(u) + 5, ink, 1 - k, { dry: () => k * 0.9 }); r.ribbon(g.pts, W, g.col, 1 - k, { dry: () => k * 0.9 }); }
-    if (g.zap) { const a = 1 - k; r.ribbon(g.pts, () => g.w, COL.blue, a * 0.85, { kind: 4 }); r.ribbon(g.pts, () => g.w * 0.38, pal.dark ? [1, 1, 1] : [0.86, 0.95, 1], a, { kind: 1 }); }
+    if (g.zap) { const a = 1 - k; r.ribbon(g.pts, () => g.w, g.gold ? COL.gold : COL.blue, a * 0.85, { kind: 4 }); r.ribbon(g.pts, () => g.w * 0.38, pal.dark ? [1, 1, 1] : [0.86, 0.95, 1], a, { kind: 1 }); }
     if (g.ring) { const e = ease.outCubic(k); const q = SP.ring[0]; r.spr(q, g.x, g.y, g.r * 2.5 * e, g.r * 2.5 * e, g.x, g.col, (1 - k) * 0.9, 0, 0, 1); ringP(r, g.x, g.y, g.r * e, g.col, (1 - k) * 0.8, 9 * (1 - k)); }
     if (g.cut) { const a = 1 - k * k; r.ribbon(g.pts, u => g.w * 2 * (1 - k * 0.6) * Math.sin(Math.PI * clamp(u, 0.02, 0.98)), ink, a, { kind: 1 }); r.ribbon(g.pts, u => g.w * (1 - k) * Math.sin(Math.PI * clamp(u, 0.02, 0.98)), pal.dark ? [1, 1, 0.92] : [1, 0.98, 0.92], a, { kind: 1 }); } }
   for (const p of G.parts) { const s = SP[p.spr]; if (!s) continue; const q = s[Math.floor(p.t * 10) % s.length], k = p.t / p.life, a = p.a * (1 - k * k), m = p.s / Math.max(q.w, q.h); r.spr(q, p.x, p.y, q.w * m * (1 - k * 0.3), q.h * m * (1 - k * 0.3), p.rot, p.col, a, 0, 0, p.flat); }
@@ -67,10 +73,14 @@ function drawPreview(r, G, S, t) {
   const pts = S.pts.length > 220 ? S.pts.filter((_, i) => i % 2 === 0 || i === S.pts.length - 1) : S.pts, w = G.st.width * (S.ult ? 1.7 : 1), pal = G.pal; for (const l of S.loops) { r.poly(l, COL.seal, 0.2 + 0.07 * Math.sin(t * 9)); r.ribbon(l.concat([l[0]]), () => 5, COL.seal, 0.95, { kind: 1 }); }
   if (pts.length > 1) { r.ribbon(pts, () => w * 0.55, pal.ink, 0.2, { kind: 1 }); r.ribbon(pts, u => w * 0.3 * (0.4 + 0.6 * Math.min(1, u * 8)), pal.ink, 0.95, { dry: () => 0.18, u: 7 }); r.ribbon(pts, () => 2.2, S.dry ? COL.red : COL.gold, 0.95, { kind: 2 }); }
   const q = G.S.pts[G.S.pts.length - 1], b = SP.tip[0], a = Math.sin(t * 13) * 0.05 + 0.34, m = S.ult ? 1.7 : 1.05; for (const e of G.foes) if (!e.dead && !e.hide && e.born >= 0.5 && !e.segs && !e.down) { let hit = false; for (let i = 1; i < S.pts.length && !hit; i += 2) if (dist(S.pts[i].x, S.pts[i].y, e.x, e.y) < e.r + w / 2 + 6) hit = true; if (hit) { const bad = e.loop && !S.ult && !S.loops.length; ringP(r, e.x, e.y, e.r + 15 + Math.sin(t * 12) * 2, bad ? COL.blue : COL.red, 0.95, 3); } }
+  if (S.mv) { const g = SP['g' + MV[S.mv].g][0], z = 64 + 4 * Math.sin(t * 9); r.spr(g, q.x - 52, q.y - 52, z, z, -0.06, COL.seal, 0.95, 0, 0, 1); }
+  for (const o of G.props) if (!(o.cd > 0)) { let hit = false; for (let i = 1; i < S.pts.length && !hit; i += 2) if (dist(S.pts[i].x, S.pts[i].y, o.x, o.y) < w / 2 + 34) hit = true; if (hit) ringP(r, o.x, o.y, 62 + Math.sin(t * 12) * 2, COL.gold, 0.95, 3); }
   r.spr(b, q.x + 24 * m, q.y - 50 * m, b.w * m, b.h * m, a, COL.red, 1);
 }
+function drawProp(r, G, p, t, fade) { const s = SP[p.k][0], h = s.h * 0.5 - 8, on = !(p.cd > 0), sq = p.sq || 0, al = Math.min(1, p.t * 3) * fade; r.spr(SP.shadow[0], p.x, p.y + h - 4, s.w * 1.1, 40, 0, G.pal.dark ? [0, 0, 0] : G.pal.ink, 0.4 * al, 0, 0, 1); if (on) r.spr(SP.soft[0], p.x, p.y, s.h * 1.5, s.h * 1.5, 0, p.k === 'lantern' ? COL.red : COL.gold, (0.3 + 0.1 * Math.sin(t * 3 + p.x)) * al, 0, 0, 1); r.spr(s, p.x, p.y, s.w, s.h, Math.sin(t * 26) * 0.1 * sq, COL.red, al * (on ? 1 : 0.5), sq * 0.5); }
 function drawPlayer(r, G, P, t, fade) {
   if (P.st === 'dead' || fade < 0.02) return; const blink = P.inv > 0 && P.inv < 1.3 && G.hitsTaken && G.calmT < 1.3 && Math.floor(t * 18) % 2, D = G.D, mv = Math.hypot(P.vx, P.vy) > 50, a = (blink ? 0.35 : 1) * fade;
+  if (G.edge || G.tier) r.spr(SP.soft[0], P.x, P.y, 190 + 40 * (G.tier || 0), 190 + 40 * (G.tier || 0), 0, G.edge ? COL.gold : COL.red, (G.edge ? 0.5 : 0.13 * G.tier) * a * (0.85 + 0.15 * Math.sin(t * 8)), 0, 0, 1);
   r.ribbon(P.sash, u => 7.5 * (1 - u * 0.55), COL.red, a, { kind: 1, byIndex: 1 });
   let s = D || P.dodge > 0 ? fr('p_dash', t, 10) : mv ? fr('p_run', P.anim, 10) : fr('p_idle', P.anim, 5); const sx = G.S ? 0.95 : 1; r.spr(s, P.x, P.y - 6, s.w * sx, s.h * (G.S ? 1.04 : 1), 0, COL.red, a, 0, 0, 0, P.face < 0);
   if (G.ward > 0 || G.rope) { const c = SP.charm[0]; for (let i = 0; i < (G.ward > 0 && G.rope ? 2 : 1); i++) { const q = t * 2.4 + i * Math.PI; r.spr(c, P.x + Math.cos(q) * 54, P.y - 8 + Math.sin(q) * 20, c.w * 0.55, c.h * 0.55, Math.sin(t * 3) * 0.2, COL.red, a); } }
@@ -100,7 +110,7 @@ function drawGhost(r, G, g, t) {
   const c = g.kind === 'shadow' ? [0.28, 0.2, 0.4] : g.kind === 'echo' ? (G.pal.dark ? [0.5, 0.5, 0.6] : [0.42, 0.42, 0.48]) : G.pal.ink; r.ribbon(pts, u => W * (0.3 + 0.7 * Math.min(1, u * 8)) * (0.3 + 0.7 * Math.min(1, (1 - u) * 5)), c, 0.85 * al, { dry: u => 0.35 + 0.3 * u + (1 - al) * 0.6 }); void t;
 }
 function drawNum(r, G, n) {
-  const k = n.t / n.life; if (n.seal) { const e = n.t < 0.1 ? lerp(2.4, 1, n.t / 0.1) : 1, a = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1; r.spr(SP[n.seal][0], n.x - 46, n.y, n.s * e, n.s * e, -0.08, COL.seal, a, 0, 0, 1); digits(r, String(n.big), n.x + 22, n.y, n.s * 1.15 * e, COL.seal, a, G); return; }
+  const k = n.t / n.life; if (n.seal) { const e = n.t < 0.1 ? lerp(2.4, 1, n.t / 0.1) : 1, a = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1; r.spr(SP[n.seal][0], n.x - 46, n.y, n.s * e, n.s * e, -0.08, n.sc || COL.seal, a, 0, 0, 1); digits(r, String(n.big), n.x + 22, n.y, n.s * 1.15 * e, COL.seal, a, G); return; }
   const s = 34 * n.s * (k < 0.16 ? 0.6 + (k / 0.16) * 0.6 : 1.2 - 0.2 * Math.min(1, (k - 0.16) * 5)), a = k > 0.55 ? 1 - (k - 0.55) / 0.45 : 1; digits(r, n.v + (n.crit ? '!' : ''), n.x, n.y - ease.outCubic(k) * 42, s, n.col || G.pal.ink, a, G);
 }
 function digits(r, s, x, y, h, col, a, G) { const w = h * 0.46, x0 = x - ((s.length - 1) * w) / 2; for (let p = 0; p < 2; p++) for (let i = 0; i < s.length; i++) { const q = SP['n' + s[i]]?.[0]; if (!q) continue; if (!p) for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) r.spr(q, x0 + i * w + dx, y + dy, h * 0.714, h, 0, G.pal.fill, a * 0.8, 0, 0, 1); else r.spr(q, x0 + i * w, y, h * 0.714, h, 0, col, a, 0, 0, 1); } }

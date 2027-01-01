@@ -41,6 +41,14 @@ export const SKILLS = [
   S('sealer', 'neutral', 0, ['도장 장인', 'Seal Carver'], [[35, 70, 105]], a => [`봉인 피해 +${a}%.`, `+${a}% seal damage.`]),
   S('spirit', 'neutral', 1, ['신명', 'Ecstasy'], [[25, 50, 75]], a => [`일필휘지 기운이 ${a}% 더 빨리 찹니다.`, `One Stroke charges ${a}% faster.`]),
   S('renew', 'neutral', 1, ['회춘', 'Renewal'], [[55, 45, 35]], a => [`적을 ${a}명 쓰러뜨릴 때마다 체력 1 회복.`, `Heal 1 for every ${a} kills.`]),
+  // brush techniques
+  S('hand', 'neutral', 0, ['필법 수련', 'Calligraphy Drills'], [[35, 70, 105]], a => [`필법 효과 +${a}%.`, `Brush techniques are ${a}% stronger.`]),
+  S('moment', 'neutral', 1, ['찰나의 눈', 'Eye of the Instant'], [[60, 110, 160]], a => [`찰나가 더 오래 이어지고, 다음 획의 피해 +${a}%.`, `Perfect dodges slow time longer and the next stroke deals +${a}%.`]),
+  S('m_line', 'red', 1, ['화룡점정', 'Dotting the Eye'], null, () => ['일자로 그으면 불붙은 검기 세 줄기가 날아가고, 맞은 적이 모두 불탑니다.', 'Straight strokes launch three burning waves and ignite all they hit.']),
+  S('m_zig', 'blue', 1, ['뇌전필', 'Thunder Script'], null, () => ['번개꼴의 벼락이 적 2명에게 더 튑니다.', 'Zigzag lightning jumps to 2 more enemies.']),
+  S('m_spiral', 'white', 1, ['회오리눈', 'Whiteout'], null, () => ['소용돌이가 터지며 안의 적을 모두 얼립니다.', 'Spirals freeze everything when they burst.']),
+  S('m_tri', 'yellow', 1, ['결계석', 'Ward Stones'], null, () => ['세모 결계가 9초간 이어집니다.', 'Triangle wards last 9s.']),
+  S('m_eight', 'black', 1, ['태극', 'Taegeuk'], null, () => ['팔자의 두 고리가 한 번 더 그어져 120% 피해를 줍니다.', 'Figure eights draw both loops again for 120% damage.']),
   // duo: need two skills in each colour
   S('d_rb', ['red', 'blue'], 3, ['천벌', 'Heaven’s Wrath'], null, () => ['벼락이 적을 불태우고, 불타는 적에게는 벼락이 두 배로 아픕니다.', 'Lightning ignites, and deals double to burning enemies.']),
   S('d_ry', ['red', 'yellow'], 3, ['용암', 'Magma'], null, () => ['획이 끝나는 곳이 갈라져 4초간 용암이 끓습니다.', 'The ground where your stroke ends boils with magma for 4s.']),
@@ -80,6 +88,10 @@ export const RELICS = [
   Rl('crowfoot', '烏', ['삼족오', 'Three-Legged Crow'], ['방을 시작할 때 일필휘지 기운이 최소 50%.', 'Start each panel with at least 50% One Stroke.']),
   Rl('gourd', '酒', ['호리병', 'Gourd Bottle'], ['체력이 2 이하일 때 피해 +45%.', '+45% damage at 2 health or less.']),
   Rl('ledger', '錢', ['장부', 'Merchant’s Ledger'], ['장터 가격 -25%, 즉시 엽전 +40.', 'Market prices -25%, and +40 coins now.']),
+  Rl('album', '帖', ['법첩', 'Copybook'], ['필법 효과 +40%.', 'Brush techniques are 40% stronger.']),
+  Rl('bamboo', '竹', ['죽비', 'Bamboo Clapper'], ['맞베기 피해가 두 배에서 세 배로.', 'Counters deal triple damage instead of double.']),
+  Rl('mayfly', '蝶', ['하루살이 나비', 'Mayfly'], ['찰나 6번마다 체력 1 회복.', 'Every 6 perfect dodges heal 1.']),
+  Rl('fuse', '爆', ['화약 심지', 'Powder Fuse'], ['먹독, 석등, 범종의 위력 +80%.', 'Ink jars, lanterns and bells are 80% stronger.']),
   Rl('knot', '雙', ['매듭', 'Twin Knot'], ['모든 화제 등급의 상한 +1… 대신 지금 무작위 화제 둘이 한 단계 오릅니다.', 'Two random inscriptions gain a level right now.']),
 ];
 RELICS.find(r => r.id === 'knot').d[0] = '무작위 화제 둘이 지금 한 단계 오릅니다.';
@@ -140,10 +152,13 @@ export const ENEMIES = Object.fromEntries([
   En('snow', 'snow', 36, 26, 78, 4, ['설녀', 'Snow Maiden'], ['얼음 가시를 땅에서 솟게 한다.', 'Raises lines of ice from the ground.'], { fly: 1 }),
 ].map(e => [e.id, e]));
 export const BOSSES = {
-  tiger: { id: 'tiger', hp: 640, r: 74, glyph: '虎', n: ['까치호랑이', 'The Magpie Tiger'], d: ['민화 속에서 웃던 호랑이. 이제는 배가 고프다.', 'It used to grin from folk paintings. Now it is hungry.'] },
-  imugi: { id: 'imugi', hp: 1700, r: 62, glyph: '龍', n: ['이무기', 'Imugi, the Unrisen'], d: ['천 년을 기다리고도 용이 되지 못한 것.', 'It waited a thousand years and never became a dragon.'] },
-  fox: { id: 'fox', hp: 3600, r: 62, glyph: '狐', n: ['구미호', 'The Nine-Tailed Fox'], d: ['꼬리 아홉 개. 거짓말도 아홉 개.', 'Nine tails, nine lies.'] },
-  void: { id: 'void', hp: 7200, r: 30, glyph: '白', n: ['여백', 'The Blank'], d: ['아무것도 그려지지 않은 화가. 너와 같은 붓을 쥐었다.', 'A painter no one ever painted. It holds the same brush as you.'] },
+  tiger: { id: 'tiger', hp: 900, r: 74, glyph: '虎', n: ['까치호랑이', 'The Magpie Tiger'], d: ['민화 속에서 웃던 호랑이. 이제는 배가 고프다.', 'It used to grin from folk paintings. Now it is hungry.'] },
+  imugi: { id: 'imugi', hp: 2150, r: 62, glyph: '龍', n: ['이무기', 'Imugi, the Unrisen'], d: ['천 년을 기다리고도 용이 되지 못한 것.', 'It waited a thousand years and never became a dragon.'] },
+  fox: { id: 'fox', hp: 4600, r: 62, glyph: '狐', n: ['구미호', 'The Nine-Tailed Fox'], d: ['꼬리 아홉 개. 거짓말도 아홉 개.', 'Nine tails, nine lies.'] },
+  goblin: { id: 'goblin', hp: 960, r: 66, glyph: '鬼', n: ['도깨비 대장', 'The Goblin Chief'], d: ['씨름도 지고 내기도 졌다. 남은 건 방망이뿐.', 'It lost at wrestling and lost every bet. Only the club is left.'] },
+  turtle: { id: 'turtle', hp: 1600, r: 84, glyph: '龜', n: ['만년거북', 'The Myriad Turtle'], d: ['등딱지는 베이지 않는다. 둘러 그려 깨뜨릴 것.', 'No stroke cuts its shell. Draw a loop around it to crack it.'] },
+  troupe: { id: 'troupe', hp: 4600, r: 44, glyph: '舞', n: ['탈놀이패', 'The Mask Troupe'], d: ['다섯 탈, 한 목숨. 관객은 너 하나.', 'Five masks, one life. You are the only audience.'] },
+  void: { id: 'void', hp: 8800, r: 30, glyph: '白', n: ['여백', 'The Blank'], d: ['아무것도 그려지지 않은 화가. 너와 같은 붓을 쥐었다.', 'A painter no one ever painted. It holds the same brush as you.'] },
 };
 export const CHAPTERS = [
   { n: ['봄 — 꽃샘', 'Spring — First Frost'], g: '春', pool: { blob: 10, egg: 5, crow: 4, wisp: 4, thorn: 2 }, intro: ['blob', 'egg', 'crow', 'wisp', 'thorn'], boss: 'tiger', hp: 1 },
@@ -185,6 +200,15 @@ export const ACHIEVEMENTS = [
   A('imugi', ['천 년의 기다림', 'A Thousand Years'], ['이무기를 쓰러뜨린다', 'Defeat Imugi']),
   A('fox', ['아홉 번째 거짓말', 'The Ninth Lie'], ['구미호를 쓰러뜨린다', 'Defeat the Nine-Tailed Fox']),
   A('void', ['만리도', 'Ten Thousand Miles'], ['여백을 채우고 그림을 완성한다', 'Fill the Blank and finish the painting']),
+  A('goblin', ['혹 떼러 왔다가', 'No More Bets'], ['도깨비 대장을 쓰러뜨린다', 'Defeat the Goblin Chief']),
+  A('turtle', ['용궁 소식', 'News From the Sea'], ['만년거북을 쓰러뜨린다', 'Defeat the Myriad Turtle']),
+  A('troupe', ['막이 내린다', 'Curtain Call'], ['탈놀이패를 쓰러뜨린다', 'Defeat the Mask Troupe']),
+  A('moves', ['오체', 'Five Scripts'], ['일자, 번개꼴, 소용돌이, 세모, 팔자를 모두 그린다', 'Draw a straight, zigzag, spiral, triangle and figure eight']),
+  A('star', ['별을 그리는 아이', 'Star Painter'], ['숨은 필법을 찾는다', 'Find the secret technique']),
+  A('moment', ['찰나', 'The Instant'], ['찰나 30번', '30 perfect dodges']),
+  A('counter', ['맞베기', 'Crossed Brushes'], ['공격하는 적을 30번 맞벤다', 'Counter 30 attacking enemies']),
+  A('asks', ['해결사', 'At Your Service'], ['한 여정에서 부탁 8개를 들어준다', 'Fulfil 8 requests in one journey']),
+  A('rush', ['일곱 폭 병풍', 'Seven-Panel Screen'], ['병풍을 완성한다', 'Complete the Folding Screen']),
   A('nohit', ['티 없는 종이', 'Spotless Paper'], ['우두머리를 한 번도 맞지 않고 쓰러뜨린다', 'Defeat a boss without being hit']),
   A('union', ['합', 'Union'], ['합 화제를 얻는다', 'Acquire a Union inscription']),
   A('legend', ['사신', 'Four Guardians'], ['전설 화제를 얻는다', 'Acquire a legendary inscription']),
@@ -198,3 +222,12 @@ export const ACHIEVEMENTS = [
   A('codex', ['백귀도감', 'Hundred Spirits'], ['모든 요괴를 만난다', 'Meet every spirit']),
   A('endless', ['끝없는 두루마리', 'The Endless Scroll'], ['만리도를 넘어 5폭을 더 그린다', 'Paint 5 panels beyond the end']),
 ];
+
+// boss gauntlet: [chapter look, boss]
+export const RUSH = [[0, 'tiger'], [0, 'goblin'], [1, 'turtle'], [1, 'imugi'], [2, 'troupe'], [2, 'fox'], [3, 'void']];
+export const ALT = ['goblin', 'turtle', 'troupe'];
+export const QUESTS = {
+  multi: n => [`한 획으로 ${n}명 베기`, `Hit ${n} with one stroke`], move: n => [`필법 ${n}번 쓰기`, `Use ${n} brush techniques`], parry: n => [`찰나 또는 맞베기 ${n}번`, `${n} perfect dodges or counters`],
+  seal: n => [`${n}명 봉인하기`, `Seal ${n} enemies`], nohit: () => ['맞지 않기', 'Take no damage'], fast: n => [`${n}초 안에 끝내기`, `Finish within ${n}s`], prop: n => [`먹독·석등·범종 ${n}개 베기`, `Cut ${n} jars, lanterns or bells`],
+};
+export const TIER_NAME = [['', ''], ['흥', 'Groove'], ['신바람', 'Exhilaration'], ['신명', 'Ecstasy']];

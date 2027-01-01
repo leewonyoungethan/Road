@@ -12,6 +12,11 @@
 | 구르기 | Space | A | 步 |
 | 일필휘지 | Q / 오른쪽 버튼 | Y / LB | 筆 |
 
+## 필법
+긋는 모양이 곧 기술입니다. 길고 곧은 선은 검기를 날리고, 번개꼴은 벼락을, 소용돌이는 흡인을, 모난 고리는 결계를, 팔자는 더 큰 봉인을 부릅니다. 하나는 숨겨져 있습니다. 맞기 직전에 구르면 시간이 멎고(찰나), 공격하는 적을 베면 피해가 두 배입니다(맞베기).
+
+우두머리는 일곱입니다. 각 계절의 첫 우두머리를 쓰러뜨리면 다음 여정부터 다른 우두머리가 나올 수 있고, 둘 이상 쓰러뜨리면 일곱을 연달아 상대하는 **병풍** 모드가 열립니다.
+
 ## 개발
 ```bash
 npm install
@@ -33,7 +38,7 @@ npm run package:win    # release/OneStroke-win32-x64
 `steam_appid.txt`가 없으면 스팀 연동 없이 실행됩니다.
 
 ## 구조
-`game.js` 전투 · `enemies.js`, `bosses.js` 적 · `run.js` 여정 · `data.js` 기술과 문구 · `gl.js` 수묵 셰이더 · `landscape.js` 산수화 생성 · `art.js`, `brush.js` 캐릭터 · `audio.js` 국악풍 음악과 효과음 · `ui.js` 화면
+`game.js` 전투 · `moves.js` 필법 인식 · `enemies.js`, `bosses.js` 적 · `run.js` 여정 · `data.js` 기술과 문구 · `gl.js` 수묵 셰이더 · `landscape.js` 산수화 생성 · `art.js`, `brush.js` 캐릭터 · `audio.js` 국악풍 음악과 효과음 · `ui.js` 화면
 
 ## 글꼴
 East Sea Dokdo, Gowun Batang, Yuji Boku (SIL OFL 1.1, `assets/licenses`)

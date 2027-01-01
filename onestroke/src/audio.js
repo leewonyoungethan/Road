@@ -76,6 +76,13 @@ export class Audio {
       case 'slash': this.nz(t, 0.2 + a * 0.12, 0.42, 'bandpass', 700, 5200, 1.1, X, 0.15, 0.03); this.nz(t, 0.16, 0.2, 'highpass', 4000, 8000, 0.7); break;
       case 'kill': this.nz(t, 0.16, 0.5, 'lowpass', 1500, 180, 2.5); this.osc(t, 0.13, 0.34, 'sine', 230, 70); break;
       case 'seal': this.osc(t, 0.42, 0.95, 'sine', 150, 42, X, 0.3); this.nz(t, 0.09, 0.6, 'lowpass', 2600, 300); this.deok(t + 0.02, 0.5, X); this.pluck(sc.root + 12, t, 0.5, X, 0.6); this.pluck(sc.root + 19, t + 0.03, 0.4, X, 0.6); break;
+      case 'shape': this.pluck(sc.root + 31, t, 0.26, X, 0.5); this.pluck(sc.root + 36, t + 0.04, 0.26, X, 0.5); break;
+      case 'tech': [0, 2, 4].forEach((d, i) => this.pluck(sc.root + 24 + sc.scale[d], t + i * 0.035, 0.36, X, 0.5)); this.nz(t, 0.25, 0.16, 'bandpass', 900, 4200, 1, X, 0.3, 0.06); break;
+      case 'moment': this.osc(t, 0.7, 0.16, 'sine', 1174, 1180, X, 0.7); this.osc(t + 0.02, 0.6, 0.12, 'sine', 1760, 1755, X, 0.7); this.nz(t, 0.35, 0.16, 'bandpass', 5000, 600, 0.8, X, 0.3); this.src(this.gong, t, 2.4, this.g(0.2, X, 0.5)); break;
+      case 'counter': this.osc(t, 0.22, 0.34, 'square', 1680, 1100, X, 0.35); this.nz(t, 0.14, 0.6, 'bandpass', 5200, 1200, 1.1, X, 0.2); this.buk(t, 0.9, X); break;
+      case 'bell': this.src(this.gong, t, 1.25, this.g(0.85, X, 0.7)); this.osc(t, 2.2, 0.3, 'sine', 196, 194, X, 0.6); this.osc(t, 1.4, 0.14, 'sine', 523, 521, X, 0.6); break;
+      case 'whirl': this.nz(t, 0.8, 0.4, 'bandpass', 300, 2600, 1.4, X, 0.3, 0.3); break;
+      case 'tier': [0, 1, 2, 3, 4].slice(0, 2 + a).forEach((d, i) => { this.deok(t + i * 0.07, 0.55, X); this.pluck(sc.root + 24 + 12 * Math.floor((d + a) / 5) + sc.scale[(d + a) % 5], t + i * 0.07, 0.34, X, 0.5); }); this.buk(t, 0.7, X); break;
       case 'loop': this.pluck(sc.root + 36, t, 0.3, X, 0.6); break;
       case 'draw': this.nz(t, 0.16, 0.13, 'bandpass', 1200, 2400, 0.8, X, 0.1, 0.04); break;
       case 'deny': this.osc(t, 0.1, 0.16, 'triangle', 190, 130); break;
