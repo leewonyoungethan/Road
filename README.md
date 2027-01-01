@@ -45,4 +45,4 @@ npx serve .        # 또는: python3 -m http.server
 
 빈 만화 칸에 장면과 인물을 놓아 제목대로 이야기를 완성하는 퍼즐 게임. 정적 서버로 `town/` 을 열면 되고, 퍼즐 검증은 `node town/test.js`.
 
-- `engine.js` 이야기 규칙 계산 · `levels.js` 마을 9곳, 이야기 32개 · `art3d.js` three.js 3D 그림 · `art.js` 말풍선과 3D가 안 될 때의 SVG 그림 · `sound.js` 합성 소리 · `game.js` 화면과 조작
+- `engine.js` 이야기 규칙 계산 · `levels.js` 마을 9곳, 이야기 32개 · `art3d.js` three.js 3D 그림 · `art.js` 말풍선과 3D가 안 될 때의 SVG 그림 · `sound.js` 합성 소리 · `voice.js`, `voice/` AI로 만든 성우 음성(Supertonic 3, OpenRAIL-M) · `game.js` 화면과 조작

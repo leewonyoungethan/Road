@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>우리 마을은</title>
-<meta name="claude:search" content="빈 만화 칸에 장면과 인물을 끌어다 놓아 제목대로 이야기를 완성하는 한국어 퍼즐 게임. 괴물, 유령, 후스 후스 후스 농구 훈련, 리스폰, 얼굴 훔치기, 산타 같은 이상한 규칙이 있는 마을 9곳의 이야기 32개를 풀고, 주민, 표정, 대사, 자막까지 내 맘대로 만들어 쇼츠처럼 재생한다. 네모난 블록 캐릭터가 움직이는 밝은 3D 애니메이션풍 그림. Comic panel story puzzle, similar in genre to Storyteller.">
+<meta name="claude:search" content="빈 만화 칸에 장면과 인물을 끌어다 놓아 제목대로 이야기를 완성하는 한국어 퍼즐 게임. 괴물, 유령, 후스 후스 후스 농구 훈련, 리스폰, 얼굴 훔치기, 산타 같은 이상한 규칙이 있는 마을 9곳의 이야기 32개를 풀고, 주민, 표정, 대사, 자막까지 내 맘대로 만들어 AI 성우 목소리와 함께 쇼츠처럼 재생한다. 네모난 블록 캐릭터가 움직이는 밝은 3D 애니메이션풍 그림. Comic panel story puzzle, similar in genre to Storyteller.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap">
 <style>
@@ -76,6 +76,7 @@ svg{display:block}[hidden]{display:none!important}
 #reel p{inset:62% 5% auto;font-size:10.5cqw;line-height:1.15;animation:boom .25s}#reel .now{color:#ffe11f}
 #bars{position:absolute;inset:12px 12px auto;display:flex;gap:4px}#bars i{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.35)}#bars i.on{background:#fff}
 #show>button{position:absolute;right:14px;top:30px;z-index:2}
+#show>#bNar{top:auto;bottom:22px;font-size:14px}
 #endc{position:absolute;inset:auto 0 9%;display:flex;gap:10px;justify-content:center}
 /* 움직임 */
 .ch,.boom,.tw,.floaty,.petal,.rise,.bub{transform-box:fill-box}
@@ -98,8 +99,8 @@ svg{display:block}[hidden]{display:none!important}
 <main id="play" class="view" hidden><div class="top"><button id="bBack">목록</button><h2 id="chap"></h2><button id="bHint">힌트</button><button id="bUndo">되돌리기</button><button id="bClear">비우기</button><button id="bSnd" aria-pressed="true">소리 켬</button></div>
 <div class="sign" id="sign"></div><div id="board"></div><div id="tip" role="status"></div><div id="tray"></div>
 <div id="done" hidden><span id="doneT"></span><button class="hot" id="bShow">쇼츠로 보기</button><button class="go" id="bNext">다음 이야기</button><button id="bKeep">더 만져보기</button></div></main>
-<section id="show" class="view" hidden><button id="bClose">닫기</button><div id="reel"></div></section>
+<section id="show" class="view" hidden><button id="bClose">닫기</button><button id="bNar">AI 성우: 여자</button><div id="reel"></div></section>
 <section id="sheet" hidden><div id="box" role="dialog" aria-modal="true"></div></section>
 <div id="drag" hidden></div><div id="toast" role="status"></div><div id="conf"></div>
-<script src="engine.js"></script><script src="art.js"></script><script src="levels.js"></script><script src="sound.js"></script><script type="module" src="game.js"></script>
+<script src="engine.js"></script><script src="art.js"></script><script src="levels.js"></script><script src="sound.js"></script><script src="voice.js"></script><script type="module" src="game.js"></script>
 </body></html>

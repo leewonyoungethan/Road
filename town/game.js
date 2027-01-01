@@ -6,13 +6,13 @@ await import('./art3d.js').catch(e => console.warn('3D를 쓸 수 없어 그림�
   };
   const { CAST, SCENES, run } = Town, { chapters, all, check } = Levels, $ = i => document.getElementById(i);
   const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), KEY = 'our-town-1';
-  let sv = { done: {}, ev: {}, last: '0-0', snd: true, mine: { t: '', n: 4, p: [] }, cast: {} };
+  let sv = { done: {}, ev: {}, last: '0-0', snd: true, nar: 'f', mine: { t: '', n: 4, p: [] }, cast: {} };
   try { const o = JSON.parse(localStorage.getItem(KEY)); if (o) sv = { ...sv, ...o, mine: { ...sv.mine, ...o.mine } }; } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(sv)); } catch {} };
   // 직접 만든 주민
   const addC = id => { const c = sv.cast[id]; CAST[id] = { name: c.name, bio: '새로 온 주민' }; if (window.A3) A3.define(id, c); }; Object.keys(sv.cast).forEach(addC);
   const EV = { huss: '후스 후스 후스', outrun: '후스라서 못 잡음', ko: '후스 파워', party: '파티', panic: '망한 파티', softened: '훈련 물거품', eat: '꿀꺽', spare: '사랑해서 안 먹음', flee: '줄행랑', tell: '유령의 제보', rumor: '소문', haunt: '괴물도 유령은 무서움', love: '사랑', still: '여전히 사랑', reject: '차임', wait: '아직도 기다림', ghostlove: '유령 커플', double: '도플갱어', mourn: '보내줌', grieve: '그리움', croc: '슬픈 척', expel: '추방', immune: '왕이라 무죄', usurp: '왕을 먹으면 왕', revive: '리스폰', forget: '기억 상실', mask: '얼굴 바꾸기', crown: '오늘의 왕', steal: '사탕 도둑', gift: '사탕 선물', santa: '산타가 잡아감', tie: '헷갈린 산타', gifted: '착한 마을' };
-  $('defs').innerHTML = Art.defs; const cov = () => { const t = innerHeight > innerWidth * 1.05; if (cov.t === t || (window.A3 && cov.t != null)) return; cov.t = t; const o = $('home').querySelector(':scope>svg'); if (o) o.remove(); $('home').insertAdjacentHTML('afterbegin', V.cover(t)); }; cov(); $('home').classList.add('on'); addEventListener('resize', cov); Snd.on = sv.snd;
+  $('defs').innerHTML = Art.defs; const cov = () => { const t = innerHeight > innerWidth * 1.05; if (cov.t === t || (window.A3 && cov.t != null)) return; cov.t = t; const o = $('home').querySelector(':scope>svg'); if (o) o.remove(); $('home').insertAdjacentHTML('afterbegin', V.cover(t)); }; cov(); $('home').classList.add('on'); addEventListener('resize', cov); Snd.on = sv.snd; Voice.who = sv.nar;
 
   let lv = null, free = false, P = [], undo = [], sel = null, won = false, hint = 0, res = null, view = 'home';
   let more = false, xn = 0; // more: 퍼즐에서도 모든 장면·인물 꺼내기
@@ -54,6 +54,8 @@ await import('./art3d.js').catch(e => console.warn('3D를 쓸 수 없어 그림�
     const w = Math.max(90, Math.floor(best[0]) - 1); const ch = Math.max(30, Math.round(w * .15)); b.style.setProperty('--ch', ch + 'px'); b.style.setProperty('--x', (w < 190 ? 25 : 32) + 'px'); b.style.setProperty('--cf', Math.max(11, Math.min(20, w * .052)) + 'px');
     b.querySelectorAll('.pan').forEach(p => { p.style.width = w + 'px'; p.style.height = Math.round(w * .75 + ch) + 'px'; });
   }
+  // 말풍선 대사를 그 인물의 목소리로
+  let lt = 0; const line = async (o, wait) => { const my = ++lt; for (const id in o.say) { const b = Snd.on && await Voice.get(id, o.say[id]); if (wait) await new Promise(r => setTimeout(r, wait)); if (!b || my !== lt || !$('show').hidden) continue; await Voice.play(b); } };
   let sig = [];
   function update(first) {
     const old = res; res = run(used(), P); const b = $('board');
@@ -64,7 +66,7 @@ await import('./art3d.js').catch(e => console.warn('3D를 쓸 수 없어 그림�
       d.innerHTML = p.scene ? `<button class="x" data-x="${i}" aria-label="${i + 1}번 칸 비우기">✕</button>${free ? `<button class="fr ${p.free ? 'on' : ''}" data-f="${i}" aria-pressed="${!!p.free}">${p.free ? '자유 칸' : '규칙 칸'}</button>` : ''}<div class="pic">${V.panel(p, view0(p, o), i)}</div><div class="cap">${o.cap ? esc(o.cap) : free ? '눌러서 자막 쓰기' : SCENES[p.scene].name}</div>` : `<div class="no"><b>${i + 1}</b>장면 놓기</div>`;
     });
     size();
-    if (!first) { const fresh = res.out.findIndex((o, i) => o.fx && (!old || !old.out[i] || old.out[i].fx !== o.fx || old.out[i].cap !== o.cap)); Snd.play(fresh >= 0 ? res.out[fresh].fx : 'drop'); }
+    if (!first) { const ch = res.out.findIndex((o, i) => o.cap && (!old || !old.out[i] || old.out[i].cap !== o.cap)); if (ch >= 0) line(res.out[ch], 450); const fresh = res.out.findIndex((o, i) => o.fx && (!old || !old.out[i] || old.out[i].fx !== o.fx || old.out[i].cap !== o.cap)); Snd.play(fresh >= 0 ? res.out[fresh].fx : 'drop'); }
     let nw = null; for (const e of res.evs) if (!sv.ev[e.t]) { sv.ev[e.t] = 1; nw = e.t; } if (nw && !first) { toast(`새 사건 발견: ${EV[nw]}`); }
     if (free) { sv.mine.p = P; sv.mine.n = P.length; $('fS').disabled = !P.some(p => p.scene && p.who.some(Boolean)); }
     save(); $('bUndo').disabled = !undo.length;
@@ -183,27 +185,34 @@ await import('./art3d.js').catch(e => console.warn('3D를 쓸 수 없어 그림�
 
   // ---------- 쇼츠 재생 ----------
   let si = 0, shots = [], tm = 0, tok = 0;
-  const voice = () => window.speechSynthesis && speechSynthesis.getVoices().find(v => /^ko/i.test(v.lang));
   function show() {
     const title = '우리 마을은 ' + (free ? sv.mine.t || '이상함' : lv.t);
     const use = P.map((p, i) => i).filter(i => P[i].scene && P[i].who.some(Boolean)); if (!use.length) return;
     shots = use.map(i => ({ title, cap: res.out[i].cap, fx: res.out[i].fx, p: P[i], o: res.out[i] }));
-    shots.unshift({ ...shots[0], cap: title, fx: '' }); si = 0; $('show').hidden = false; frame();
+    shots.unshift({ ...shots[0], cap: title, fx: '' }); si = 0; $('show').hidden = false; narB(); shots.forEach(s => Voice.get(Voice.who, s.cap)); frame();
   }
   function frame() {
-    const s = shots[si], my = ++tok; clearTimeout(tm); if (window.speechSynthesis) speechSynthesis.cancel(); const last = si === shots.length - 1;
+    const s = shots[si], my = ++tok; clearTimeout(tm); Voice.stop(); const last = si === shots.length - 1;
     $('reel').innerHTML = `<div class="pic">${V.reel(s.p, s.o)}</div><h2></h2><p></p><div id="bars">${shots.map((_, i) => `<i class="${i <= si ? 'on' : ''}"></i>`).join('')}</div>${last ? '<div id="endc"><button class="go" id="bRe">다시 보기</button></div>' : ''}`;
     const h2 = $('reel').querySelector('h2'), cp = $('reel').querySelector('p'); h2.innerHTML = `우리 마을은<br><b>${esc(s.title.slice(7))}</b>`;
     const ws = (si ? s.cap : '').split(' '), lines = []; for (let i = 0; i < ws.length; i += 3) lines.push(ws.slice(i, i + 3)); // 자막은 세 낱말씩, 읽는 낱말을 노랗게
-    const word = k => { if (my !== tok || !si) return; const L = Math.floor(k / 3); cp.innerHTML = lines[L].map((w, i) => `<span class="${i === k % 3 ? 'now' : ''}">${esc(w)}</span>`).join(' '); cp.style.animation = k % 3 ? 'none' : ''; }; word(0); if (si) ws.forEach((_, k) => k && setTimeout(() => word(k), k * 400)); if (si) Snd.play(s.fx || 'drop');
+    const word = k => { if (my !== tok || !si) return; const L = Math.floor(k / 3); cp.innerHTML = lines[L].map((w, i) => `<span class="${i === k % 3 ? 'now' : ''}">${esc(w)}</span>`).join(' '); cp.style.animation = k % 3 ? 'none' : ''; }; word(0); const pace = ms => { const n = s.cap.length; let c = 0; if (si) ws.forEach((w, k) => { if (k) setTimeout(() => word(k), ms * c / n); c += w.length + 1; }); }; if (si) Snd.play(s.fx || 'drop');
     if (last) $('bRe').onclick = e => { e.stopPropagation(); si = 0; frame(); };
-    const nx = () => { if (my === tok && !last) { si++; frame(); } }, v = Snd.on && voice(), t0 = Date.now();
-    if (v) { const u = new SpeechSynthesisUtterance(s.cap); u.voice = v; u.lang = 'ko-KR'; u.rate = 1.15; u.onend = () => { if (my === tok) { clearTimeout(tm); tm = setTimeout(nx, Math.max(350, 1700 - (Date.now() - t0))); } }; speechSynthesis.speak(u); tm = setTimeout(nx, 9000); }
-    else tm = setTimeout(nx, Math.max(2600, ws.length * 400 + 900));
+    const wait = ms => new Promise(r => { tm = setTimeout(r, ms); }), t0 = Date.now(), alive = () => my === tok;
+    (async () => {
+      const b = Snd.on ? await Promise.race([Voice.get(Voice.who, s.cap), wait(2500)]) : null; if (!alive()) return;
+      if (b) { if (s.fx === 'huss' || s.fx === 'chomp') await wait(350); if (!alive()) return; pace(b.duration * 1000); await Voice.play(b); }
+      else { pace(ws.length * 400); if (!(Snd.on && await Voice.read(s.cap))) await wait(ws.length * 400 + 500); }
+      if (!alive()) return;
+      if (si && Snd.on) for (const id in s.o.say) { const q = await Voice.get(id, s.o.say[id]); if (!alive()) return; if (q) await Voice.play(q); if (!alive()) return; }
+      await wait(Math.max(300, 1900 - (Date.now() - t0))); if (alive() && !last) { si++; frame(); }
+    })();
   }
   const adv = () => { if (si < shots.length - 1) { si++; frame(); } };
-  const closeShow = () => { tok++; clearTimeout(tm); if (window.speechSynthesis) speechSynthesis.cancel(); $('show').hidden = true; $('reel').innerHTML = ''; };
-  $('reel').onclick = adv; $('bClose').onclick = closeShow; if (window.speechSynthesis) speechSynthesis.getVoices();
+  const closeShow = () => { tok++; clearTimeout(tm); Voice.stop(); $('show').hidden = true; lt++; $('reel').innerHTML = ''; };
+  $('reel').onclick = adv; $('bClose').onclick = closeShow; Voice.sys();
+  const narB = () => { $('bNar').textContent = Voice.who === 'f' ? 'AI 성우: 여자' : 'AI 성우: 남자'; };
+  $('bNar').onclick = () => { sv.nar = Voice.who = Voice.who === 'f' ? 'm' : 'f'; save(); narB(); shots.forEach(s => Voice.get(Voice.who, s.cap)); frame(); };
 
   new ResizeObserver(() => { if (view === 'play') size(); }).observe($('board'));
   const hot = window.claude && window.claude.hot; if (hot) { hot.snapshot(() => ({ v: view, l: free ? null : lv && lv.id, P })); const re = d => { if (d && d.v === 'play') start(d.l ? all.find(l => l.id === d.l) : null, d.P); else if (d && d.v === 'map') go('map'); }; hot.ready ? hot.ready(re) : re(hot.data); }

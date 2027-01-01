@@ -143,7 +143,7 @@
       s += (m !== 'gone' && m !== 'eaten' ? e(x, y + 1, 30 * SC[n], 6, 'rgba(20,10,40,.28)') : '') + `<g transform="translate(${x} ${y + (ghost ? lift : lift * .5) + fl}) scale(${SC[n] * (ghost && lift ? .85 : 1)})" data-slot="${i}"><g class="ch m-${ghost ? 'ghost' : m}">${person(id, { face: st.face, mood: m, ghost, king: kingNow && m !== 'eaten' })}</g></g>`;
       if (o.say[id]) says += bubble(x, y - (n === 3 ? 121 : 140) + (ghost ? lift : 0), o.say[id]);
     });
-    return s + (FRONT[pn.scene] ? FRONT[pn.scene]() : '') + (o.fx ? FX[o.fx]() : '') + says;
+    return s + (FRONT[pn.scene] ? FRONT[pn.scene]() : '') + (o.fx && !opt.clean ? FX[o.fx]() : '') + says;
   }
   const svg = (inner, vb = '0 0 320 240', x = '') => `<svg viewBox="${vb}" ${x} aria-hidden="true">${inner}</svg>`;
   const portrait = id => svg(g('translate(0 0)', person(id)), id === 'monster' || id === 'dusik' ? '-50 -140 100 146' : '-48 -138 96 144');
