@@ -33,7 +33,7 @@ export class Fx {
     this.R = inst(scene, 700, { aA: 4, aB: 4, aC: 4 }, new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: 'attribute vec4 aA, aB, aC; varying vec2 vU; varying vec4 vC; void main(){ vec3 p = mix(aA.xyz, aB.xyz, position.y + 0.5); vec3 d = normalize(aB.xyz - aA.xyz + 1e-5), v = normalize(cameraPosition - p); vec3 s = normalize(cross(d, v)); p += s * position.x * mix(aA.w, aB.w, position.y + 0.5) + d * position.y * aA.w * 0.3; vU = position.xy * 2.0; vC = aC; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }',
       fragmentShader: 'varying vec2 vU; varying vec4 vC; void main(){ float x = abs(vU.x); float g = pow(1.0 - x, 2.0); float core = smoothstep(0.34, 0.16, x); gl_FragColor = vec4(mix(vC.rgb, vec3(1.0) * max(vC.r, max(vC.g, vC.b)), core) * (g * 0.8 + core), vC.a); }' }), 7);
-    this.beamPool = [0, 1, 2].map(() => this.makeBeam());
+    this.beamPool = [0, 1, 2, 3, 4].map(() => this.makeBeam());
   }
   makeBeam() {
     const g = new THREE.CylinderGeometry(1, 1, 1, 20, 24, true).rotateX(Math.PI / 2).translate(0, 0, 0.5); const grp = new THREE.Group();

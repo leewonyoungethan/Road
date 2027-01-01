@@ -3,17 +3,18 @@ import { clamp, lerp, damp, rand, pick, TAU, hyp, wrapA } from './util.js';
 import { CS } from './prefabs.js';
 import { T as PT } from './particles.js';
 import { D } from './fx.js';
-import { L, T, MISSIONS, NEWS } from './data.js';
+import { L, T, MISSIONS, NEWS, KAIJU } from './data.js';
 import { spawnUnit } from './enemies.js';
+import { resetSnacks, updateSnacks } from './snacks.js';
 
 export const FEVER_T = 9, GIANT = 1.6;
-export function resetExtras(g, run) { g.hold = null; g.thrown = []; g.mis = null; g.misT = 14; g.fever = 0; g.misLast = g.misLast || ''; if (run) { g.fevG = 0; g.fevN = 0; g.r.fevers = 0; g.r.throws = 0; g.r.missions = 0; } g.recalc(); }
+export function resetExtras(g, run) { resetSnacks(g); g.hold = null; g.thrown = []; g.mis = null; g.misT = 14; g.fever = 0; g.misLast = g.misLast || ''; if (run) { g.fevG = 0; g.fevN = 0; g.r.fevers = 0; g.r.throws = 0; g.r.missions = 0; } g.recalc(); }
 
 // ------------------------------------------------------------------ rampage
 export const fevNeed = (g) => Math.min(760, 190 + 130 * (g.fevN || 0));
 export function feedFever(g, n) { if (g.fever > 0 || !g.r) return; g.fevG = Math.min(1, (g.fevG || 0) + n / fevNeed(g)); }
 export function startFever(g) {
-  const p = g.p; g.fever = FEVER_T; g.fevG = 0; g.fevN++; g.r.fevers++; g.recalc(); g.evolveFx('#ffc83a'); g.ui.callout(L(T.fever), 6); g.audio.play('roar_' + g.cfg.kaiju, { r: 0.8, wet: 0.5 }); g.news(NEWS.fever); g.ach('fever'); p.breath = 100; g.input.rumble(1, 1, 400);
+  const p = g.p; g.fever = FEVER_T; g.fevG = 0; g.fevN++; g.r.fevers++; g.recalc(); g.evolveFx('#ffc83a'); g.fvT = 0.3; g.ui.callout(L(KAIJU[g.cfg.kaiju].fev) + '!!', 6); g.audio.play('roar_' + g.cfg.kaiju, { r: 0.8, wet: 0.5 }); g.news(NEWS.fever); g.ach('fever'); p.breath = 100; g.input.rumble(1, 1, 400);
   for (const b of g.bullets) b.life = 0; g.hitArea(p.x, p.z, p.h * 2.6, 60 * g.S.dmg, { kb: 22, src: 'fever' });
 }
 function endFever(g) {
@@ -77,4 +78,4 @@ function missions(g, dt) {
   const m = g.mis; if (!m) { if (!g.boss && g.stageClearT <= 0 && !g.bossDone && (g.misT -= dt) <= 0) begin(g); return; } if (m.done) { if ((m.done -= dt) <= 0) { g.mis = null; g.misT = rand(13, 20); } return; }
   m.t -= dt; if (m.t <= 0 || g.boss) { if (m.e && !m.e.dead) { const e = m.e; e.dead = true; g.enemies.splice(g.enemies.indexOf(e), 1); g.pools.kill(e.it); g.fx.dust(e.x, e.z, 1.4, 10); } g.mis = null; g.misT = rand(12, 18); if (!g.boss) g.ui.callout(L(T.misFail), 1, true); }
 }
-export function updateExtras(g, dt, I) { hands(g, dt, I); fever(g, dt); missions(g, dt); }
+export function updateExtras(g, dt, I) { hands(g, dt, I); fever(g, dt); missions(g, dt); updateSnacks(g, dt); }

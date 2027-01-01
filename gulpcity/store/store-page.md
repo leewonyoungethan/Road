@@ -11,6 +11,9 @@ Hatch as a baby kaiju and eat a toy city. Smash to grow, grow to smash more, and
 
 - 건물을 층째 뜯어내서 탱크에 던지세요
 - 콤보를 쌓으면 거대화 폭주! 9초 동안 무적으로 도시를 밀어버립니다
+- 매운 고추, 탄산 폭탄, 블랙홀 푸딩... 먹으면 큰일 나는 이상한 간식 5종
+- 괴수마다 폭주가 다릅니다. 고양이는 하늘에서 발바닥을 떨어뜨리고 거북이는 굴러갑니다
+- 보스를 잡으면 하늘에서 간식이 쏟아지는 보너스 타임
 - 도망치는 황금 돼지를 비롯한 돌발 미션
 - 도시 4곳: 햇살 해안, 벚꽃 도시, 사막 바자르, 네온 메가시티
 - 거대 보스 4마리: 왕관 쓴 집게대왕부터 당신을 본뜬 메카꿀꺽까지
@@ -24,6 +27,9 @@ Hatch as a baby kaiju and eat a toy city. Smash to grow, grow to smash more, and
 
 - Rip a floor off a building and hurl it at a tank
 - Build combo to go on a rampage: giant and invincible for 9 seconds
+- Five crazy snacks: ghost pepper, mega soda, black hole pudding and more
+- Every kaiju rampages its own way: the cat drops giant paws from the sky, the turtle rolls
+- Beat a boss and it rains snacks
 - Street missions, including a runaway golden piggy bank
 - 4 cities, from a sunny cove to a neon megacity
 - 4 giant bosses, from a crowned crab king to a mecha copy of you

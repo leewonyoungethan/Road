@@ -22,6 +22,8 @@ Create these API names in Steamworks.
 | ACH_THROW50 | Olympic Shot Putter | Throw 50 things | 투포환 국가대표 | 물건을 50번 던진다 |
 | ACH_PIG | Piggy Bank Heist | Catch a golden pig | 저금통 털이 | 황금 돼지를 잡는다 |
 | ACH_MISSION20 | Errand Monster | Complete 20 street missions | 동네 심부름꾼 | 돌발 미션 20개 성공 |
+| ACH_PICKY | Not a Picky Eater | Eat all five crazy snacks | 편식 금지 | 이상한 간식 5종을 모두 먹는다 |
+| ACH_FEAST | Buffet Bankruptcy | Catch 30 foods in one snack rain | 뷔페 사장님 눈물 | 보너스 타임에 간식 30개를 먹는다 |
 | ACH_KILLS2000 | Disarmament | Destroy 2,000 units in total | 방위군 해체 | 누적 2,000 유닛 격파 |
 | ACH_ALL | Monster Party | Unlock every kaiju | 괴수 대잔치 | 모든 괴수 해금 |
 | ACH_ENDLESS10 | Endless Snack Time | Survive 10 minutes in Endless | 끝나지 않는 간식시간 | 무한 모드 10분 생존 |

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Renderer } from './render.js'; import { Env } from './env.js'; import { Pools, U } from './material.js'; import { registerPrefabs } from './prefabs.js'; import { World } from './world.js'; import { Particles } from './particles.js'; import { Fx } from './fx.js'; import { AudioSys } from './audio.js'; import { Input } from './input.js'; import { UI } from './ui.js'; import { Game } from './game.js'; import { loadSave, writeSave } from './save.js'; import { spawnUnit } from './enemies.js'; import { Bot } from './bot.js'; import { L } from './data.js';
+import { Renderer } from './render.js'; import { Env } from './env.js'; import { Pools, U } from './material.js'; import { registerPrefabs } from './prefabs.js'; import { World } from './world.js'; import { Particles } from './particles.js'; import { Fx } from './fx.js'; import { AudioSys } from './audio.js'; import { Input } from './input.js'; import { UI } from './ui.js'; import { Game } from './game.js'; import { loadSave, writeSave } from './save.js'; import { spawnUnit } from './enemies.js'; import { eatSnack } from './snacks.js'; import { Bot } from './bot.js'; import { L } from './data.js';
 
 async function boot() {
   const canvas = document.getElementById('view'), load = document.getElementById('load');
@@ -19,7 +19,7 @@ async function boot() {
   requestAnimationFrame(loop); requestAnimationFrame(() => { load.classList.add('off'); setTimeout(() => load.remove(), 500); });
   addEventListener('pointerdown', () => audio.init()); addEventListener('keydown', () => audio.init()); document.addEventListener('visibilitychange', () => { if (document.hidden && g.state === 'play' && !g.bot) ui.pause(); });
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); location.reload(); });
-  if (DEV) window.dev = { g, ui, R, frame, draw, save, input, audio, THREE, U, spawn: spawnUnit, bot: () => (g.bot = new Bot()) };
+  if (DEV) window.dev = { g, ui, R, frame, draw, save, input, audio, THREE, U, spawn: spawnUnit, snack: eatSnack, bot: () => (g.bot = new Bot()) };
   window.ready = true;
 }
 boot();
