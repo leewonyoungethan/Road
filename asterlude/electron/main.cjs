@@ -10,7 +10,8 @@ try { const id = Number(process.env.STEAM_APP_ID) || pkg.steamAppId; if (id) { c
 
 const dir = () => path.join(app.getPath('userData'), 'saves');
 const file = k => path.join(dir(), String(k).replace(/[^a-z]/g, '') + '.json');
-ipcMain.on('read', (e, k) => { e.returnValue = null; for (const f of [file(k), file(k) + '.bak']) try { const t = fs.readFileSync(f, 'utf8'); JSON.parse(t); e.returnValue = t; return; } catch { /* try the backup */ } });
+const load = k => { for (const f of [file(k), file(k) + '.bak']) try { const t = fs.readFileSync(f, 'utf8'); JSON.parse(t); return t; } catch { /* try the backup */ } return null; };
+ipcMain.on('read', (e, k) => { e.returnValue = load(k); }); // assigning returnValue sends the reply, so assign once
 ipcMain.on('write', (e, k, t) => { try { fs.mkdirSync(dir(), { recursive: true }); const f = file(k); fs.writeFileSync(f + '.tmp', t); if (fs.existsSync(f)) fs.copyFileSync(f, f + '.bak'); fs.renameSync(f + '.tmp', f); e.returnValue = true; } catch (x) { console.error('save failed', x); e.returnValue = false; } });
 ipcMain.on('remove', (e, k) => { for (const f of [file(k), file(k) + '.bak']) try { fs.unlinkSync(f); } catch { /* already gone */ } e.returnValue = true; });
 ipcMain.on('fullscreen', (_, v) => win?.setFullScreen(!!v)); ipcMain.on('quit', () => app.quit());
@@ -24,6 +25,6 @@ app.whenReady().then(() => {
   win = new BrowserWindow({ width: 1600, height: 900, minWidth: 960, minHeight: 540, backgroundColor: '#050818', show: false, autoHideMenuBar: true, icon: path.join(__dirname, 'icon.png'), webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false } });
   win.removeMenu(); win.once('ready-to-show', () => win.show()); win.loadURL('app://game/index.html');
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:/.test(url)) shell.openExternal(url); return { action: 'deny' }; }); win.webContents.on('will-navigate', (e, u) => { if (!u.startsWith('app://game/')) e.preventDefault(); });
-  if (process.env.ASTER_SMOKE) win.webContents.once('did-finish-load', () => setTimeout(async () => { const r = await win.webContents.executeJavaScript('JSON.stringify({screen:app.screen,native:!!window.asterNative,hdr:app.r.hdr,saved:(asterNative.write("meta",asterNative.read("meta")||"{}"),!!asterNative.read("meta"))})'); console.log('SMOKE', r); fs.writeFileSync(process.env.ASTER_SMOKE, (await win.webContents.capturePage()).toPNG()); app.quit(); }, 5000));
+  if (process.env.ASTER_SMOKE) win.webContents.once('did-finish-load', () => setTimeout(async () => { const r = await win.webContents.executeJavaScript('JSON.stringify({screen:app.screen,native:!!window.asterNative,hdr:app.r.hdr,title:[...document.querySelectorAll("#center [data-act]")].map(e=>e.dataset.act),wins:app.meta.totals.wins,saved:(asterNative.write("probe","[7]"),asterNative.read("probe")==="[7]"),gone:(asterNative.remove("probe"),asterNative.read("probe")===null)})'); console.log('SMOKE', r); fs.writeFileSync(process.env.ASTER_SMOKE, (await win.webContents.capturePage()).toPNG()); app.quit(); }, 5000));
 });
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } }); app.on('window-all-closed', () => app.quit());
