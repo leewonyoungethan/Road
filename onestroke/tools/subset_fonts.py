@@ -3,7 +3,7 @@
 import sys, re, pathlib, subprocess
 root = pathlib.Path(__file__).resolve().parent.parent
 src = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else root / 'assets' / 'fonts-src')
-text = ''.join(p.read_text('utf8') for p in (root / 'src').rglob('*') if p.suffix in ('.js', '.css', '.html'))
+text = ''.join(p.read_text('utf8') for p in (root / 'src').rglob('*') if p.suffix in ('.js', '.css', '.html')) + (root / 'tools' / 'trailer.mjs').read_text('utf8')
 chars = set(text) | set(chr(c) for c in range(32, 127)) | set('·…—–×→←↑↓★☆✓')
 hanja = {c for c in chars if '\u4e00' <= c <= '\u9fff'}
 jobs = [('EastSeaDokdo-Regular.ttf', 'brush', chars - hanja), ('GowunBatang-Regular.ttf', 'body', chars), ('GowunBatang-Bold.ttf', 'bodyb', chars), ('YujiBoku-Regular.ttf', 'hanja', hanja)]

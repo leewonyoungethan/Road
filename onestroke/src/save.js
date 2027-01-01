@@ -6,7 +6,7 @@ export const save = DEF();
 let mem = null; // fallback when storage is blocked
 export function load() {
   try { const s = localStorage.getItem(KEY); if (s) { const d = JSON.parse(s), b = DEF(); Object.assign(save, b, d, { opt: { ...b.opt, ...(d.opt || {}) } }); } } catch { /* storage unavailable */ }
-  if (!save.opt.lang) save.opt.lang = (navigator.language || 'ko').startsWith('ko') ? 0 : 1;
+  if (save.opt.lang == null) save.opt.lang = (navigator.language || 'ko').startsWith('ko') ? 0 : 1;
 }
 export function store() {
   let s = JSON.stringify(save); mem = s;

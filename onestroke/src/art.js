@@ -145,3 +145,9 @@ export function portrait(name, pal, accent, size = 128, frame = 0) {
   for (let i = 0; i < d.length; i += 4) { const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255; const ik = 1 - r, ac = Math.max(0, r - g), go = Math.max(0, g - b); for (let j = 0; j < 3; j++) d[i + j] = 255 * (b * pal.fill[j] + ac * accent[j] + go * pal.gold[j] + ik * pal.ink[j]); }
   x.putImageData(im, 0, 0); return c;
 }
+
+// one sprite at any resolution (key art, store images)
+export function hires(name, scale, pal, accent, frame = 0) {
+  const d = D[name], c = document.createElement('canvas'); c.width = Math.ceil(d.w * scale) + 6; c.height = Math.ceil(d.h * scale) + 6; const x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2); x.scale(scale, scale); let hs = 0; for (const ch of name) hs = (hs * 33 + ch.charCodeAt(0)) >>> 0; d.draw(new Painter(x, hs % 99991 + 3, frame), frame);
+  const h = d.hl ? halo(c, d.hl * scale * 0.55) : c, y = h.getContext('2d'), im = y.getImageData(0, 0, h.width, h.height), q = im.data; for (let i = 0; i < q.length; i += 4) { const r = q[i] / 255, g = q[i + 1] / 255, b = q[i + 2] / 255, ik = 1 - r, ac = Math.max(0, r - g), go = Math.max(0, g - b); for (let j = 0; j < 3; j++) q[i + j] = 255 * (b * pal.fill[j] + ac * accent[j] + go * pal.gold[j] + ik * pal.ink[j]); } y.putImageData(im, 0, 0); return h;
+}

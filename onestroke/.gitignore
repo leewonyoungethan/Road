@@ -1,4 +1,4 @@
 node_modules/
 release/
-dist/dev.html
-dist/testart*
+dist/*
+!dist/index.html

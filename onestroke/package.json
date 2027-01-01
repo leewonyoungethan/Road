@@ -1,22 +1,28 @@
 {
   "name": "onestroke",
-  "productName": "ONE STROKE",
   "version": "1.0.0",
   "description": "An ink-painting action roguelite",
-  "author": "ONE STROKE Team",
+  "author": "ONE STROKE",
   "main": "electron/main.cjs",
   "type": "module",
   "scripts": {
     "fonts": "python3 tools/subset_fonts.py",
     "build": "node tools/build.mjs",
     "dev": "node tools/build.mjs --serve",
-    "test": "node tools/soak.mjs",
+    "test": "node tools/soak.mjs 4 1 0 55",
+    "e2e": "node tools/build.mjs && node tools/e2e.mjs && node tools/e2e.mjs touch",
     "desktop": "npm run build && electron .",
-    "package:win": "npm run build && node tools/package.mjs win32",
-    "package:linux": "npm run build && node tools/package.mjs linux",
-    "package:mac": "npm run build && node tools/package.mjs darwin"
+    "package:win": "node tools/package.mjs win32",
+    "package:linux": "node tools/package.mjs linux",
+    "package:mac": "node tools/package.mjs darwin arm64"
   },
   "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.3",
     "esbuild": "^0.28.2"
-  }
+  },
+  "optionalDependencies": {
+    "steamworks.js": "^0.4.0"
+  },
+  "productName": "ONE STROKE"
 }

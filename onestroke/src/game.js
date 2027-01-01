@@ -226,7 +226,7 @@ export class Game {
   hurt(e, d, o = {}) {
     if (e.dead || e.down || this.state === 'dead') return; const r = this.run, sk = r.skills; let crit = false;
     if (o.stroke || o.loop || o.ghost) { crit = !!o.calm || fx.chance(this.st.crit); if (crit) d *= this.st.critMul; }
-    let k = 1; if (e.burn > 0) k += V('dancheong', sk.dancheong || 0) / 100; if (e.shock > 0) k += V('static', sk.static || 0) / 100; if (e.frz > 0) k += V('shatter', sk.shatter || 0) / 100; if (sk.mountain) k += (V('mountain', sk.mountain) * r.hp) / 100; if (sk.blank) k += (V('blank', sk.blank) * Math.min(5, Math.floor(this.calmT / 5))) / 100; if (sk.qilin) k += Math.min(0.7, r.gold / 400);
+    let k = 1; if (e.boss && e.t > 100) k += (e.t - 100) / 40; if (e.burn > 0) k += V('dancheong', sk.dancheong || 0) / 100; if (e.shock > 0) k += V('static', sk.static || 0) / 100; if (e.frz > 0) k += V('shatter', sk.shatter || 0) / 100; if (sk.mountain) k += (V('mountain', sk.mountain) * r.hp) / 100; if (sk.blank) k += (V('blank', sk.blank) * Math.min(5, Math.floor(this.calmT / 5))) / 100; if (sk.qilin) k += Math.min(0.7, r.gold / 400);
     if (this.rl('mirror') && (e.elite || e.boss)) k += 0.2; if (this.rl('bell')) k += Math.min(0.3, Math.floor(this.combo / 10) * 0.05); if (this.scarT > 0) k += 1; if (this.rl('gourd') && r.hp <= 2) k += 0.45; d *= k;
     if (e.hitSeg?.weak && o.stroke) d *= 1.5; if (e.vuln) d *= e.vuln;
     if (e.shield > 0 && !o.loop && !o.dot) { e.shield = 0; this.snd('block'); this.puff(e.x, e.y, 8, COL.blue); e.flash = -0.6; return; }

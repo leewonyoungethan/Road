@@ -2,7 +2,7 @@
 import { clamp } from './util.js';
 export class Input {
   constructor(el) {
-    this.el = el; this.k = {}; this.mx = 0; this.my = 0; this.draw = false; this.just = {}; this.mode = 'mouse'; this.stick = null; this.pen = null; this.pad = null; this.cur = { x: 0, y: 0 }; this.move = { x: 0, y: 0 }; this.pb = {};
+    this.el = el; this.k = {}; this.mx = 0; this.my = 0; this.draw = false; this.just = {}; this.mode = matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'; this.stick = null; this.pen = null; this.pad = null; this.cur = { x: 0, y: 0 }; this.move = { x: 0, y: 0 }; this.pb = {};
     const key = (e, d) => { if (e.target?.tagName === 'INPUT') return; if (d && !this.k[e.code]) this.just[e.code] = true; this.k[e.code] = d; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code) && this.playing) e.preventDefault(); if (d && /^(Key|Arrow|Space)/.test(e.code)) this.mode = 'mouse'; };
     addEventListener('keydown', e => key(e, true)); addEventListener('keyup', e => key(e, false));
     addEventListener('blur', () => { this.k = {}; this.draw = false; this.cancel = true; });
