@@ -1,10 +1,33 @@
 {
   "name": "huskbloom",
   "productName": "HUSKBLOOM",
-  "version": "0.1.0",
-  "description": "Mow down the ashen horde. Make the dead land bloom.",
+  "version": "1.0.0",
+  "description": "A bright action roguelite. Fight the ash, leave flowers behind.",
   "private": true,
   "type": "module",
-  "scripts": { "build": "node build.mjs", "dev": "node build.mjs --serve", "test": "node tools/test.mjs", "balance": "node tools/balance.mjs" },
-  "devDependencies": { "esbuild": "^0.28.2", "three": "^0.188.0", "@fontsource/jua": "^6.0.1", "@fontsource/black-han-sans": "^6.0.1" }
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve",
+    "test": "node tools/test.mjs",
+    "balance": "node tools/balance.mjs",
+    "playtest": "node tools/playtest.mjs",
+    "font": "python3 tools/fonts.py",
+    "shots": "node tools/shots.mjs",
+    "desktop": "npm run build && electron .",
+    "package": "npm run build && node tools/package.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0",
+    "@fontsource/jua": "^6.0.1",
+    "@fontsource/black-han-sans": "^6.0.1",
+    "electron": "^45.8.3",
+    "@electron/packager": "^20.3.1"
+  },
+  "main": "electron/main.cjs",
+  "author": "",
+  "steamAppId": 0,
+  "optionalDependencies": {
+    "steamworks.js": "^0.4.0"
+  }
 }

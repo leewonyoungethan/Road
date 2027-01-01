@@ -1,0 +1,38 @@
+name: HUSKBLOOM desktop builds
+on:
+  workflow_dispatch:
+  push:
+    tags: ['huskbloom-v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, platform: win32 }
+          - { os: macos-latest, platform: darwin }
+          - { os: ubuntu-latest, platform: linux }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: huskbloom
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: huskbloom/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run package -- ${{ matrix.platform }}
+      # tar keeps the executable bit and macOS links that artifact zips drop
+      - run: tar -czf HUSKBLOOM-${{ matrix.platform }}.tar.gz -C release .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HUSKBLOOM-${{ matrix.platform }}
+          path: huskbloom/HUSKBLOOM-${{ matrix.platform }}.tar.gz
+          if-no-files-found: error

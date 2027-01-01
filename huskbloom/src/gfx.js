@@ -102,12 +102,12 @@ export class Quads {
           else if(k==1){ float w=.62*(1.-v.y*v.y)*(1.+.35*v.y); a=smoothstep(w+.06,w-.06,abs(v.x)); c*=.86+.22*v.y; }
           else if(k==2) a=smoothstep(.62,.9,r)*smoothstep(1.,.95,r);
           else if(k==3){ vec2 q=abs(v); a=smoothstep(.0,.9,1.-pow(pow(q.x,.5)+pow(q.y,.5),1.)*.98)*1.6+pow(max(0.,1.-r),3.); }
-          else if(k==4){ float e=smoothstep(1.,1.-min(.9,1.6/vA),abs(v.x)); a=(exp(-v.y*v.y*22.)*1.6+exp(-v.y*v.y*5.)*.45*smoothstep(1.,.6,abs(v.y)))*e; c=mix(c,vec3(1.6),exp(-v.y*v.y*50.)*.75); }
+          else if(k==4){ float e=smoothstep(1.,1.-min(.9,1.6/vA),abs(v.x)); a=(exp(-v.y*v.y*22.)*1.6+exp(-v.y*v.y*5.)*.45*smoothstep(1.,.6,abs(v.y)))*e; c=mix(c,vec3(1.6,1.5,1.15),exp(-v.y*v.y*60.)*.6); }
           else if(k==5){ a=smoothstep(1.,.97,r)*(.22+.55*smoothstep(.86,.96,r)+.16*step(r,vC.a)); gl_FragColor=vec4(c,a); return; }
           else if(k==6){ float e=max(abs(v.y),smoothstep(.0,1.,abs(v.x))*.0); float y=abs(v.y); float ar=step(.5,fract(v.x*vA*.5-y*.5-uT*2.)); a=.2+.5*smoothstep(.84,.94,y)+.14*ar; a*=step(v.x*.5+.5,1.); a+=.15*step(v.x*.5+.5,vC.a); gl_FragColor=vec4(c,a); return; }
           else if(k==7) a=smoothstep(1.,.93,r);
           else if(k==8){ float w=.75*(1.-(v.y*.5+.5)); a=step(abs(v.x+.18*sin(v.y*3.)),w); c*=.7+.5*step(0.,v.x)+.3*v.y; }
-          else if(k==10){ float q=v.x*v.x; a=(exp(-q*26.)*1.7+exp(-q*6.)*.5*smoothstep(1.,.6,abs(v.x)))*smoothstep(1.,-.3,v.y)*smoothstep(-1.,-.86-.1*q,v.y); c=mix(c,vec3(1.6),exp(-q*50.)*.7); }
+          else if(k==10){ float q=v.x*v.x; a=(exp(-q*26.)*1.7+exp(-q*6.)*.5*smoothstep(1.,.6,abs(v.x)))*smoothstep(1.,-.3,v.y)*smoothstep(-1.,-.86-.1*q,v.y); c=mix(c,vec3(1.6,1.45,1.05),exp(-q*50.)*.55); }
           else if(k==9){ float an=atan(v.y,v.x); a=smoothstep(1.,.5,r)*smoothstep(.1,.5,r)*(.4+.6*sin(an*3.+r*7.-uT*9.)); }
           if(a*vC.a<.004) discard; gl_FragColor=vec4(c,min(1.,a)*vC.a${add ? '*max(1.,a)' : ''}); }`,
     }));

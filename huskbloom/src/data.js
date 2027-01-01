@@ -67,7 +67,7 @@ export const GARDEN = {
 export const LEVELS = [
   { name: ['봄바람', 'Spring Breeze'], desc: ['처음이라면 여기부터', 'Start here'], hp: 1, n: 1, dmg: 1, pay: 1 },
   { name: ['거센 바람', 'Hard Wind'], desc: ['적이 많고 튼튼하다. 꽃잎 1.5배', 'More and tougher foes. 1.5x petals'], hp: 1.45, n: 1.2, dmg: 1.3, pay: 1.5 },
-  { name: ['잿빛 폭풍', 'Ashen Storm'], desc: ['각오한 사람만. 꽃잎 2.2배', 'Only if you mean it. 2.2x petals'], hp: 2.1, n: 1.4, dmg: 1.7, pay: 2.2 },
+  { name: ['잿빛 폭풍', 'Ashen Storm'], desc: ['각오한 사람만. 꽃잎 2.2배', 'Only if you mean it. 2.2x petals'], hp: 1.8, n: 1.35, dmg: 1.5, pay: 2.2 },
 ];
 export const ACH = {
   first: { name: ['첫 꽃', 'First Flower'], desc: ['첫 번째 섬을 되살린다', 'Revive the first island'] },
@@ -78,7 +78,7 @@ export const ACH = {
   evo: { name: ['피어나다', 'Blossomed'], desc: ['무기를 최종 형태로 만든다', 'Reach a final form'] },
   evo3: { name: ['세 송이', 'Three Flowers'], desc: ['한 판에 최종 형태 3개', 'Three final forms in one run'] },
   kills1k: { name: ['쓸어담기', 'Clean Sweep'], desc: ['한 판에 1,000마리 처치', 'Defeat 1,000 in one run'] },
-  kills5k: { name: ['폭풍의 눈', 'Eye of the Storm'], desc: ['한 판에 5,000마리 처치', 'Defeat 5,000 in one run'] },
+  kills10k: { name: ['폭풍의 눈', 'Eye of the Storm'], desc: ['한 판에 10,000마리 처치', 'Defeat 10,000 in one run'] },
   combo200: { name: ['멈출 수 없어', 'Unstoppable'], desc: ['200연속 처치', 'A 200 combo'] },
   burst60: { name: ['한 방에', 'In One Breath'], desc: ['만개 한 번으로 60마리 처치', 'Defeat 60 with one Full Bloom'] },
   bloom80: { name: ['빈틈없이', 'Every Corner'], desc: ['보스 전에 섬의 70%를 꽃피운다', 'Bloom 70% of an island before its boss'] },

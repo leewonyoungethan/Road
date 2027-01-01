@@ -1,0 +1,20 @@
+// Replace 1000 with your app ID and 1001 with your Windows depot ID.
+"AppBuild"
+{
+	"AppID" "1000"
+	"Desc" "HUSKBLOOM 1.0.0"
+	"ContentRoot" "../../release/HUSKBLOOM-win32-x64/"
+	"BuildOutput" "../../release/steam-output/"
+	"Depots"
+	{
+		"1001"
+		{
+			"FileMapping"
+			{
+				"LocalPath" "*"
+				"DepotPath" "."
+				"recursive" "1"
+			}
+		}
+	}
+}
