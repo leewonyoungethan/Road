@@ -213,7 +213,7 @@ export class Game {
     this.audio.intensity = clamp(0.15 + this.stXp / this.goal * 0.5 + Math.min(0.4, this.combo / 200) + (this.boss ? 0.4 : 0));
     if (this.stageClearT > 0) { if ((this.stageClearT -= dt) <= 0) this.stageEnd(); return; }
     if (this.queue > 0 && !this.p.air && !this.p.firing && this.state === 'play') { this.queue--; this.openLevel(); return; }
-    if (!this.boss && !this.bossDone && (this.stXp >= this.goal || (this.stT > 330 && this.cfg.mode !== 'free')) && !this.p.air && !this.p.firing) { if (this.cfg.mode === 'free') { this.bossDone = true; this.stageClearT = 2; this.ui.banner(L(T.stageClear), L(T.next)); } else this.summonBoss(); }
+    if (!this.boss && !this.bossDone && (this.stXp >= this.goal || (this.stT > 330 && this.cfg.mode !== 'free') || (this.stT > 20 && this.world.nLive() < 14)) && !this.p.air && !this.p.firing) { if (this.cfg.mode === 'free') { this.bossDone = true; this.stageClearT = 2; this.ui.banner(L(T.stageClear), L(T.next)); } else this.summonBoss(); }
   }
   ambient(dt) { const th = this.th, p = this.p; if (th.petals && (this.petT -= dt) < 0) { this.petT = 0.06; const R = 12 + p.h * 3; this.parts.emit({ t: PT.petal, x: p.x + rand(-R, R), y: rand(4, 7 + p.h * 1.6), z: p.z + rand(-R, R), vx: rand(0.5, 2), vy: -rand(0.5, 1.2), vz: rand(-0.6, 0.6), s0: 0.2, s1: 0.17, life: 4, c: th.petals, vr: rand(-4, 4), hold: 0.8, fin: 0.1 }); } }
   summonBoss() {

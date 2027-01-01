@@ -3,7 +3,7 @@ import { clamp } from './util.js';
 export class Input {
   constructor(el) {
     this.keys = new Set(); this.mx = 0; this.mz = 0; this.mouse = { x: innerWidth / 2, y: innerHeight / 2, l: false, r: false, moved: 0 }; this.edge = {}; this.device = 'kb'; this.touch = { id: null, x: 0, y: 0, ox: 0, oy: 0, slam: false, dash: false, breath: false }; this.aim = null; this.nav = {};
-    addEventListener('keydown', (e) => { if (e.repeat) return; this.keys.add(e.code); this.device = 'kb'; this.edge[e.code] = 1; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); this.onKey?.(e.code); });
+    addEventListener('keydown', (e) => { if (e.repeat) return; this.keys.add(e.code); this.device = 'kb'; this.edge[e.code] = 1; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'NumpadEnter', 'Tab'].includes(e.code)) e.preventDefault(); this.onKey?.(e.code); });
     addEventListener('keyup', (e) => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); this.mouse.l = this.mouse.r = false; this.onBlur?.(); });
     addEventListener('mousemove', (e) => { this.mouse.x = e.clientX; this.mouse.y = e.clientY; if (Math.abs(e.movementX) + Math.abs(e.movementY) > 1) { this.device = 'kb'; } });
     el.addEventListener('mousedown', (e) => { if (e.button === 0) this.mouse.l = true; if (e.button === 2) this.mouse.r = true; }); addEventListener('mouseup', (e) => { if (e.button === 0) this.mouse.l = false; if (e.button === 2) this.mouse.r = false; }); addEventListener('contextmenu', (e) => e.preventDefault());

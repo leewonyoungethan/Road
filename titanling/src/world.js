@@ -93,6 +93,7 @@ export class World {
     if (st.k === 'mill') this.spin.push(b.roofs[0].it);
     return b;
   }
+  nLive() { let n = 0; for (const s of this.solids) if (s.live && s.type === 'col') n++; return n; }
   topOf(c) { return c.type === 'col' ? c.cells.length * CS + 0.1 : c.h; }
 
   // Deal damage to one solid. y0..y1 = vertical reach. Returns amount destroyed (0 if it survived).

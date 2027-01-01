@@ -1,0 +1,25 @@
+# Steam achievements
+
+Create these API names in Steamworks.
+
+| API name | English name | English description | 한국어 이름 | 한국어 설명 |
+|---|---|---|---|---|
+| ACH_FIRST | Baby Steps | Topple your first building | 첫 걸음마 | 첫 건물을 무너뜨린다 |
+| ACH_COMBO100 | Unstoppable | Reach a 100 combo | 멈출 수 없어 | 100 콤보 달성 |
+| ACH_COMBO500 | Force of Nature | Reach a 500 combo | 재앙 그 자체 | 500 콤보 달성 |
+| ACH_BOSS1 | Crab Season | Defeat King Pincher | 게 잡는 날 | 집게대왕 격파 |
+| ACH_BOSS2 | Scrap Dealer | Defeat ONI-07 | 고철 처리 | 오니-07 격파 |
+| ACH_BOSS3 | Gone Fishing | Defeat Sandmaw | 낚시 성공 | 모래아귀 격파 |
+| ACH_BOSS4 | The Real One | Defeat Mecha-Ling | 진짜는 나야 | 메카링 격파 |
+| ACH_EVO1 | Taste of Evolution | Evolve a weapon | 진화의 맛 | 무기를 진화시킨다 |
+| ACH_EVO3 | Final Form | Evolve 3 weapons in one run | 완전체 | 한 판에 무기 3개 진화 |
+| ACH_EAT200 | All You Can Eat | Swallow 200 snacks in one run | 뷔페 | 한 판에 200명 냠냠 |
+| ACH_SLAM5 | Dominoes | Topple 3 buildings with one slam | 도미노 | 내려찍기 한 번에 건물 3채 붕괴 |
+| ACH_TOWER | Landmark Collector | Destroy 10 landmarks | 랜드마크 수집가 | 랜드마크 10개 파괴 |
+| ACH_MONEY | Insurance Nightmare | Cause 10 billion in damage in a run | 보험사의 악몽 | 한 판 피해액 100억 달성 |
+| ACH_NOHIT | Untouchable | Beat a boss without being hit | 무적의 아기 | 보스를 맞지 않고 격파 |
+| ACH_KILLS2000 | Disarmament | Destroy 2,000 units in total | 방위군 해체 | 누적 2,000 유닛 격파 |
+| ACH_ALL | Monster Party | Unlock every kaiju | 괴수 대잔치 | 모든 괴수 해금 |
+| ACH_ENDLESS10 | Endless Snack Time | Survive 10 minutes in Endless | 끝나지 않는 간식시간 | 무한 모드 10분 생존 |
+| ACH_DANGER3 | Extra Spicy | Clear on Danger 3 | 매운맛 | 위험도 3에서 클리어 |
+| ACH_DANGER5 | Extinction Event | Clear on Danger 5 | 멸종급 재앙 | 위험도 5에서 클리어 |
