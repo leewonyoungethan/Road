@@ -1,0 +1,4 @@
+// Local save with sane defaults. In the desktop build Steam Cloud syncs the folder this lands in.
+const KEY = 'stormling.save.v1';
+const DEF = () => ({ drops: 0, meta: {}, storms: ['gale'], storm: 'gale', stars: {}, best: {}, cleared: {}, achs: {}, eaten: 0, runs: 0, endless: 0, seenTut: false, set: { lang: (navigator.language || 'en').startsWith('ko') ? 'ko' : 'en', quality: null, master: 0.8, music: 0.6, sfx: 0.8, shake: 1, auto: null, dmgnum: true, flash: true } });
+export const save = { d: DEF(), load() { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') { const d = DEF(); this.d = { ...d, ...s, set: { ...d.set, ...s.set } }; } } catch { /* first run or blocked storage */ } return this.d; }, write() { try { localStorage.setItem(KEY, JSON.stringify(this.d)); } catch { /* storage unavailable: play on without saving */ } }, reset() { const set = this.d.set; this.d = DEF(); this.d.set = set; this.write(); } };
