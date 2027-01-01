@@ -6,6 +6,7 @@
     dusik:  { name: '두식',   bio: '마을 헬스왕' },
     granny: { name: '할머니', bio: '소문의 중심' },
     chief:  { name: '이장님', bio: '마이크 담당' },
+    huss:   { name: '후스',   bio: '파티 안 가고 훈련하는 애' },
     monster:{ name: '괴물',   bio: '자칭 사람' },
   };
   const SCENES = {
@@ -19,6 +20,8 @@
     crown:  { name: '왕 뽑기',      slots: 1, tip: '오늘의 왕이 됨. 왕은 회의에서 쫓겨나지 않음. 왕을 먹으면 그놈이 왕임.' },
     steal:  { name: '사탕 훔치기',  slots: 2, labels: ['도둑', '사탕 주인'], tip: '훔치면 나쁜 짓 1점. 연인 사탕은 선물로 쳐줌.' },
     santa:  { name: '산타의 밤',    slots: 3, tip: '모인 사람 중 나쁜 짓을 제일 많이 한 하나를 잡아감. 잡아먹기도 1점. 동점이면 그냥 감.' },
+    court:  { name: '후스 훈련',    slots: 1, tip: '후스 후스 후스! 한 번 할 때마다 빨라짐. 괴물보다 빠르면 안 잡히고, 3번 더 많으면 괴물을 날려버림. 괴물도 훈련할 수 있음.' },
+    party:  { name: '파티',         slots: 3, tip: '아는 소문이 다 퍼짐. 대신 노느라 후스 훈련한 건 전부 사라짐.' },
   };
 
   // 조사 붙이기: j('민지','이/가') -> 민지가
@@ -30,7 +33,7 @@
   }
   const fresh = ids => {
     const s = { king: null, c: {} };
-    for (const id of ids) s.c[id] = { id, face: id, alive: true, gone: false, love: null, knows: [], killer: null, bad: 0 };
+    for (const id of ids) s.c[id] = { id, face: id, alive: true, gone: false, love: null, knows: [], killer: null, bad: 0, huss: 0 };
     return s;
   };
   const copy = s => ({ king: s.king, c: Object.fromEntries(Object.entries(s.c).map(([k, v]) => [k, { ...v, knows: v.knows.slice() }])) });
@@ -57,7 +60,9 @@
         const X = A.id === 'monster' ? A : B.id === 'monster' ? B : null;
         if (X) {
           const Y = X === A ? B : A;
-          if (knows(Y, X)) { mood[Y.id] = 'scared'; mood[X.id] = 'hungry'; say[Y.id] = '너지?!'; cap = `${j(N(Y), '은/는')} 정체를 알아서 바로 도망침.`; E('flee', Y, X); }
+          if (Y.huss - X.huss >= 3) { mood[Y.id] = 'huss'; mood[X.id] = 'shock'; X.gone = true; fx = 'ko'; say[Y.id] = '후스!!!'; cap = `${j(N(Y), '이/가')} 후스 파워로 ${j(N(X), '을/를')} 날려버림.`; E('ko', Y, X); if (s.king === X.id) s.king = null; }
+          else if (knows(Y, X) && X.huss <= Y.huss) { mood[Y.id] = 'scared'; mood[X.id] = 'hungry'; say[Y.id] = '너지?!'; cap = `${j(N(Y), '은/는')} 정체를 알아서 바로 도망침.`; E('flee', Y, X); }
+          else if (Y.huss > X.huss && X.love !== Y.face) { mood[Y.id] = 'run'; mood[X.id] = 'sad'; say[Y.id] = '후스 후스!'; cap = `${j(N(Y), '이/가')} 너무 빨라서 ${j(N(X), '이/가')} 못 잡음.`; E('outrun', Y, X); }
           else if (X.love === Y.face) { mood[X.id] = 'love'; mood[Y.id] = Y.love === X.face ? 'love' : 'calm'; say[X.id] = '너는 안 먹어'; cap = `${j(N(X), '은/는')} 사랑 때문에 ${j(N(Y), '을/를')} 못 먹음.`; E('spare', X, Y); }
           else {
             Y.alive = false; Y.killer = X.face; learn(Y, X.face); X.bad++;
@@ -140,6 +145,19 @@
       if (m > 0 && top.length === 1) { const t = top[0]; for (const c of L) mood[c.id] = 'happy'; mood[t.id] = 'shock'; t.gone = true; fx = 'sack'; cap = `산타가 제일 나쁜 ${j(N(t), '을/를')} 잡아감.`; E('santa', t); if (s.king === t.id) s.king = null; }
       else { for (const c of L) mood[c.id] = m ? 'nervous' : 'happy'; cap = m ? '나쁜 짓이 동점이라 산타가 헷갈려서 그냥 감.' : '다들 착해서 산타가 선물만 두고 감.'; if (m) E('tie'); else E('gifted'); }
     }
+    else if (scene === 'court') {
+      if (A.alive) { A.huss++; mood[A.id] = 'huss'; fx = 'huss'; cap = A.huss === 1 ? `${j(N(A), '은/는')} 혼자 훈련함. 후스 후스 후스.` : `${j(N(A), '이/가')} 또 훈련함. 후스 파워 ${A.huss}.`; E('huss', A); }
+      else { cap = `유령 ${j(N(A), '은/는')} 공이 손을 통과함.`; }
+    } else if (scene === 'party') {
+      const L = on.filter(c => c.alive), bad = L.find(a => L.some(b => a !== b && knows(a, b)));
+      if (bad) { const X = L.find(b => b !== bad && knows(bad, b)); for (const c of L) mood[c.id] = c === X ? 'awkward' : 'scared'; say[bad.id] = '쟤가 범인임!'; cap = `${j(N(X), '이/가')} 나타나서 파티가 망함.`; E('panic', bad, X); }
+      else if (!L.length) cap = '유령들만 춤추는 파티임.';
+      else {
+        const lost = L.filter(c => c.huss), fs = [...new Set(L.flatMap(c => c.knows))]; let heard = 0;
+        for (const c of on) mood[c.id] = 'dance'; for (const c of L) { c.huss = 0; for (const f of fs) if (learn(c, f)) { heard++; E('rumor', L.find(a => a.knows.includes(f) && a !== c), c); } E('party', c); }
+        fx = 'party'; cap = heard ? '파티에서 범인 소문이 쫙 퍼짐.' : lost.length ? `${j(N(lost[0]), '은/는')} 노느라 훈련한 게 다 사라짐.` : L.length === 1 ? `${j(N(L[0]), '이/가')} 혼자 파티함.` : '다들 파티하러 나감.'; for (const c of lost) E('softened', c);
+      }
+    }
     return { mood, ev, cap, fx, say };
   }
 
@@ -147,7 +165,12 @@
     let s = fresh(ids); const out = [], evs = [];
     panels.forEach((p, i) => {
       const before = copy(s); let r = { mood: {}, ev: [], cap: '', fx: '', say: {} };
-      if (p && p.scene && p.who.some(Boolean)) r = step(s, p.scene, p.who);
+      if (p && p.scene && p.who.some(Boolean)) {
+        if (p.free) for (const id of p.who) { if (id) r.mood[id] = s.c[id].gone ? 'calm' : s.c[id].alive ? 'calm' : 'ghost'; } // 자유 칸: 규칙 없이 연출만
+        else r = step(s, p.scene, p.who);
+        for (const id of p.who) if (id) { if (p.mood && p.mood[id]) r.mood[id] = p.mood[id]; if (p.say && p.say[id] != null) { if (p.say[id]) r.say[id] = p.say[id]; else delete r.say[id]; } }
+      }
+      if (p && p.cap) r.cap = p.cap;
       r.ev.forEach(e => { e.p = i; evs.push(e); });
       out.push({ ...r, before, after: copy(s) });
     });

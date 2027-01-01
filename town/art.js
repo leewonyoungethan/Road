@@ -110,7 +110,7 @@
     steal: () => g('translate(160 208)', p('M-20-42q-8 20-4 42h48q4-22-4-42z', 'rgba(220,245,255,.75)') + many(11, i => c(-15 + (i % 4) * 10, -6 - Math.floor(i / 4) * 10, 5.4, ['#ff5a7a', '#ffd24a', '#5fd3a6', '#b98cff'][i % 4], K, 1.3)) + r(-22, -50, 44, 9, '#ff6f5e', 4, K)),
   };
 
-  const SX = { 1: [160], 2: [92, 228], 3: [60, 160, 260] }, SC = { 1: 1.12, 2: 1.06, 3: .9 };
+  const SX = { 1: [160], 2: [92, 228], 3: [60, 160, 260], 4: [45, 122, 198, 275] }, SC = { 1: 1.12, 2: 1.06, 3: .9, 4: .72 };
   function bubble(x, y, str) { const w = str.length * 13 + 18, X = Math.max(w / 2 + 4, Math.min(316 - w / 2, x)); return `<g class="bub">${p(`M${X - w / 2 + 9} ${y - 26}h${w - 18}q9 0 9 9v6q0 9-9 9h${-(w / 2) + 9 + (X - x) + 7}l-7 9l-3-9h${-(w / 2) + 9 - (X - x) + 0 - 4}q-9 0-9-9v-6q0-9 9-9z`, '#fff', K, 2.2)}${t(X, y - 9, 14, str)}</g>`; }
   const heart = (x, y, s, f) => g(`translate(${x} ${y}) scale(${s})`, p('M0 8c-18-12-15-24-7-24q5 0 7 7q2-7 7-7c8 0 11 12-7 24z', f, K, 2));
   const FX = {
@@ -122,10 +122,17 @@
     sack: () => g('translate(160 40)', r(-54, -16, 108, 32, '#e2353b', 7, '#fff', 3) + t(0, 8, 21, '잡아간다!', '#fff'), 'boom'),
   };
 
+  // 새 장면·새 주민은 3D 전용이라, 3D가 안 되는 기기에서는 비슷한 그림을 빌려 쓴다
+  BG.court = BG.night; BG.party = BG.crown;
+  const alias = (id, as) => { for (const o of [HEAD, BODY, TOP, SKIN, DARK]) o[id] = o[as]; }; alias('huss', 'dusik'); ['c1', 'c2', 'c3'].forEach(c => alias(c, 'junho'));
+  const shout = (str, f, k) => () => many(3, i => `<g style="animation-delay:${i * .28}s" class="huf">${t([62, 160, 258][i], [60, 40, 60][i], 27, str[i], f, `stroke="${K}" stroke-width="7" paint-order="stroke" stroke-linejoin="round" style="font-family:'Black Han Sans',Jua"`)}</g>`);
+  FX.huss = shout(['후스!', '후스!', '후스!'], '#ffe11f'); FX.party = shout(['둠칫', '', '둠칫'], '#ff8ad8');
+  FX.ko = () => g('translate(212 30) rotate(-5)', r(-66, -19, 132, 38, '#1f6fe8', 8, '#fff', 3) + t(0, 9, 24, '날아감!', '#fff'), 'boom');
+
   // 한 칸 전체. p={scene,who}, o=엔진 결과 한 칸
   function panel(pn, o, opt = {}) {
     if (!pn.scene) return '';
-    const S = root.Town.SCENES[pn.scene], n = S.slots; let s = BG[pn.scene](), says = '';
+    const S = root.Town.SCENES[pn.scene], n = pn.who.length || S.slots; let s = BG[pn.scene](), says = '';
     pn.who.forEach((id, i) => {
       const x = SX[n][i], sink = pn.scene === 'revive' ? -8 : pn.scene === 'crown' ? -8 : pn.scene === 'forget' ? -6 : 0, y = (n === 3 ? 226 : 218) + sink;
       if (!id) { if (!opt.clean) s += `<g transform="translate(${x} ${y})" class="empty">` + p('M-24-4q-4-44 10-50a25 25 0 1 1 28 0q14 6 10 50z', 'rgba(255,255,255,.2)', '#fff', 2.6, 'stroke-dasharray="7 7"') + (S.labels ? t(0, -20, 12.5, S.labels[i], '#fff', `stroke="${K}" stroke-width="3.5" paint-order="stroke"`) : '') + '</g>'; return; }
@@ -154,5 +161,6 @@
       e(500, tall ? 523 : 556, tall ? 50 : 84, tall ? 8 : 13, 'rgba(0,0,0,.35)') + g(tall ? 'translate(500 522) scale(1.2)' : 'translate(500 554) scale(2)', person('monster', { mood: 'smug' }), 'ch m-calm') +
       many(12, i => `<circle class="floaty" style="animation-delay:${-i * .6}s" cx="${80 + i * 78}" cy="${360 + rnd(i) * 150}" r="3" fill="#ffe98a"/>`), tall ? '335 0 330 690' : '100 20 800 560', 'preserveAspectRatio="xMidYMax slice"');
   }
-  root.Art = { panel, person, portrait, svg, defs, cover, bg: n => svg(BG[n]() + (FRONT[n] ? FRONT[n]() : '')) };
+  const empty = (x, y, l) => `<g transform="translate(${x} ${y}) scale(1.35)" class="empty">` + p('M-24-4v-46h12q-8-26 12-26t12 26h12v46z', 'rgba(255,255,255,.22)', '#fff', 2.6, 'stroke-dasharray="7 7"') + (l ? t(0, -24, 13, l, '#fff', `stroke="${K}" stroke-width="3.5" paint-order="stroke"`) : '') + '</g>';
+  root.Art = { empty, bubble, fx: n => FX[n](), panel, person, portrait, svg, defs, cover, bg: n => svg(BG[n]() + (FRONT[n] ? FRONT[n]() : '')) };
 })(typeof window !== 'undefined' ? window : globalThis);

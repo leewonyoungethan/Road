@@ -1,7 +1,7 @@
 // 이야기 목록. t 제목(목표), n 칸 수, sc 장면, ch 인물, ok 목표 판정, s 모범 답안(힌트용), b 보너스 목표
 (function (root) {
-  const M = 'minji', J = 'junho', D = 'dusik', G = 'granny', C = 'chief', X = 'monster';
-  const P = str => str.split('|').map(x => { const [s, w] = x.trim().split(' '); const m = { M, J, D, G, C, X, _: null }; return { scene: s, who: [...w].map(k => m[k]) }; });
+  const M = 'minji', J = 'junho', D = 'dusik', G = 'granny', C = 'chief', H = 'huss', X = 'monster';
+  const P = str => str.split('|').map(x => { const [s, w] = x.trim().split(' '); const m = { M, J, D, G, C, H, X, _: null }; return { scene: s, who: [...w].map(k => m[k]) }; });
   const love = (r, a, b) => r.end.c[a].love === b && r.end.c[b].love === a;
   const LV = [
     { c: '괴물이 있는 마을', hue: 265, L: [
@@ -48,6 +48,13 @@
       { t: '가짜 민지가 왕이 되고 사랑도 얻고 진짜 민지만 쫓겨남', n: 6, sc: ['mask', 'night', 'meet', 'crown', 'love'], ch: [M, J, D, G, X], ok: r => r.evs.some(e => e.t === 'expel' && e.b === M) && r.end.king === X && r.evs.some(e => e.t === 'love' && e.a === X && e.face === M), s: P('mask XM|night DX|night DG|meet GM_|crown X|love JX') },
     ] },
   ];
+  LV.push({ c: '후스 후스 후스 마을', hue: 222, first: 1, L: [
+    { t: '다 파티하러 나감 나만 빼고', n: 2, sc: ['party', 'court'], ch: [M, J, D, H], ok: r => r.evs.filter(e => e.t === 'party').length > 1 && r.evs.some(e => e.t === 'huss' && !r.has('party', e.a)), s: P('party MJD|court H'), g: '파티에 셋을 보내고, 한 명은 후스 훈련을 시키세요.' },
+    { t: '훈련한 애만 괴물한테 안 잡힘', n: 3, sc: ['court', 'night'], ch: [M, H, X], ok: r => r.has('outrun') && r.has('eat', X), s: P('night MX|court H|night HX') },
+    { t: '후스 세 번 하면 괴물도 날아감', n: 4, sc: ['court', 'night'], ch: [H, X], ok: r => r.has('ko', 0, X), s: P('court H|court H|court H|night HX') },
+    { t: '파티 한 번 갔다가 바로 먹힘', n: 4, sc: ['court', 'night', 'party'], ch: [M, H, X], ok: r => r.evs.some(e => e.t === 'softened' && r.has('outrun', e.a) && r.find('outrun', e.a).p < e.p && r.has('eat', X, e.a, e.p)), s: P('court H|night HX|party HM_|night HX') },
+    { t: '괴물이 더 열심히 훈련해서 따라잡음', n: 5, sc: ['court', 'night'], ch: [H, X], ok: r => { const o = r.find('outrun', H); return o && r.has('eat', X, H, o.p); }, s: P('court H|night HX|court X|court X|night HX') },
+  ] });
   const all = []; LV.forEach((c, ci) => c.L.forEach((l, li) => { l.id = ci + '-' + li; l.ci = ci; l.chap = c.c; l.hue = c.hue; all.push(l); }));
   // 산타 문제는 괴물도 그 자리에 있어야 한다
   const check = (l, r, panels) => { const e = r.evs.find(v => v.t === 'santa'); r.withX = !!(e && panels[e.p].who.includes('monster')); return !!l.ok(r); };
