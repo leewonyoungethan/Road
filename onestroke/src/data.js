@@ -149,22 +149,23 @@ export const ENEMIES = Object.fromEntries([
   En('mask', 'mask', 30, 30, 84, 4, ['웃는 탈', 'Laughing Mask'], ['주변 적에게 보호막을 씌운다. 봉인은 보호막을 뚫는다.', 'Shields its neighbours. Seals pierce the shield.'], { fly: 1 }),
   En('reaper', 'reaper', 50, 30, 92, 5, ['저승사자', 'Reaper'], ['나타날 때마다 긴 낫 자국을 긋는다.', 'Draws a long scythe line each time it appears.']),
   En('general', 'general', 76, 36, 62, 6, ['무신', 'Ghost General'], ['갑옷을 입었다. 봉인하면 갑옷이 깨진다.', 'Armoured. A seal shatters the armour.'], { armor: 1 }),
+  En('goldie', 'goldie', 46, 28, 215, 6, ['금도깨비', 'Golden Goblin'], ['엽전 자루를 메고 달아난다. 벨 때마다 엽전을 쏟는다.', 'Runs off with a sack of coins. Every cut spills some.'], { flee: 1 }),
   En('snow', 'snow', 36, 26, 78, 4, ['설녀', 'Snow Maiden'], ['얼음 가시를 땅에서 솟게 한다.', 'Raises lines of ice from the ground.'], { fly: 1 }),
 ].map(e => [e.id, e]));
 export const BOSSES = {
-  tiger: { id: 'tiger', hp: 900, r: 74, glyph: '虎', n: ['까치호랑이', 'The Magpie Tiger'], d: ['민화 속에서 웃던 호랑이. 이제는 배가 고프다.', 'It used to grin from folk paintings. Now it is hungry.'] },
-  imugi: { id: 'imugi', hp: 2150, r: 62, glyph: '龍', n: ['이무기', 'Imugi, the Unrisen'], d: ['천 년을 기다리고도 용이 되지 못한 것.', 'It waited a thousand years and never became a dragon.'] },
-  fox: { id: 'fox', hp: 4600, r: 62, glyph: '狐', n: ['구미호', 'The Nine-Tailed Fox'], d: ['꼬리 아홉 개. 거짓말도 아홉 개.', 'Nine tails, nine lies.'] },
-  goblin: { id: 'goblin', hp: 960, r: 66, glyph: '鬼', n: ['도깨비 대장', 'The Goblin Chief'], d: ['씨름도 지고 내기도 졌다. 남은 건 방망이뿐.', 'It lost at wrestling and lost every bet. Only the club is left.'] },
-  turtle: { id: 'turtle', hp: 1600, r: 84, glyph: '龜', n: ['만년거북', 'The Myriad Turtle'], d: ['등딱지는 베이지 않는다. 둘러 그려 깨뜨릴 것.', 'No stroke cuts its shell. Draw a loop around it to crack it.'] },
-  troupe: { id: 'troupe', hp: 4600, r: 44, glyph: '舞', n: ['탈놀이패', 'The Mask Troupe'], d: ['다섯 탈, 한 목숨. 관객은 너 하나.', 'Five masks, one life. You are the only audience.'] },
-  void: { id: 'void', hp: 8800, r: 30, glyph: '白', n: ['여백', 'The Blank'], d: ['아무것도 그려지지 않은 화가. 너와 같은 붓을 쥐었다.', 'A painter no one ever painted. It holds the same brush as you.'] },
+  tiger: { id: 'tiger', hp: 1050, r: 74, glyph: '虎', n: ['까치호랑이', 'The Magpie Tiger'], d: ['민화 속에서 웃던 호랑이. 이제는 배가 고프다.', 'It used to grin from folk paintings. Now it is hungry.'] },
+  imugi: { id: 'imugi', hp: 2700, r: 62, glyph: '龍', n: ['이무기', 'Imugi, the Unrisen'], d: ['천 년을 기다리고도 용이 되지 못한 것.', 'It waited a thousand years and never became a dragon.'] },
+  fox: { id: 'fox', hp: 5800, r: 62, glyph: '狐', n: ['구미호', 'The Nine-Tailed Fox'], d: ['꼬리 아홉 개. 거짓말도 아홉 개.', 'Nine tails, nine lies.'] },
+  goblin: { id: 'goblin', hp: 1120, r: 66, glyph: '鬼', n: ['도깨비 대장', 'The Goblin Chief'], d: ['씨름도 지고 내기도 졌다. 남은 건 방망이뿐.', 'It lost at wrestling and lost every bet. Only the club is left.'] },
+  turtle: { id: 'turtle', hp: 1950, r: 84, glyph: '龜', n: ['만년거북', 'The Myriad Turtle'], d: ['등딱지는 베이지 않는다. 둘러 그려 깨뜨릴 것.', 'No stroke cuts its shell. Draw a loop around it to crack it.'] },
+  troupe: { id: 'troupe', hp: 5800, r: 44, glyph: '舞', n: ['탈놀이패', 'The Mask Troupe'], d: ['다섯 탈, 한 목숨. 관객은 너 하나.', 'Five masks, one life. You are the only audience.'] },
+  void: { id: 'void', hp: 11000, r: 30, glyph: '白', n: ['여백', 'The Blank'], d: ['아무것도 그려지지 않은 화가. 너와 같은 붓을 쥐었다.', 'A painter no one ever painted. It holds the same brush as you.'] },
 };
 export const CHAPTERS = [
   { n: ['봄 — 꽃샘', 'Spring — First Frost'], g: '春', pool: { blob: 10, egg: 5, crow: 4, wisp: 4, thorn: 2 }, intro: ['blob', 'egg', 'crow', 'wisp', 'thorn'], boss: 'tiger', hp: 1 },
-  { n: ['여름 — 장마', 'Summer — Long Rain'], g: '夏', pool: { blob: 8, toad: 4, drown: 5, wisp: 4, twin: 4, thorn: 3, totem: 2 }, boss: 'imugi', hp: 1.9 },
-  { n: ['가을 — 단풍', 'Autumn — Red Leaves'], g: '秋', pool: { blob: 6, crow: 5, fox: 5, scare: 3, mask: 3, twin: 4, egg: 5, thorn: 3, totem: 2 }, boss: 'fox', hp: 3.4 },
-  { n: ['겨울 — 금니', 'Winter — Gold on Indigo'], g: '冬', pool: { blob: 5, reaper: 5, general: 3, snow: 4, mask: 3, crow: 5, drown: 4, twin: 3, thorn: 3 }, boss: 'void', hp: 5.6 },
+  { n: ['여름 — 장마', 'Summer — Long Rain'], g: '夏', pool: { blob: 8, toad: 4, drown: 5, wisp: 4, twin: 4, thorn: 3, totem: 2 }, boss: 'imugi', hp: 2.4 },
+  { n: ['가을 — 단풍', 'Autumn — Red Leaves'], g: '秋', pool: { blob: 6, crow: 5, fox: 5, scare: 3, mask: 3, twin: 4, egg: 5, thorn: 3, totem: 2 }, boss: 'fox', hp: 4.7 },
+  { n: ['겨울 — 금니', 'Winter — Gold on Indigo'], g: '冬', pool: { blob: 5, reaper: 5, general: 3, snow: 4, mask: 3, crow: 5, drown: 4, twin: 3, thorn: 3 }, boss: 'void', hp: 8.2 },
 ];
 
 export const EVENTS = [
@@ -220,6 +221,11 @@ export const ACHIEVEMENTS = [
   A('brushes', ['필통', 'Brush Stand'], ['모든 붓을 얻는다', 'Unlock every brush']),
   A('fast', ['속필', 'Swift Hand'], ['20분 안에 완성한다', 'Win in under 20 minutes']),
   A('codex', ['백귀도감', 'Hundred Spirits'], ['모든 요괴를 만난다', 'Meet every spirit']),
+  A('pets', ['다섯 길동무', 'Five Companions'], ['길동무 다섯과 모두 떠나 본다', 'Set out with all five companions']),
+  A('frenzy', ['난장', 'Frenzy'], ['난장을 벌인다', 'Start a Frenzy']),
+  A('trial', ['한붓그리기', 'Single Line'], ['일필 시험을 첫 획에 통과한다', 'Pass a one-stroke trial on the first try']),
+  A('goldie', ['자루째로', 'The Whole Sack'], ['금도깨비를 잡는다', 'Catch the Golden Goblin']),
+  A('bowl', ['줄줄이', 'Domino'], ['날아간 적으로 한 획에 5명을 쓰러뜨린다', 'Topple 5 enemies with flung bodies from one stroke']),
   A('endless', ['끝없는 두루마리', 'The Endless Scroll'], ['만리도를 넘어 5폭을 더 그린다', 'Paint 5 panels beyond the end']),
 ];
 
@@ -229,5 +235,15 @@ export const ALT = ['goblin', 'turtle', 'troupe'];
 export const QUESTS = {
   multi: n => [`한 획으로 ${n}명 베기`, `Hit ${n} with one stroke`], move: n => [`필법 ${n}번 쓰기`, `Use ${n} brush techniques`], parry: n => [`찰나 또는 맞베기 ${n}번`, `${n} perfect dodges or counters`],
   seal: n => [`${n}명 봉인하기`, `Seal ${n} enemies`], nohit: () => ['맞지 않기', 'Take no damage'], fast: n => [`${n}초 안에 끝내기`, `Finish within ${n}s`], prop: n => [`먹독·석등·범종 ${n}개 베기`, `Cut ${n} jars, lanterns or bells`],
+};
+// strange panels: a twist on a normal fight, shown on its door
+export const MODS = {
+  gold: { g: '錢', c: '#b98312', n: ['금비 내리는 폭', 'Raining Gold'], d: ['적이 엽전을 세 배로 쏟습니다.', 'Enemies drop three times the coins.'] },
+  giant: { g: '巨', c: '#6b4a2c', n: ['거인의 폭', 'Land of Giants'], d: ['적이 적고, 아주 큽니다. 날아가면 볼만합니다.', 'Fewer enemies, but enormous. They fly beautifully.'] },
+  swarm: { g: '夜', c: '#3a3550', n: ['백귀야행', 'Night Parade'], d: ['약한 요괴가 끝없이 몰려옵니다. 한 획에 쓸어버리세요.', 'Weak spirits pour in without end. Sweep them in one stroke.'] },
+  burst: { g: '爆', c: '#c8321f', n: ['화약고', 'Powder Keg'], d: ['쓰러진 적이 터지며 둘레의 적을 태웁니다.', 'Fallen enemies explode and burn their neighbours.'] },
+  frenzy: { g: '興', c: '#b92b1c', n: ['난장판', 'Carnival'], d: ['난장으로 시작하고, 난장 기운이 두 배로 찹니다.', 'Begins in Frenzy, and Frenzy builds twice as fast.'] },
+  wind: { g: '疾', c: '#1f5fa8', n: ['질풍', 'Gale'], d: ['적이 훨씬 빠릅니다. 끝내면 엽전 40개를 더 받습니다.', 'Enemies are much faster. Clear it for 40 extra coins.'] },
+  jars: { g: '甕', c: '#1b1a20', n: ['먹독 밭', 'Field of Jars'], d: ['먹독과 석등이 가득합니다. 전부 터뜨리세요.', 'Full of ink jars and lanterns. Blow them all up.'] },
 };
 export const TIER_NAME = [['', ''], ['흥', 'Groove'], ['신바람', 'Exhilaration'], ['신명', 'Ecstasy']];

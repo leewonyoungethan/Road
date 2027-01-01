@@ -1,6 +1,7 @@
 // A journey: chapter/step structure, doors, rewards, difficulty.
 import { RNG, hashStr } from './util.js';
-import { SKILLS, SK, RELICS, COLORS, CHAPTERS, EVENTS, META, RUSH, ALT } from './data.js';
+import { SKILLS, SK, RELICS, COLORS, CHAPTERS, EVENTS, META, RUSH, ALT, MODS } from './data.js';
+import { PETS } from './pets.js';
 import { save } from './save.js';
 
 export const STEPS = 7; // 0..5 then the boss
@@ -18,16 +19,19 @@ export class Run {
   config() {
     const d = this.d, c = d.chapter, s = d.step, r = new RNG(this.roomSeed()), a = d.asc, loop = Math.floor(c / 4), base = this.chap.hp * (loop ? 5.2 * 1.7 ** (loop * 4 + (c % 4) - 4) / this.chap.hp : 1), type = d.door.type;
     const hp = base * (1 + 0.07 * s) * (a >= 1 ? 1.15 : 1) * (a >= 10 ? 1.25 : 1); let obj = 'kill'; if (type === 'battle' && (c > 0 || s > 1)) obj = r.weighted([['kill', 50], ['survive', 24], ['stele', 26]], q => q[1])[0]; if (type === 'boss') obj = 'boss';
-    const more = a >= 7 ? 1.25 : 1; return { chapter: c, step: s, type, obj, seed: r.next() * 1e9, hp, bossHp: (d.rush ? [0.85, 0.8, 0.65, 0.6, 0.5, 0.5, 0.5][d.rush - 1] : 1) * (loop ? 2.2 * 1.6 ** (c - 4) : 1) * (a >= 5 ? 1.25 : 1) * (a >= 1 ? 1.1 : 1), speed: (1 + 0.04 * Math.min(c, 8)) * (a >= 3 ? 1.15 : 1), shotSpeed: a >= 9 ? 1.25 : 1, boss: this.bossId, props: type === 'boss' ? 2 : c || s ? r.int(2, 5) : 2, quest: type !== 'boss' && (c > 0 || s > 0) && r.chance(0.7), budget: Math.round((type === 'elite' ? 10 + c * 3 : 22 + Math.min(c, 6) * 5 + s * 2.5) * more), cap: Math.min(24, Math.round((10 + Math.min(c, 6) * 1.8 + s * 0.7) * more * (obj === 'stele' ? 0.68 : 1))), time: 26 + Math.min(c, 4) * 3 };
+    const mod = type === 'battle' ? d.door.mod || '' : ''; if (['swarm', 'giant', 'burst'].includes(mod)) obj = 'kill'; if (type === 'trial') obj = 'trial';
+    const more = (a >= 7 ? 1.25 : 1) * (mod === 'swarm' ? 2.1 : mod === 'giant' ? 0.58 : 1.35); return { mod, goldie: type === 'battle' && (c > 0 || s > 1) && r.chance(0.2), chapter: c, step: s, type, obj, seed: r.next() * 1e9, hp, bossHp: (d.rush ? [0.85, 0.8, 0.65, 0.6, 0.5, 0.5, 0.5][d.rush - 1] : 1) * (loop ? 2.2 * 1.45 ** (c - 4) : 1) * (a >= 5 ? 1.25 : 1) * (a >= 1 ? 1.1 : 1), speed: (1.03 + 0.06 * Math.min(c, 8)) * (a >= 3 ? 1.15 : 1), shotSpeed: (a >= 9 ? 1.25 : 1) * (1 + 0.04 * Math.min(c, 5)), boss: this.bossId, props: mod === 'jars' ? 14 : type === 'boss' ? 2 : c || s ? r.int(2, 5) : 2, quest: type !== 'boss' && type !== 'trial' && (c > 0 || s > 0) && r.chance(0.7), budget: Math.round((type === 'elite' ? 10 + c * 3 : 22 + Math.min(c, 6) * 5 + s * 2.5) * more), cap: Math.min(mod === 'swarm' ? 36 : 24, Math.round((11 + Math.min(c, 6) * 2.5 + s * 0.7) * more * (obj === 'stele' ? 0.68 : 1))), time: 26 + Math.min(c, 4) * 3 };
   }
   doors() {
     const d = this.d, s = d.step, r = this.rng, rewards = () => { const own = COLORS.filter(c => this.count(c)); const bag = COLORS.map(c => [c, 2 + (own.includes(c) ? 2.2 : 0)]).concat([['neutral', 2.4], ['gold', 2], ['hp', 0.9]]); return r.weighted(bag, x => x[1])[0]; };
-    const out = [], uniq = new Set(), battle = t => { let w, n = 0; do w = t === 'elite' ? 'seal' : rewards(); while (uniq.has(w) && n++ < 9); uniq.add(w); return { type: t, reward: w }; };
+    const out = [], uniq = new Set(), battle = t => { let w, n = 0; do w = t === 'elite' ? 'seal' : rewards(); while (uniq.has(w) && n++ < 9); uniq.add(w); const o = { type: t, reward: w }; if (t === 'battle' && (d.chapter || s > 1) && r.chance(0.42)) { const m = r.pick(Object.keys(MODS).filter(k => !out.some(q => q.mod === k) && k !== d.lastMod)); o.mod = m; d.lastMod = m; } return o; };
     if (d.rush) return d.rested ? [{ type: 'boss', reward: 'boss' }] : [{ type: 'shop' }, { type: 'rest' }];
     if (s === 6) return [{ type: 'boss', reward: 'boss' }]; const el = r.chance(d.asc >= 2 ? 0.55 : 0.3);
     if (s === 1) out.push(battle('battle'), battle('battle'), battle('battle')); if (s === 2) out.push(battle('battle'), battle('elite'), r.chance(0.6) ? { type: 'event' } : battle('battle')); if (s === 3) out.push({ type: 'shop' }, { type: 'event' }, battle('battle')); if (s === 4) out.push(battle('battle'), battle('battle'), el ? battle('elite') : battle('battle')); if (s === 5) out.push({ type: 'rest' }, { type: 'shop' }); if (!out.length) out.push(battle('battle'));
+    if ((s === 1 || s === 4) && (d.chapter || s > 1) && !d.trialCh?.[d.chapter] && r.chance(0.75)) { out[out.length - 1] = { type: 'trial', reward: 'seal' }; (d.trialCh ||= {})[d.chapter] = 1; }
     this.sync(); return out;
   }
+  petOffer() { const p = this.rng.shuffle(PETS.map(q => q.id)).slice(0, 3); this.sync(); return p; }
   count(c) { return SKILLS.filter(k => k.c === c && this.d.skills[k.id]).length; }
   offer(color, n = 3, o = {}) {
     const d = this.d, r = this.rng, luck = 1 + 0.2 * (d.meta.luck || 0) + (d.relics.includes('pouch') ? 0.7 : 0) + (o.luck || 0), can = k => !(d.skills[k.id] >= k.max), w = k => [10, 4.5 * luck, 1.1 * luck * (d.chapter > 0 || o.luck ? 1 : 0.5)][k.r] * (d.skills[k.id] ? 1.25 : 1);

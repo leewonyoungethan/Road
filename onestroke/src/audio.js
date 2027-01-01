@@ -83,6 +83,10 @@ export class Audio {
       case 'bell': this.src(this.gong, t, 1.25, this.g(0.85, X, 0.7)); this.osc(t, 2.2, 0.3, 'sine', 196, 194, X, 0.6); this.osc(t, 1.4, 0.14, 'sine', 523, 521, X, 0.6); break;
       case 'whirl': this.nz(t, 0.8, 0.4, 'bandpass', 300, 2600, 1.4, X, 0.3, 0.3); break;
       case 'tier': [0, 1, 2, 3, 4].slice(0, 2 + a).forEach((d, i) => { this.deok(t + i * 0.07, 0.55, X); this.pluck(sc.root + 24 + 12 * Math.floor((d + a) / 5) + sc.scale[(d + a) % 5], t + i * 0.07, 0.34, X, 0.5); }); this.buk(t, 0.7, X); break;
+      case 'pop': this.osc(t, 0.09, 0.22, 'sine', 320, 760); break;
+      case 'fling': this.nz(t, 0.16, 0.3, 'bandpass', 400, 2200, 1, X, 0.1); this.osc(t, 0.12, 0.4, 'sine', 300, 90); break;
+      case 'bowl': this.osc(t, 0.1, 0.5, 'triangle', 700 + 60 * Math.min(a, 12), 240, X, 0.15); this.nz(t, 0.08, 0.4, 'bandpass', 2600, 900, 1); break;
+      case 'fever': for (let i = 0; i < 8; i++) { this.deok(t + i * 0.06, 0.6, X); this.pluck(sc.root + 24 + 12 * Math.floor(i / 5) + sc.scale[i % 5], t + i * 0.05, 0.42, X, 0.5); } this.src(this.gong, t, 1.1, this.g(0.6, X, 0.5)); this.buk(t + 0.5, 1, X); break;
       case 'loop': this.pluck(sc.root + 36, t, 0.3, X, 0.6); break;
       case 'draw': this.nz(t, 0.16, 0.13, 'bandpass', 1200, 2400, 0.8, X, 0.1, 0.04); break;
       case 'deny': this.osc(t, 0.1, 0.16, 'triangle', 190, 130); break;

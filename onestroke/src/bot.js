@@ -5,6 +5,7 @@ export function makeBot(skill = 1) {
   return (G, dt) => {
     const c = G.ctl, P = G.P; if (!P || G.state !== 'fight') { c.draw = false; c.move.x = c.move.y = 0; B.plan = null; return; }
     if (B.plan) { B.k += dt * (G.S?.ult ? 2600 : 3800 * skill); const p = B.plan, i = Math.min(p.length - 1, Math.floor(B.k / 14)); c.trail = p.slice(B.i || 0, i + 1); B.i = i; c.aim = p[i]; c.draw = i < p.length - 1 || B.hold-- > 0; if (!c.draw) { B.plan = null; B.cd = 0.12 / skill; } return; }
+    if (G.trial) { c.draw = false; if (!G.D && !G.trial.done && (B.tw = (B.tw || 0) + dt) > 0.8) { B.tw = 0; B.plan = resample(G.trial.sol.map(p => ({ x: p.x, y: p.y })), 14); B.k = B.i = 0; B.hold = 1; } return; }
     c.draw = false; B.cd -= dt; const F = G.foes.filter(e => !e.dead && !e.hide && !e.down && e.born >= 0.5); let mx = 0, my = 0;
     const push = (x, y, r, w) => { const d = dist(x, y, P.x, P.y); if (d < r) { const k = ((r - d) / r) * w; mx += ((P.x - x) / (d || 1)) * k; my += ((P.y - y) / (d || 1)) * k; } };
     for (const e of F) { if (e.segs) for (const s of e.segs) push(s.x, s.y, 170, 1.6); else push(e.x, e.y, e.boss ? 330 : 210, 1.5); } for (const s of G.shots) if (s.foe) push(s.x + s.vx * 0.25, s.y + s.vy * 0.25, 120, 2); let danger = 0;

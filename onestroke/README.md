@@ -17,6 +17,9 @@
 
 우두머리는 일곱입니다. 각 계절의 첫 우두머리를 쓰러뜨리면 다음 여정부터 다른 우두머리가 나올 수 있고, 둘 이상 쓰러뜨리면 일곱을 연달아 상대하는 **병풍** 모드가 열립니다.
 
+## 길동무·한붓 시험·난장
+여정을 시작할 때 까치, 삽살개, 새끼 해태, 금두꺼비, 새끼 구미호 가운데 하나를 데려갑니다. 계절이 바뀔 때마다 자랍니다. 갈림길에는 규칙이 바뀌는 **이변의 폭** 7가지와, 과녁을 한 획으로 모두 잇는 **한붓 시험**이 나옵니다. 연격으로 기운을 채우면 5초 동안 먹이 마르지 않는 **난장**이 터집니다. 벤 적은 날아가 다른 적을 쓰러뜨립니다.
+
 ## 개발
 ```bash
 npm install
@@ -38,7 +41,7 @@ npm run package:win    # release/OneStroke-win32-x64
 `steam_appid.txt`가 없으면 스팀 연동 없이 실행됩니다.
 
 ## 구조
-`game.js` 전투 · `moves.js` 필법 인식 · `enemies.js`, `bosses.js` 적 · `run.js` 여정 · `data.js` 기술과 문구 · `gl.js` 수묵 셰이더 · `landscape.js` 산수화 생성 · `art.js`, `brush.js` 캐릭터 · `audio.js` 국악풍 음악과 효과음 · `ui.js` 화면
+`game.js` 전투 · `moves.js` 필법 인식 · `enemies.js`, `bosses.js` 적 · `pets.js` 길동무 · `run.js` 여정 · `data.js` 기술과 문구 · `gl.js` 수묵 셰이더 · `landscape.js` 산수화 생성 · `art.js`, `brush.js` 캐릭터 · `audio.js` 국악풍 음악과 효과음 · `ui.js` 화면
 
 ## 글꼴
 East Sea Dokdo, Gowun Batang, Yuji Boku (SIL OFL 1.1, `assets/licenses`)

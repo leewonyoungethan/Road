@@ -42,11 +42,13 @@ export function renderGame(r, G, raw) {
   for (const g of G.rib) if (!g.zap && !g.cut && !g.ring && !g.edge) strokeRib(r, G, g);
   // twin threads
   for (const e of G.foes) if (e.pair2 && !e.dead && !e.pair2.dead && e.uid < e.pair2.uid && e.born >= 1) { const q = e.pair2, pts = []; for (let i = 0; i <= 10; i++) { const k = i / 10; pts.push({ x: lerp(e.x, q.x, k), y: lerp(e.y, q.y, k) + Math.sin(k * Math.PI) * 26 + Math.sin(t * 6 + k * 9) * 5 }); } r.ribbon(pts, () => 2.2, COL.red, e.down || q.down ? 0.35 : 0.9, { kind: 1 }); }
+  if (G.trial) drawTrial(r, G, G.trial, t, fade);
   // actors, back to front
-  const act = G.foes.filter(e => !e.dead).map(e => ({ y: e.y + (e.boss ? 30 : 0), e })); act.push({ y: P.y + 46, p: 1 }); act.sort((a, b) => a.y - b.y);
-  for (const a of act) a.p ? drawPlayer(r, G, P, t, fade) : drawFoe(r, G, a.e, t);
+  const act = G.foes.filter(e => !e.dead).map(e => ({ y: e.y + (e.boss ? 30 : 0), e })); act.push({ y: P.y + 46, p: 1 }); if (G.pet) act.push({ y: G.pet.y + 26, q: G.pet }); act.sort((a, b) => a.y - b.y);
+  for (const a of act) a.p ? drawPlayer(r, G, P, t, fade) : a.q ? drawPet(r, G, a.q, t, fade) : drawFoe(r, G, a.e, t);
   for (const z of G.zones) { if (z.t < 0) continue; const a = Math.min(1, z.t * 6) * Math.min(1, (z.life - z.t) * 3); if (z.k === 'fire' || z.k === 'bfire') { const n = z.k === 'fire' ? 1 : 3; for (let i = 0; i < n; i++) { const s = fr('flame', t + z.seed + i * 0.37, 9), o = i * 2.1 + z.seed, d = n > 1 ? z.r * 0.5 : 6; r.spr(s, z.x + Math.cos(o) * d, z.y + Math.sin(o) * d * 0.7 - 14, s.w * (0.72 + 0.1 * Math.sin(t * 8 + z.seed)), s.h * 0.78 * a, 0, z.k === 'fire' ? COL.red : ink, a * 0.95); } } if (z.k === 'storm') { const s = SP.cloud[0]; r.spr(s, z.x + Math.sin(t * 2) * 8, z.y - 92, s.w * (z.r / 105), s.h * (z.r / 125), 0, COL.blue, 0.88 * a); ringP(r, z.x, z.y, z.r, COL.blue, 0.4 * a, 2); } }
   for (const s of G.shots) { if (s.foe) { const q = fr('bullet', s.t + s.x * 0.01, 8), k = (s.r / 15) * (s.t < 0.15 ? s.t / 0.15 : 1); r.spr(q, s.x, s.y, q.w * 0.92 * k, q.h * 0.92 * k, 0, COL.red, 1); } else if (s.k === 'wave') { const a = Math.atan2(s.vy, s.vx), q = SP.wave[0], o = 1 - (s.t / s.life) ** 2; r.spr(q, s.x, s.y, q.w * 1.15, q.h * 1.05, a, pal.fill, o * 0.9, 0, 0, 1); r.spr(q, s.x, s.y, q.w, q.h * 0.95, a, s.fire ? COL.red : ink, o, 0, 0, 1); if (s.fire) { const f = fr('flame', s.t, 12); r.spr(f, s.x, s.y, 46, 60, a - 1.57, COL.red, o); } } else { const a = Math.atan2(s.vy, s.vx), q = s.k === 'ice' ? SP.ice[0] : SP.drop1[0]; s.k === 'ice' ? r.spr(q, s.x, s.y, 20, 42, a + Math.PI / 2, COL.blue, 1) : r.spr(q, s.x, s.y, 48, 26, a, s.k === 'gold' ? COL.gold : ink, 1, 0, 0, 1); } }
+  for (const f of G.flings) { const s = fr(f.spr, t, 6), k = 1 - Math.max(0, f.t / f.life - 0.7) * 2; r.spr(SP.soft[0], f.x - f.vx * 0.03, f.y - f.vy * 0.03, f.r * 4, f.r * 4, 0, ink, 0.35, 0, 0, 1); r.spr(s, f.x, f.y, s.w * f.sc * k, s.h * f.sc * k, f.rot, COL.red, 1, -0.25, 0, 0, f.face < 0); }
   for (const g of G.ghosts) drawGhost(r, G, g, t);
   if (S) drawPreview(r, G, S, t);
   for (const g of G.rib) { const k = g.t / g.life; if (g.edge) { const W = u => g.w * 0.5 * Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.08)) ** 0.5; r.ribbon(g.pts, u => W(u) + 5, ink, 1 - k, { dry: () => k * 0.9 }); r.ribbon(g.pts, W, g.col, 1 - k, { dry: () => k * 0.9 }); }
@@ -58,6 +60,7 @@ export function renderGame(r, G, raw) {
   for (const n of G.nums) drawNum(r, G, n);
   // screen-space moods
   if (S) r.overlay(1, [...(pal.dark ? [0, 0, 0] : INKC), S.ult ? 0.94 : 0.8], S.ult ? 1 : smooth(0, 0.2, S.t) * 0.7); else r.overlay(1, [...(pal.dark ? [0, 0, 0.02] : [0.25, 0.18, 0.1]), 0.3 * fade], 0.25);
+  if (G.fever > 0) r.overlay(1, [0.86, 0.32, 0.06, (0.34 + 0.1 * Math.sin(t * 9)) * Math.min(1, G.fever * 2)], 0.85);
   const low = G.run && G.run.hp <= 1 && G.state === 'fight' ? 0.34 + 0.16 * Math.sin(t * 5) : 0, hu = Math.max(0, G.hurtT || 0) * 1.3; if (low + hu > 0) r.overlay(1, [0.72, 0.13, 0.08, clamp(low + hu)], 0.75);
   if (G.state === 'dead') r.overlay(0, [...INKC, clamp(G.stT / 2.4) * 0.82]);
   if (G.invertT > 0 && G.opt.flash) r.invert(); r.flush();
@@ -74,17 +77,23 @@ function drawPreview(r, G, S, t) {
   if (pts.length > 1) { r.ribbon(pts, () => w * 0.55, pal.ink, 0.2, { kind: 1 }); r.ribbon(pts, u => w * 0.3 * (0.4 + 0.6 * Math.min(1, u * 8)), pal.ink, 0.95, { dry: () => 0.18, u: 7 }); r.ribbon(pts, () => 2.2, S.dry ? COL.red : COL.gold, 0.95, { kind: 2 }); }
   const q = G.S.pts[G.S.pts.length - 1], b = SP.tip[0], a = Math.sin(t * 13) * 0.05 + 0.34, m = S.ult ? 1.7 : 1.05; for (const e of G.foes) if (!e.dead && !e.hide && e.born >= 0.5 && !e.segs && !e.down) { let hit = false; for (let i = 1; i < S.pts.length && !hit; i += 2) if (dist(S.pts[i].x, S.pts[i].y, e.x, e.y) < e.r + w / 2 + 6) hit = true; if (hit) { const bad = e.loop && !S.ult && !S.loops.length; ringP(r, e.x, e.y, e.r + 15 + Math.sin(t * 12) * 2, bad ? COL.blue : COL.red, 0.95, 3); } }
   if (S.mv) { const g = SP['g' + MV[S.mv].g][0], z = 64 + 4 * Math.sin(t * 9); r.spr(g, q.x - 52, q.y - 52, z, z, -0.06, COL.seal, 0.95, 0, 0, 1); }
+  if (G.trial) for (const [L, ok] of [[G.trial.marks, 1], [G.trial.bad, 0]]) for (const o of L) { let hit = false; for (let i = 1; i < S.pts.length && !hit; i++) if (dist(S.pts[i].x, S.pts[i].y, o.x, o.y) < 44) hit = true; if (hit) ringP(r, o.x, o.y, 54 + Math.sin(t * 12) * 2, ok ? COL.gold : COL.red, 1, 5); }
   for (const o of G.props) if (!(o.cd > 0)) { let hit = false; for (let i = 1; i < S.pts.length && !hit; i += 2) if (dist(S.pts[i].x, S.pts[i].y, o.x, o.y) < w / 2 + 34) hit = true; if (hit) ringP(r, o.x, o.y, 62 + Math.sin(t * 12) * 2, COL.gold, 0.95, 3); }
   r.spr(b, q.x + 24 * m, q.y - 50 * m, b.w * m, b.h * m, a, COL.red, 1);
 }
 function drawProp(r, G, p, t, fade) { const s = SP[p.k][0], h = s.h * 0.5 - 8, on = !(p.cd > 0), sq = p.sq || 0, al = Math.min(1, p.t * 3) * fade; r.spr(SP.shadow[0], p.x, p.y + h - 4, s.w * 1.1, 40, 0, G.pal.dark ? [0, 0, 0] : G.pal.ink, 0.4 * al, 0, 0, 1); if (on) r.spr(SP.soft[0], p.x, p.y, s.h * 1.5, s.h * 1.5, 0, p.k === 'lantern' ? COL.red : COL.gold, (0.3 + 0.1 * Math.sin(t * 3 + p.x)) * al, 0, 0, 1); r.spr(s, p.x, p.y, s.w, s.h, Math.sin(t * 26) * 0.1 * sq, COL.red, al * (on ? 1 : 0.5), sq * 0.5); }
+function drawPet(r, G, q, t, fade) { if (fade < 0.02) return; const n = SP['pet_' + q.id], s = n[Math.floor(q.t * (q.mv > 0.3 || q.st ? 11 : 3.5)) % n.length], k = (0.8 + 0.1 * q.lv) * (1 + q.sq * 0.18), fly = q.id === 'magpie' ? 26 + Math.sin(t * 5) * 5 : 0, y = q.y - q.z - fly; r.spr(SP.shadow[0], q.x, q.y + 24, 70 * k, 24 * k, 0, G.pal.dark ? [0, 0, 0] : G.pal.ink, 0.35 * fade, 0, 0, 1); if (q.id === 'haetae' && q.full > 2) r.spr(SP.soft[0], q.x, y, 130, 130, 0, COL.red, Math.min(1, q.full / 6) * 0.5 * fade, 0, 0, 1); if (q.lv > 2) r.spr(SP.soft[0], q.x, y, 120, 120, 0, COL.gold, 0.35 * fade, 0, 0, 1); r.spr(s, q.x, y, s.w * k, s.h * k * (1 - q.sq * 0.1), Math.sin(t * 4) * 0.03, COL.red, fade, 0, 0, 0, q.face < 0); }
+function drawTrial(r, G, T, t, fade) {
+  for (const m of T.marks) { m.t = Math.max(0, m.t - 0.03); const s = SP.target[0], k = 0.86 + m.t * 0.35 + 0.03 * Math.sin(t * 3 + m.x); r.spr(SP.shadow[0], m.x, m.y + 42, 80, 26, 0, G.pal.dark ? [0, 0, 0] : G.pal.ink, 0.3 * fade, 0, 0, 1); r.spr(SP.soft[0], m.x, m.y, 150, 150, 0, COL.gold, (m.hit ? 0.9 : 0.35) * fade, 0, 0, 1); r.spr(s, m.x, m.y, s.w * k, s.h * k, 0, m.hit ? COL.gold : COL.red, fade, m.t * 0.6); }
+  for (const m of T.bad) { m.t = Math.max(0, m.t - 0.03); const s = fr('thorn', t + m.seed, 5); r.spr(SP.shadow[0], m.x, m.y + 36, 74, 24, 0, G.pal.ink, 0.3 * fade, 0, 0, 1); r.spr(s, m.x, m.y, s.w * (1 + m.t * 0.3), s.h * (1 + m.t * 0.3), 0, COL.red, fade, m.t); ringP(r, m.x, m.y, 46, COL.red, 0.5 * fade, 2); }
+}
 function drawPlayer(r, G, P, t, fade) {
   if (P.st === 'dead' || fade < 0.02) return; const blink = P.inv > 0 && P.inv < 1.3 && G.hitsTaken && G.calmT < 1.3 && Math.floor(t * 18) % 2, D = G.D, mv = Math.hypot(P.vx, P.vy) > 50, a = (blink ? 0.35 : 1) * fade;
   if (G.edge || G.tier) r.spr(SP.soft[0], P.x, P.y, 190 + 40 * (G.tier || 0), 190 + 40 * (G.tier || 0), 0, G.edge ? COL.gold : COL.red, (G.edge ? 0.5 : 0.13 * G.tier) * a * (0.85 + 0.15 * Math.sin(t * 8)), 0, 0, 1);
   r.ribbon(P.sash, u => 7.5 * (1 - u * 0.55), COL.red, a, { kind: 1, byIndex: 1 });
   let s = D || P.dodge > 0 ? fr('p_dash', t, 10) : mv ? fr('p_run', P.anim, 10) : fr('p_idle', P.anim, 5); const sx = G.S ? 0.95 : 1; r.spr(s, P.x, P.y - 6, s.w * sx, s.h * (G.S ? 1.04 : 1), 0, COL.red, a, 0, 0, 0, P.face < 0);
   if (G.ward > 0 || G.rope) { const c = SP.charm[0]; for (let i = 0; i < (G.ward > 0 && G.rope ? 2 : 1); i++) { const q = t * 2.4 + i * Math.PI; r.spr(c, P.x + Math.cos(q) * 54, P.y - 8 + Math.sin(q) * 20, c.w * 0.55, c.h * 0.55, Math.sin(t * 3) * 0.2, COL.red, a); } }
-  const k = G.st.ink ? G.ink / G.st.ink : 1; if (G.state === 'fight') { const X = P.x, Y = P.y + 66, W = 44; r.line(X - W, Y, X + W, Y, 5, G.pal.fill, 0.85); r.line(X - W, Y, X + W, Y, 3.2, G.pal.ink, 0.22); if (k > 0.02) r.line(X - W, Y, X - W + 2 * W * k, Y, 3.4, G.inkDeny > 0 && Math.floor(t * 20) % 2 ? COL.red : k < 0.14 ? COL.red : G.pal.ink, 1); }
+  const k = G.st.ink ? G.ink / G.st.ink : 1, hot = G.fever > 0; if (G.state === 'fight') { const X = P.x, Y = P.y + 66, W = 44; r.line(X - W, Y, X + W, Y, 5, G.pal.fill, 0.85); r.line(X - W, Y, X + W, Y, 3.2, G.pal.ink, 0.22); if (k > 0.02) r.line(X - W, Y, X - W + 2 * W * k, Y, 3.4, G.inkDeny > 0 && Math.floor(t * 20) % 2 ? COL.red : hot ? COL.gold : k < 0.14 ? COL.red : G.pal.ink, 1); }
 }
 function drawFoe(r, G, e, t) {
   const pal = G.pal; if (e.hide) return;
@@ -107,7 +116,7 @@ function status(r, G, e, t) {
 function drawGhost(r, G, g, t) {
   if (g.t < 0) { if (g.kind === 'echo') r.ribbon(g.pts, () => 3, G.pal.ink, 0.4, { kind: 2 }); return; } const pts = g.pts.slice(0, g.i + 1), al = 1 - (g.fade || 0) / 0.4; if (pts.length < 2) return; const W = G.st.width * 0.42;
   if (g.kind === 'dragon') { const tail = resample(pts.slice(-46), 16), n = tail.length; if (n < 3) return; r.ribbon(tail, u => 30 * Math.min(1, u * 2.4) + 4, G.pal.ink, al, { kind: 1 }); r.ribbon(tail, u => 30 * Math.min(1, u * 2.4), [0.32, 0.6, 0.86], al, { kind: 3, z: 0.1 }); const h = SP.imugihead[0], A = Math.atan2(tail[n - 1].y - tail[n - 2].y, tail[n - 1].x - tail[n - 2].x), l = Math.cos(A) < 0; r.spr(h, tail[n - 1].x, tail[n - 1].y, h.w * 0.72, h.h * 0.72, l ? A + Math.PI : A, COL.blue, al, 0, 0, 0, l); return; }
-  const c = g.kind === 'shadow' ? [0.28, 0.2, 0.4] : g.kind === 'echo' ? (G.pal.dark ? [0.5, 0.5, 0.6] : [0.42, 0.42, 0.48]) : G.pal.ink; r.ribbon(pts, u => W * (0.3 + 0.7 * Math.min(1, u * 8)) * (0.3 + 0.7 * Math.min(1, (1 - u) * 5)), c, 0.85 * al, { dry: u => 0.35 + 0.3 * u + (1 - al) * 0.6 }); void t;
+  const c = g.kind === 'kit' ? COL.red : g.kind === 'shadow' ? [0.28, 0.2, 0.4] : g.kind === 'echo' ? (G.pal.dark ? [0.5, 0.5, 0.6] : [0.42, 0.42, 0.48]) : G.pal.ink; r.ribbon(pts, u => W * (0.3 + 0.7 * Math.min(1, u * 8)) * (0.3 + 0.7 * Math.min(1, (1 - u) * 5)), c, 0.85 * al, { dry: u => 0.35 + 0.3 * u + (1 - al) * 0.6 }); void t;
 }
 function drawNum(r, G, n) {
   const k = n.t / n.life; if (n.seal) { const e = n.t < 0.1 ? lerp(2.4, 1, n.t / 0.1) : 1, a = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1; r.spr(SP[n.seal][0], n.x - 46, n.y, n.s * e, n.s * e, -0.08, n.sc || COL.seal, a, 0, 0, 1); digits(r, String(n.big), n.x + 22, n.y, n.s * 1.15 * e, COL.seal, a, G); return; }
