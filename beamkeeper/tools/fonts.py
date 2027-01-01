@@ -5,7 +5,7 @@ from fontTools import subset
 from fontTools.ttLib import TTFont
 R = os.path.join(os.path.dirname(__file__), '..')
 chars = set(map(chr, range(32, 127))) | set('·“”…×−↺↻◆–—’‘')
-for f in glob.glob(R + '/src/**/*.js', recursive=True): chars |= {c for c in open(f, encoding='utf8').read() if ord(c) > 0x2000}
+for f in glob.glob(R + '/src/**/*.js', recursive=True) + [R + '/tools/trailer.mjs']: chars |= {c for c in open(f, encoding='utf8').read() if ord(c) > 0x2000}
 out, got = [], 0
 for fam, pkg, weights in [('Gowun Dodum', 'gowun-dodum', [400]), ('Gowun Batang', 'gowun-batang', [400, 700]), ('Cinzel', 'cinzel', [500, 700])]:
     for w in weights:
