@@ -1,0 +1,27 @@
+{
+  "name": "asterlude",
+  "productName": "Asterlude",
+  "version": "1.0.0",
+  "description": "A roguelike builder about drawing constellations. Every constellation becomes music.",
+  "author": "Asterlude",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "steamAppId": 0,
+  "scripts": {
+    "start": "electron .",
+    "web": "node tools/serve.mjs",
+    "test": "node --test test/engine.test.mjs",
+    "sim": "node tools/sim.mjs 20 200",
+    "build:win": "node tools/build.mjs win32 x64",
+    "build:linux": "node tools/build.mjs linux x64",
+    "build:mac": "node tools/build.mjs darwin universal"
+  },
+  "dependencies": {
+    "steamworks.js": "0.4.0"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.3"
+  }
+}
