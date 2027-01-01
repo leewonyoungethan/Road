@@ -55,6 +55,8 @@ npm run win
 | `src/` | 게임 코드 (three.js, 번들링 없음) |
 | `tools/bake.mjs` | 거신과 지형을 SDF로 조각해 `assets/*.txt` 으로 굽습니다 |
 | `tools/audio.py` | 음악 7곡(곡마다 잔잔한 층과 격렬한 층)과 효과음 44개를 합성합니다 |
+| `tools/icons.mjs`, `tools/icons.models.mjs` | 유물과 검 37종을 입체로 조각해 메뉴 그림으로 뽑습니다 |
+| `tools/ui.py` | 메뉴의 한지, 먹붓, 나무, 단청, 도장 질감 |
 | `tools/tex.py`, `tools/clouds.py` | 텍스처와 구름 |
 | `desktop/` | Electron 데스크톱 앱 |
 

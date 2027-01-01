@@ -26,14 +26,14 @@ export const RELICS=[
  {id:'sun',r:2,ko:['해의 조각','피해 +30%, 속도 피해 +30%'],en:['Shard of the Sun','+30% damage and +30% speed damage'],f:m=>{m.dmg*=1.3;m.speed+=.3}},
  {id:'moon',r:2,ko:['달의 조각','공중 점프 +1, 구름 갈고리 +2, 감기 +30%'],en:['Shard of the Moon','+1 air jump, +2 cloud hooks, +30% reel'],f:m=>{m.airJumps++;m.clouds+=2;m.reel*=1.3}}];
 export const UPG=[
- {id:'hp',max:3,c:[40,90,160],ko:['단단한 몸','최대 체력 +1'],en:['Sturdy Body','Max health +1'],f:(m,n)=>{m.maxHp+=n}},
- {id:'dmg',max:5,c:[30,60,100,150,220],ko:['날 세우기','모든 피해 +6%'],en:['Whetstone','All damage +6%'],f:(m,n)=>{m.dmg*=1+.06*n}},
- {id:'hook',max:3,c:[30,70,120],ko:['긴 밧줄','갈고리 사거리 +10%'],en:['Long Rope','Hook range +10%'],f:(m,n)=>{m.hookR*=1+.1*n}},
- {id:'ult',max:3,c:[40,80,140],ko:['신명','필살 게이지 +15%'],en:['Spirit','Ultimate charge +15%'],f:(m,n)=>{m.ult*=1+.15*n}},
- {id:'cloud',max:2,c:[60,130],ko:['구름 걸음','구름 갈고리 +1'],en:['Cloud Step','+1 cloud hook'],f:(m,n)=>{m.clouds+=n}},
- {id:'start',max:2,c:[120,260],ko:['길잡이 보따리','유물 1개를 갖고 출발'],en:['Guide Bundle','Start with a relic'],f:()=>{}},
- {id:'reroll',max:3,c:[50,100,180],ko:['다시 뽑기','유물 다시 뽑기 +1'],en:['Redraw','+1 relic reroll'],f:()=>{}},
- {id:'seed',max:3,c:[50,110,200],ko:['넉넉한 주머니','씨앗 획득 +15%'],en:['Deep Pockets','Seeds earned +15%'],f:(m,n)=>{m.gold*=1+.15*n}}];
+ {id:'hp',icon:'ginseng',max:3,c:[40,90,160],ko:['단단한 몸','최대 체력 +1'],en:['Sturdy Body','Max health +1'],f:(m,n)=>{m.maxHp+=n}},
+ {id:'dmg',icon:'fang',max:5,c:[30,60,100,150,220],ko:['날 세우기','모든 피해 +6%'],en:['Whetstone','All damage +6%'],f:(m,n)=>{m.dmg*=1+.06*n}},
+ {id:'hook',icon:'barb',max:3,c:[30,70,120],ko:['긴 밧줄','갈고리 사거리 +10%'],en:['Long Rope','Hook range +10%'],f:(m,n)=>{m.hookR*=1+.1*n}},
+ {id:'ult',icon:'drum',max:3,c:[40,80,140],ko:['신명','필살 게이지 +15%'],en:['Spirit','Ultimate charge +15%'],f:(m,n)=>{m.ult*=1+.15*n}},
+ {id:'cloud',icon:'shoe',max:2,c:[60,130],ko:['구름 걸음','구름 갈고리 +1'],en:['Cloud Step','+1 cloud hook'],f:(m,n)=>{m.clouds+=n}},
+ {id:'start',icon:'bundle',max:2,c:[120,260],ko:['길잡이 보따리','유물 1개를 갖고 출발'],en:['Guide Bundle','Start with a relic'],f:()=>{}},
+ {id:'reroll',icon:'yut',max:3,c:[50,100,180],ko:['다시 뽑기','유물 다시 뽑기 +1'],en:['Redraw','+1 relic reroll'],f:()=>{}},
+ {id:'seed',icon:'pouch',max:3,c:[50,110,200],ko:['넉넉한 주머니','씨앗 획득 +15%'],en:['Deep Pockets','Seeds earned +15%'],f:(m,n)=>{m.gold*=1+.15*n}}];
 export const BLADES=[
  {id:'hwando',ko:['환도','균형 잡힌 기본 검'],en:['Hwando','The balanced blade'],c:'#ffb35a',f:()=>{}},
  {id:'woldo',need:'turtle',ko:['월도','피해 +30%, 연격 유지시간 -1.5초'],en:['Woldo','+30% damage, combo lasts 1.5s less'],c:'#7fd0ff',f:m=>{m.dmg*=1.3;m.comboT-=1.5}},
