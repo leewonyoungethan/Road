@@ -1,0 +1,10 @@
+import * as THREE from 'three'; import { Renderer } from '../src/render.js'; import { Env } from '../src/env.js'; import { Pools, U } from '../src/material.js'; import { registerPrefabs } from '../src/prefabs.js'; import { World } from '../src/world.js'; import { STAGES } from '../src/themes.js'; import { Kaiju } from '../src/creature.js';
+const cv = document.createElement('canvas'); document.body.style.margin = 0; document.body.append(cv); cv.style.cssText = 'width:100vw;height:100vh';
+const R = new Renderer(cv); R.resize(); const scene = new THREE.Scene(), env = new Env(scene, R.r), P = new Pools(scene); registerPrefabs(P); const w = new World(scene, P, env);
+const k = new Kaiju('rekko'); scene.add(k.group); const cam = new THREE.PerspectiveCamera(38, 960 / 540, 0.3, 2500);
+const out = document.createElement('canvas'); out.width = 1920; out.height = 1080; out.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh'; document.body.append(out); const cx = out.getContext('2d');
+for (let s = 0; s < 4; s++) { P.clear(); const t = performance.now(); w.generate(s, 11 + s); const th = STAGES[s]; const g = th.grade; R.grade = { lift: new THREE.Color(g.lift).convertLinearToSRGB(), gain: new THREE.Color(g.gain).convertLinearToSRGB(), exposure: g.exposure, sat: g.sat, bloom: g.bloom };
+  const h = [3, 4, 5, 7][s]; k.group.scale.setScalar(h); k.group.position.set(10.5, 0, 10.5); for (let i = 0; i < 30; i++) { k.st.roar = 1; k.update(1 / 60, 1, 0.4); } k.group.rotation.y = 0.4;
+  const d = h * 4.6 + 6; cam.position.set(10.5, d * 0.66, 10.5 + d * 0.78); cam.lookAt(10.5, h * 0.5, 10.5); cam.updateMatrixWorld(); U.uCam.value.copy(cam.position); U.uFocus.value.set(10.5, h * 0.5, 10.5); U.uCut.value = h;
+  env.follow(k.group.position, d * 1.05, d); P.flush(cam, 0); R.render(scene, cam, d); console.log(th.id, (performance.now() - t) | 0, 'ms cells', w.nCells, 'solids', w.solids.length, 'xp', w.totalXp, 'tris', R.r.info.render.triangles, 'calls', R.r.info.render.calls); cx.drawImage(cv, (s % 2) * 960, (s >> 1) * 540, 960, 540); }
+window.ready = 1;

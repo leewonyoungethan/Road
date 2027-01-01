@@ -1,0 +1,43 @@
+// Art direction + building catalogue for each stage.
+export const STAGES = [
+  { id: 'cove', metres: [1.8, 9], R: 92,
+    sky: ['#1f86ea', '#b9ecff'], sunC: '#fff1cf', cloud: '#ffffff', clouds: 0.5, sunDir: [0.55, 0.78, 0.42], sunI: 3.5, hemi: ['#c9ecff', '#9a9a5c'], hemiI: 0.95, fog: '#bdebff', water: ['#0a69b8', '#2fd6cf'], ground: ['#5fc23a', '#8ed648'], sand: '#ffe2a0', envI: 0.4,
+    grade: { lift: '#050812', gain: '#fffdf6', exposure: 0.92, sat: 1.18 },
+    road: '#8d9ab4', walk: '#f4e4c4', line: '#ffffff', plaza: '#f0d9b0', lawn: true,
+    styles: [
+      { g: 'cottageG', w: 'cottage', roofs: ['gable'], colors: ['#ffffff', '#ffe3c2', '#ffd0c4', '#fff0a8', '#cfeaff'], rc: ['#f0663f', '#e8503f', '#ff8a4a', '#3a9ad9'], fl: [1, 2], n: [1, 2] },
+      { g: 'cottageG', w: 'cottage', roofs: ['dome', 'terrace'], colors: ['#ffffff', '#fffaf0', '#eaf6ff'], rc: ['#ffffff'], fl: [1, 3], n: [1, 2] },
+    ],
+    marks: [{ k: 'lighthouse', g: 'cottageG', w: 'cottage', roof: 'lamproom', colors: ['#ff6b57', '#ffffff'], band: 1, n: 1, fl: 6 }, { k: 'mill', g: 'cottageG', w: 'cottage', roof: 'sails', colors: ['#fff4e0'], n: 1, fl: 3 }, { k: 'hotel', g: 'cottageG', w: 'cottage', roof: 'terrace', colors: ['#ffd1e0'], n: 3, fl: 4 }],
+    trees: ['palm', 'palm', 'tree'], deco: ['bush', 'bench', 'crate', 'barrel', 'sheep'], street: 'lamp', shops: ['stall', 'stall', 'parasol'], beach: ['palm', 'parasol', 'parasol', 'boat', 'crate'], center: ['fountain', 'statue'], petals: null, unit: ['#3f7fe0', '#ffffff'] },
+  { id: 'blossom', metres: [9, 40], R: 98,
+    sky: ['#5a8fe8', '#ffd9d0'], sunC: '#ffe0b0', cloud: '#fff0ee', clouds: 0.55, sunDir: [-0.62, 0.62, 0.45], sunI: 3.5, hemi: ['#ffdfe8', '#8f8a6a'], hemiI: 0.95, fog: '#ffdcd6', water: ['#3568b8', '#7fd0dc'], ground: ['#7fc24e', '#b0d860'], sand: '#f7dfc0', envI: 0.4,
+    grade: { lift: '#0e0614', gain: '#fffaf4', exposure: 0.92, sat: 1.18 },
+    road: '#8e8896', walk: '#d9d2d4', line: '#ffffff', plaza: '#e6d4cc', lawn: true,
+    styles: [
+      { g: 'shojiG', w: 'shoji', roofs: ['pagoda'], colors: ['#fff6e4', '#fbe7cc', '#f6dcd0'], rc: ['#3f5a78', '#4a7a6a', '#b8483c', '#5a4a78'], fl: [1, 2], n: [1, 2] },
+      { g: 'shop', w: 'flat', roofs: ['flatroof'], colors: ['#ffd9dc', '#fff0d0', '#d8ecf0', '#e6dcf4', '#ffffff'], rc: ['#ffffff'], fl: [2, 5], n: [2, 2] },
+    ],
+    marks: [{ k: 'pagoda', g: 'shojiG', w: 'shoji', roof: 'pagoda', eaves: 1, colors: ['#ff6a50'], rc: ['#3f5a78'], n: 2, fl: 6 }, { k: 'castle', g: 'stone', w: 'shoji', roof: 'pagoda', colors: ['#ffffff'], rc: ['#3c8a78'], n: 3, fl: 4, step: 1 }, { k: 'tower', g: 'shop', w: 'flat', roof: 'flatroof', colors: ['#bfe0f4'], n: 2, fl: 8 }],
+    trees: ['cherry', 'cherry', 'cherry', 'pine'], deco: ['bush', 'lantern', 'vending', 'bench'], street: 'lantern', shops: ['stall', 'vending', 'stall'], beach: ['cherry', 'lantern', 'boat', 'pine'], center: ['torii', 'fountain'], petals: '#ffb8d6', unit: ['#6d8a5a', '#f0e8d0'] },
+  { id: 'dunes', metres: [40, 160], R: 100,
+    sky: ['#2a9ac8', '#ffdf9e'], sunC: '#ffcf8a', cloud: '#fff0d8', clouds: 0.35, sunDir: [0.68, 0.5, -0.1], sunI: 3.9, hemi: ['#ffe6c0', '#b87f4a'], hemiI: 0.9, fog: '#ffe0a8', water: ['#14869a', '#4fe0c8'], ground: ['#f0b65e', '#f8cf7c'], sand: '#ffe6b0', envI: 0.38,
+    grade: { lift: '#0c0618', gain: '#fffaf0', exposure: 0.95, sat: 1.12 },
+    road: '#d99a55', walk: '#ffdfa4', line: '#fff3d0', plaza: '#ffd690', lawn: false,
+    styles: [
+      { g: 'adobeG', w: 'adobe', roofs: ['parapet', 'parapet', 'golddome'], colors: ['#ffd9a0', '#ffc48a', '#ffe9c4', '#f7b48c', '#fff4e0'], rc: ['#ffd9a0', '#ffe9c4'], fl: [1, 4], n: [1, 2] },
+      { g: 'adobeG', w: 'adobe', roofs: ['golddome'], colors: ['#fff4e0', '#8fd8d0', '#ffe9c4'], rc: ['#ffffff'], fl: [2, 5], n: [2, 2] },
+    ],
+    marks: [{ k: 'pyramid', g: 'stone', w: 'stone', colors: ['#ffd27a'], n: 5, fl: 5, pyr: 1 }, { k: 'palace', g: 'adobeG', w: 'adobe', roof: 'golddome', colors: ['#fff4e0'], n: 3, fl: 5 }, { k: 'pyramid', g: 'stone', w: 'stone', colors: ['#ffc76a'], n: 4, fl: 4, pyr: 1 }],
+    trees: ['palm', 'cactus', 'cactus'], deco: ['pot', 'pot', 'crate', 'barrel', 'camel'], street: 'obeliskless', shops: ['stall', 'tent', 'tent'], beach: ['palm', 'boat', 'camel', 'palm'], center: ['obelisk', 'obelisk', 'derrick'], petals: null, unit: ['#d9a860', '#fff0c8'] },
+  { id: 'neon', metres: [160, 640], R: 104,
+    sky: ['#1a1550', '#ff7aa8'], sunC: '#ffb0b8', cloud: '#a05ab0', clouds: 0.5, stars: 1.2, sunDir: [-0.6, 0.5, 0.35], sunI: 2.1, hemi: ['#8a8cff', '#5a3a80'], hemiI: 1.25, fog: '#8a4a98', water: ['#151a66', '#6a4ae0'], foam: '#ffb0f0', ground: ['#3a5a78', '#4a7a88'], sand: '#a890c8', envI: 0.5, glow: 1.5, fill: '#ff5fd0', fillI: 0.5,
+    grade: { lift: '#0a0420', gain: '#fff6ff', exposure: 1.25, sat: 1.15, bloom: 0.85 },
+    road: '#343a66', walk: '#6a70a8', line: '#5ff0ff', plaza: '#5a5f9c', lawn: true, lineGlow: 1.2, light: '#c0b0e8',
+    styles: [
+      { g: 'glassG', w: 'glass', roofs: ['flatroof', 'helipad', 'holo'], colors: ['#8fa0e0', '#b0a8f0', '#7fc0e0', '#d0a8e8'], rc: ['#9fe8ff', '#ff9fd8', '#fff0a0'], fl: [3, 7], n: [2, 2] },
+      { g: 'glassG', w: 'neon', roofs: ['spire', 'helipad', 'holo'], colors: ['#6f78c8', '#8a6ad0', '#5aa0d0'], rc: ['#9fe8ff', '#ff9fd8'], fl: [3, 8], n: [1, 2] },
+    ],
+    marks: [{ k: 'mega', g: 'glassG', w: 'glass', roof: 'spire', colors: ['#a0b0ff'], rc: ['#b0c0ff'], n: 3, fl: 11, step: 1 }, { k: 'mega2', g: 'glassG', w: 'neon', roof: 'holo', colors: ['#c080e0'], rc: ['#ffc0f0'], n: 3, fl: 9 }, { k: 'mega3', g: 'glassG', w: 'neon', roof: 'spire', colors: ['#60a8e0'], rc: ['#a0f0ff'], n: 2, fl: 12 }],
+    trees: ['glowtree'], deco: ['vending', 'neonlamp', 'crate'], street: 'neonlamp', shops: ['billboard', 'vending', 'vending'], beach: ['glowtree', 'neonlamp', 'boat'], center: ['billboard', 'fountain', 'statue'], petals: null, unit: ['#8a7ae8', '#e0d8ff'] },
+];

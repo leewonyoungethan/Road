@@ -1,0 +1,10 @@
+import * as THREE from 'three'; import { Renderer } from '../src/render.js'; import { Env } from '../src/env.js'; import { Kaiju, SPECIES } from '../src/creature.js'; import { U } from '../src/material.js'; import { makeRng } from '../src/util.js';
+const cv = document.createElement('canvas'); document.body.style.margin = 0; document.body.append(cv); cv.style.cssText = 'width:100vw;height:100vh';
+const R = new Renderer(cv); R.resize(); const scene = new THREE.Scene(), env = new Env(scene, R.r);
+const th = { sky: ['#2f8fe8', '#bfeaff'], sunC: '#fff0d0', cloud: '#ffffff', sunDir: [0.5, 0.8, 0.45], sunI: 3.4, hemi: ['#cfeaff', '#8a9a60'], hemiI: 0.9, fog: '#c4ecff', water: ['#0c6fb0', '#39d3d0'], ground: ['#7ccf4a', '#a6de5a'], sand: '#ffe3a3' };
+env.apply(th, makeRng(4), 60); const cam = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 2000);
+const t0 = performance.now(); const ks = ['rekko', 'mochi', 'bolder', 'lotl', 'nova', 'mecha'].map((k, i) => { const a = new Kaiju(k); a.group.position.set((i % 3 - 1) * 1.35, 0, i < 3 ? 0.9 : -1.1); a.group.rotation.y = [0.5, 0.2, -0.5, 0.9, 0, -2.4][i]; scene.add(a.group); return a; }); console.log('sculpt ms', performance.now() - t0, ks[0].mesh.geometry.attributes.position.count);
+ks[1].mutate('bolt', 5); ks[0].st.breath = 1; ks[0].st.charge = 1; ks[4].st.atk = 0.5;
+for (let i = 0; i < 40; i++) ks.forEach((k, j) => k.update(1 / 60, [0, 1, 2, 0, 1, 2][j], k.group.rotation.y));
+cam.position.set(0, 2.3, 5.2); cam.lookAt(0, 0.45, 0); cam.updateMatrixWorld(); U.uCam.value.copy(cam.position); U.uFocus.value.set(0, -100, 0);
+env.follow(new THREE.Vector3(), 12, 5); R.fx.dof = 0; R.render(scene, cam, 5); window.ready = 1;
