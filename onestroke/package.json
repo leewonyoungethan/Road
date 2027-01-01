@@ -1,0 +1,22 @@
+{
+  "name": "onestroke",
+  "productName": "ONE STROKE",
+  "version": "1.0.0",
+  "description": "An ink-painting action roguelite",
+  "author": "ONE STROKE Team",
+  "main": "electron/main.cjs",
+  "type": "module",
+  "scripts": {
+    "fonts": "python3 tools/subset_fonts.py",
+    "build": "node tools/build.mjs",
+    "dev": "node tools/build.mjs --serve",
+    "test": "node tools/soak.mjs",
+    "desktop": "npm run build && electron .",
+    "package:win": "npm run build && node tools/package.mjs win32",
+    "package:linux": "npm run build && node tools/package.mjs linux",
+    "package:mac": "npm run build && node tools/package.mjs darwin"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

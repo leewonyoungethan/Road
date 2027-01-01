@@ -1,0 +1,6 @@
+import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright'); import { make } from './build.mjs'; import fs from 'fs';
+const S = process.env.S; await make({ entry: 'src/testart.js', out: 'dist/art.html', minify: false });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const p = await b.newPage({ viewport: { width: 1920, height: 1222 } });
+p.on('pageerror', e => console.log(e.message)); await p.goto('file:///home/user/Road/onestroke/dist/art.html'); await p.waitForFunction('window.ready||window.err', null, { timeout: 60000 }); console.log(await p.evaluate('window.err'));
+const base = +(process.argv[2] || 1); for (let ch = 0; ch < 4; ch++) { const im = []; for (let i = 0; i < 2; i++) { const [d, t] = await p.evaluate(([c, s]) => land(c, s), [ch, base + i * 77 + ch * 13]); im.push(d); if (!i) console.log(ch, t | 0, 'ms'); } fs.writeFileSync(`${S}/l${ch}.html`, `<body style="margin:0;background:#222;display:flex;flex-wrap:wrap">${im.map(d => `<img src="${d}" style="width:960px">`).join('')}`); const q = await b.newPage({ viewport: { width: 1920, height: 611 } }); await q.goto(`file://${S}/l${ch}.html`); await q.screenshot({ path: `${S}/land${ch}.jpg`, type: 'jpeg', quality: 85 }); await q.close(); }
+await b.close();

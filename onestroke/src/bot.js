@@ -1,0 +1,21 @@
+// Development bot: plays through the public control surface only. Not imported by the shipped entry point.
+import { dist, TAU, segDist, clamp, pathLen, resample } from './util.js'; import { ARENA_W as AW, ARENA_H as AH } from './const.js'; import { INK_PX } from './game.js';
+export function makeBot(skill = 1) {
+  const B = { plan: null, k: 0, cd: 0, think: 0 };
+  return (G, dt) => {
+    const c = G.ctl, P = G.P; if (!P || G.state !== 'fight') { c.draw = false; c.move.x = c.move.y = 0; B.plan = null; return; }
+    if (B.plan) { B.k += dt * (G.S?.ult ? 2600 : 3800 * skill); const p = B.plan, i = Math.min(p.length - 1, Math.floor(B.k / 14)); c.trail = p.slice(B.i || 0, i + 1); B.i = i; c.aim = p[i]; c.draw = i < p.length - 1 || B.hold-- > 0; if (!c.draw) { B.plan = null; B.cd = 0.12 / skill; } return; }
+    c.draw = false; B.cd -= dt; const F = G.foes.filter(e => !e.dead && !e.hide && !e.down && e.born >= 0.5); let mx = 0, my = 0;
+    const push = (x, y, r, w) => { const d = dist(x, y, P.x, P.y); if (d < r) { const k = ((r - d) / r) * w; mx += ((P.x - x) / (d || 1)) * k; my += ((P.y - y) / (d || 1)) * k; } };
+    for (const e of F) { if (e.segs) for (const s of e.segs) push(s.x, s.y, 170, 1.6); else push(e.x, e.y, e.boss ? 330 : 210, 1.5); } for (const s of G.shots) if (s.foe) push(s.x + s.vx * 0.25, s.y + s.vy * 0.25, 120, 2); let danger = 0;
+    for (const t of G.tele) { if (t.k === 'circle') { push(t.x, t.y, t.r + 60, 4); if (dist(t.x, t.y, P.x, P.y) < t.r + 20 && t.dur - t.t < 0.35) danger = 1; } else { const d = segDist(P.x, P.y, t.x, t.y, t.x2, t.y2); if (d < t.w + 40) { const a = Math.atan2(t.y2 - t.y, t.x2 - t.x), s = Math.sign((P.x - t.x) * -Math.sin(a) + (P.y - t.y) * Math.cos(a)) || 1; mx += -Math.sin(a) * s * 3; my += Math.cos(a) * s * 3; if (t.dur - t.t < 0.3) danger = 1; } } }
+    const tgt = F[0]; mx += (AW / 2 - P.x) / 1400; my += (AH / 2 - P.y) / 900; if (tgt && !G.coins.length) { mx += (tgt.x - P.x) / 2500; my += (tgt.y - P.y) / 2500; } for (const k of G.coins.slice(0, 1)) { const d = dist(k.x, k.y, P.x, P.y); mx += ((k.x - P.x) / d) * 0.3; my += ((k.y - P.y) / d) * 0.3; }
+    const l = Math.hypot(mx, my); c.move.x = l > 0.12 ? mx / l : 0; c.move.y = l > 0.12 ? my / l : 0; if (danger && Math.random() < 0.5 * skill) c.dodge = true; if (B.cd > 0) return;
+    const ult = G.run.ult >= 100 && (F.length >= 5 || G.boss), budget = ult ? 3200 : G.ink / (INK_PX * G.st.cost); if (!ult && (G.ink < G.st.ink * 0.42 && !danger)) return;
+    const circ = (x, y, R) => { const a0 = Math.atan2(P.y - y, P.x - x), q = [{ x: P.x, y: P.y }]; for (let i = 0; i <= 20; i++) q.push({ x: x + Math.cos(a0 + (i / 19) * TAU) * R, y: y + Math.sin(a0 + (i / 19) * TAU) * R }); return q; }; let p = null;
+    const st = G.steles.filter(s => s.n < s.need).sort((a, b) => dist(a.x, a.y, P.x, P.y) - dist(b.x, b.y, P.x, P.y))[0]; if (st && dist(st.x, st.y, P.x, P.y) > 200) { c.move.x = (st.x - P.x) / 300; c.move.y = (st.y - P.y) / 300; const q = Math.hypot(c.move.x, c.move.y); if (q > 1) { c.move.x /= q; c.move.y /= q; } } if (st && G.ink > 58 * G.st.cost && dist(st.x, st.y, P.x, P.y) < 290) p = circ(st.x, st.y, 62);
+    const lp = F.filter(e => (e.loop || e.armor || e.shield) && dist(e.x, e.y, P.x, P.y) < 330)[0]; if (!p && lp && G.ink > 62 * G.st.cost) p = circ(lp.x, lp.y, lp.r + 34);
+    if (!p && st && F.length && F.every(e => dist(e.x, e.y, P.x, P.y) > 190)) return; if (!p && F.length) { let cur = { x: P.x, y: P.y }, left = budget; p = [cur]; const pool = F.filter(e => !e.loop); const n = ult ? 24 : 8; for (let i = 0; i < n && pool.length; i++) { pool.sort((a, b) => dist(a.x, a.y, cur.x, cur.y) - dist(b.x, b.y, cur.x, cur.y)); const e = pool[0].boss ? pool[0] : pool.shift(), d = dist(e.x, e.y, cur.x, cur.y); if (d > left - 60) break; const a = Math.atan2(e.y - cur.y, e.x - cur.x) + (e.boss ? 0.5 : 0), nx = clamp(e.x + Math.cos(a) * (e.r + 50), 40, AW - 40), ny = clamp(e.y + Math.sin(a) * (e.r + 50), 40, AH - 40); p.push({ x: e.x, y: e.y }, { x: nx, y: ny }); left -= dist(nx, ny, cur.x, cur.y); cur = { x: nx, y: ny }; } if (p.length < 3) return; }
+    if (p) { if (ult) c.ult = true; B.plan = resample(p, 14); B.k = 0; B.i = 0; B.hold = ult ? 24 : 1; void pathLen; }
+  };
+}
