@@ -1,6 +1,6 @@
 // Arena generation, static collision and broad-phase queries.
 import * as T from 'three';import{U,C,mat,rockMat,colMat,glowMat}from'./gfx/mat.js';import{models}from'./assets.js';import{rng,clamp,mix,sstep,f2,n2}from'./rng.js';import{instTrees,instTufts,Grass}from'./gfx/foliage.js';import{BIOMES}from'./biomes.js';import{proH,proLayout,proTrees}from'./game/prologue.js';
-const N=257,SZ=1024,CS=SZ/(N-1);
+export const N=257,SZ=1024,CS=SZ/(N-1);
 export class World{
  constructor(scene,env,q){this.scene=scene;this.env=env;this.q=q;this.R=430}
  dispose(){if(!this.g)return;this.scene.remove(this.g);this.g.traverse(o=>{if(o.isMesh){if(!o.userData.shared)o.geometry.dispose?.();o.material.dispose?.()}});this.hTex?.dispose();this.g=null}

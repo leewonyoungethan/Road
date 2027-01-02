@@ -3,20 +3,25 @@ import * as T from 'three';import{tex}from'../assets.js';
 export const C=h=>new T.Color(h); // hex treated as sRGB -> linear working space
 export const U={uTime:{value:0},uSun:{value:new T.Vector3(.4,.6,.3).normalize()},uSunC:{value:C('#fff1d0')},uSky:{value:C('#9cc8ff')},uGnd:{value:C('#6a7a58')},uFog:{value:C('#bcdcf5')},uFogS:{value:C('#fff0c8')},
  uFogP:{value:new T.Vector4(.0011,0,90,.9)},uBloomC:{value:new T.Vector3()},uBloomR:{value:0},uNoise:{value:null},uRock:{value:null},uWind:{value:1},uHero:{value:new T.Vector3()},
- uG1:{value:C('#6fae3c')},uG2:{value:C('#a8cf4a')},uG3:{value:C('#3f8243')},uDirt:{value:C('#b59a6a')},uB1:{value:C('#5f9f3a')},uB2:{value:C('#a8d050')},uFlA:{value:C('#ff9fc4')},uFlB:{value:C('#ffe36b')},uHitC:{value:C('#fff')},uSat:{value:1}};
+ uG1:{value:C('#6fae3c')},uG2:{value:C('#a8cf4a')},uG3:{value:C('#3f8243')},uDirt:{value:C('#b59a6a')},uB1:{value:C('#5f9f3a')},uB2:{value:C('#a8d050')},uFlA:{value:C('#ff9fc4')},uFlB:{value:C('#ffe36b')},uHitC:{value:C('#fff')},uSat:{value:1},
+ // open world: region weights (r jeju, g maple, b snow, a cloud), per-region palettes and regions put back to sleep
+ uOW:{value:0},uRgT:{value:null},uRP:{value:Array.from({length:24},()=>new T.Color())},uHealA:{value:new T.Vector4()},uHealB:{value:new T.Vector2()}};
 export const initTex=()=>{U.uNoise.value=tex.noise;U.uRock.value=tex.rock};
 export const LIB=/* glsl */`
-uniform float uTime,uBloomR,uWind;uniform vec3 uSun,uSunC,uSky,uGnd,uFog,uFogS,uBloomC,uHero,uG1,uG2,uG3,uDirt,uFlA,uFlB,uB1,uB2;uniform vec4 uFogP;uniform sampler2D uNoise,uRock;
+uniform float uTime,uBloomR,uWind;uniform vec3 uSun,uSunC,uSky,uGnd,uFog,uFogS,uBloomC,uHero,uG1,uG2,uG3,uDirt,uFlA,uFlB,uB1,uB2;uniform vec4 uFogP,uHealA;uniform vec2 uHealB;uniform float uOW;uniform vec3 uRP[24];uniform sampler2D uNoise,uRock,uRgT;
+vec4 regW(vec2 p,out float v,out float k){vec4 t=texture2D(uRgT,p/3072.+.5);k=smoothstep(600.,380.,length(p));t*=1.-k;v=max(0.,1.-k-dot(t,vec4(1.)));return t;}
 vec3 fogged(vec3 c,vec3 w){vec3 v=w-cameraPosition;float d=length(v);vec3 r=v/max(d,.001);
  float hf=exp(-max(w.y-uFogP.y,0.)/uFogP.z);float a=1.-exp(-d*uFogP.x*(.35+.9*hf)-pow(d*uFogP.x*.55,2.));
  float s=pow(max(dot(r,uSun)*.5+.5,0.),5.);return mix(c,mix(uFog,uFogS,s*.85),clamp(a,0.,1.)*uFogP.w);}
 // flower-bloom wave: 0 outside, 1 inside, plus bright rim at the wavefront
 vec3 bloomFld(vec3 c,vec3 w,float k){vec3 a=texture2D(uNoise,w.xz*.0105+w.y*.007).rgb,b=texture2D(uNoise,w.xz*.07+w.y*.05).rgb;float f=smoothstep(.47,.56,a.r+(b.g-.5)*.22);vec3 fl=mix(uFlA,uFlB,smoothstep(.46,.54,a.g+(b.r-.5)*.5))*(.72+.5*b.b);return mix(c,fl,f*k*.85);}
-vec2 bloomWave(vec3 w){if(uBloomR<=0.)return vec2(0.);float d=distance(w,uBloomC)+(texture2D(uNoise,w.xz*.013+w.y*.01).r-.5)*26.;float e=uBloomR-d;return vec2(smoothstep(0.,9.,e),exp(-e*e*.02)*step(-14.,e));}
+float healed(vec3 w){if(uOW<.5)return 0.;float v,k;vec4 t=regW(w.xz,v,k);float h=v*uHealA.x+t.r*uHealA.y+t.g*uHealA.z+t.b*uHealA.w+t.a*uHealB.x+k*uHealB.y;return h<=.01?0.:h*smoothstep(.44,.6,texture2D(uNoise,w.xz*.0042+w.y*.003).r+.16*h*texture2D(uNoise,w.xz*.03).g);}
+vec2 bloomWave(vec3 w){vec2 o=vec2(healed(w)*.9,0.);if(uBloomR<=0.)return o;float d=distance(w,uBloomC)+(texture2D(uNoise,w.xz*.013+w.y*.01).r-.5)*26.;float e=uBloomR-d;return vec2(max(o.x,smoothstep(0.,9.,e)*(uOW>.5?smoothstep(560.,380.,d):1.)),exp(-e*e*.02)*step(-14.,e)*(uOW>.5?smoothstep(520.,380.,d):1.));}
 vec3 lit(vec3 al,vec3 N,vec3 V,float ao,float sh,float wrap){float nl=dot(N,uSun);float l=smoothstep(-.12-wrap,.42,nl)*sh;l=mix(l,smoothstep(.0,1.,nl),.25)*mix(.6,1.,sh)*step(-.5,l);
  vec3 amb=mix(uGnd,uSky,N.y*.5+.5)*(.35+.65*ao);float fr=pow(1.-max(dot(N,V),0.),3.5);
  return al*(amb+uSunC*l*(.55+.45*ao))+fr*(uSky*.35*ao+uSunC*.35*l)*(.35+al);}
-vec3 groundCol(vec2 p){vec3 n=texture2D(uNoise,p*.0031).rgb;float m=texture2D(uNoise,p*.017).r;vec3 c=mix(uG1,uG2,smoothstep(.38,.68,n.r));c=mix(c,uG3,smoothstep(.55,.8,m)*.7);return c*(.92+.16*texture2D(uNoise,p*.09).r);}
+vec3 groundCol(vec2 p){vec3 n=texture2D(uNoise,p*.0031).rgb;float m=texture2D(uNoise,p*.017).r;vec3 g1=uG1,g2=uG2,g3=uG3;if(uOW>.5){vec3 wn=texture2D(uNoise,p*.011).rgb-.5;float v,k;vec4 t=regW(p+wn.xy*70.,v,k);g1=uRP[0]*v+uRP[4]*t.r+uRP[8]*t.g+uRP[12]*t.b+uRP[16]*t.a+uRP[20]*k;g2=uRP[1]*v+uRP[5]*t.r+uRP[9]*t.g+uRP[13]*t.b+uRP[17]*t.a+uRP[21]*k;g3=uRP[2]*v+uRP[6]*t.r+uRP[10]*t.g+uRP[14]*t.b+uRP[18]*t.a+uRP[22]*k;}
+ vec3 c=mix(g1,g2,smoothstep(.38,.68,n.r));c=mix(c,g3,smoothstep(.55,.8,m)*.7);return c*(.92+.16*texture2D(uNoise,p*.09).r);}
 `;
 const SHV=`#include <common>
 #include <skinning_pars_vertex>
