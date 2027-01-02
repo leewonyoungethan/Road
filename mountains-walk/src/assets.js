@@ -1,14 +1,14 @@
 // Loads baked models/textures and turns them into three geometries + collision grids.
 import * as T from 'three';
 export const tex={}, models={}, packsLoaded={};
-const base=new URL('../assets/',import.meta.url).href;
+const base=new URL('../assets/',import.meta.url).href,ver=new URL(import.meta.url).search;
 const TL=new T.TextureLoader();
 export async function loadTextures(onp){
-  await Promise.all(['rock','noise','leaf','cloud'].map(async n=>{const t=await TL.loadAsync(base+n+'.png');t.colorSpace=T.NoColorSpace;t.wrapS=t.wrapT=n==='rock'||n==='noise'?T.RepeatWrapping:T.ClampToEdgeWrapping;t.anisotropy=4;tex[n]=t;onp?.()}));
+  await Promise.all(['rock','noise','leaf','cloud'].map(async n=>{const t=await TL.loadAsync(base+n+'.png'+ver);t.colorSpace=T.NoColorSpace;t.wrapS=t.wrapT=n==='rock'||n==='noise'?T.RepeatWrapping:T.ClampToEdgeWrapping;t.anisotropy=4;tex[n]=t;onp?.()}));
 }
 const unb64=t=>{if(Uint8Array.fromBase64)return Uint8Array.fromBase64(t).buffer;const s=atob(t),n=s.length,o=new Uint8Array(n);for(let i=0;i<n;i++)o[i]=s.charCodeAt(i);return o.buffer};
 export function loadPack(p){return packsLoaded[p]??=(async()=>{
-  const[man,buf]=await Promise.all([fetch(base+p+'.json').then(r=>r.json()),fetch(base+p+'.txt').then(r=>{if(!r.ok)throw Error(p+' '+r.status);return r.text()}).then(unb64)]);
+  const[man,buf]=await Promise.all([fetch(base+p+'.json'+ver).then(r=>r.json()),fetch(base+p+'.txt'+ver).then(r=>{if(!r.ok)throw Error(p+' '+r.status);return r.text()}).then(unb64)]);
   for(const[name,e]of Object.entries(man)){const n=e.n,g=new T.BufferGeometry();
     const q=new Uint16Array(buf,e.pos,n*4),pos=new Float32Array(n*3),s=[0,1,2].map(i=>(e.max[i]-e.min[i])/65535);
     for(let i=0;i<n;i++)for(let a=0;a<3;a++)pos[i*3+a]=e.min[a]+q[i*4+a]*s[a];
