@@ -40,3 +40,7 @@ npx serve .        # 또는: python3 -m http.server
 - `src/car.js` — 차량 모델과 아케이드 주행 물리, 자동 주행(Pure Pursuit + 곡률 기반 감속)
 - `src/audio.js` — 합성 엔진음 / 바람 소리
 - `src/main.js` — 렌더러, 포스트 프로세싱(블룸·ACES·비네트), 카메라, 입력, HUD
+
+## 하늬 : 바람의 고원 (`hanui/index.html`)
+
+같은 저장소에 들어 있는 별도의 오리지널 오픈월드 액션 어드벤처입니다. 단일 HTML 파일이며 외부 에셋·라이브러리 없이 Canvas 2D와 Web Audio만 사용합니다. 파일을 브라우저로 바로 열면 실행됩니다. 조작은 게임 안에서 `H` 키로 볼 수 있습니다.
